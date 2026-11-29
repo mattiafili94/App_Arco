@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useAzione } from '../stato/useAzione'
 import { Navigate } from 'react-router'
 import { matricolaValida, normalizzaMatricola } from '@arco/shared'
 import { useAccesso, useAtletaCorrente } from '../accesso/contesto'
@@ -19,7 +20,7 @@ export function Amministrazione() {
   const [dati, setDati] = useState({ matricola: '', nome: '', cognome: '' })
   const [errori, setErrori] = useState<Partial<Record<keyof typeof dati, string>>>({})
   const [esito, setEsito] = useState<{ tipo: 'success' | 'error'; testo: string } | null>(null)
-  const [inCorso, setInCorso] = useState(false)
+  const { occupato: inCorso, esegui } = useAzione()
 
   if (io.ruolo !== 'amministratore') return <Navigate to="/impostazioni" replace />
 
@@ -39,9 +40,9 @@ export function Amministrazione() {
     setEsito(null)
     if (Object.values(nuoviErrori).some(Boolean)) return
 
-    setInCorso(true)
-    const risultato = await servizio.aggiungiAtleta(nuovo)
-    setInCorso(false)
+    const fatto = await esegui(() => servizio.aggiungiAtleta(nuovo))
+    if (!fatto?.ok) return
+    const risultato = fatto.valore
     if (risultato.esito === 'ok') {
       setEsito({
         tipo: 'success',

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAzione } from '../stato/useAzione'
 import { CloudOff } from 'lucide-react'
 import {
   elencoNomi,
@@ -40,8 +41,7 @@ export function SezioneSondaggio({ gara, oggi }: { gara: Gara; oggi: string }) {
   const sondaggio = useSondaggio(gara.codice)
   const risposte = useRisposte(gara.codice)
   const atleti = useAtleti()
-  const [occupato, setOccupato] = useState(false)
-  const [errore, setErrore] = useState<string | null>(null)
+  const { occupato, errore, esegui } = useAzione()
   /** L'amministratore sta scegliendo i turni: prima di aprire il sondaggio o per cambiarli. */
   const [scegliTurni, setScegliTurni] = useState(false)
   const amministratore = io.ruolo === 'amministratore'
@@ -50,17 +50,11 @@ export function SezioneSondaggio({ gara, oggi }: { gara: Gara; oggi: string }) {
 
   /** Apre, riapre, chiude il sondaggio o ne cambia i turni (serve la rete), poi scarica subito la novità. */
   const cambiaSondaggio = async (azione: () => Promise<void>) => {
-    setOccupato(true)
-    setErrore(null)
-    try {
+    const esito = await esegui(async () => {
       await azione()
       await aggiorna()
-      setScegliTurni(false)
-    } catch (e) {
-      setErrore(e instanceof Error ? e.message : 'Non riuscito. Riprova tra poco.')
-    } finally {
-      setOccupato(false)
-    }
+    })
+    if (esito?.ok) setScegliTurni(false)
   }
 
   const avviso = errore && <Notice status="error">{errore}</Notice>
