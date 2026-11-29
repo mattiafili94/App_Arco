@@ -56,6 +56,7 @@ describe('primo giro', () => {
       eliminate: 0,
       daCapo: false,
       inviate: 0,
+      versioneMinima: null,
     })
     expect(await db.gare.count()).toBe(2)
     expect((await db.atleti.get('a1'))?.nome).toBe('Anna')
@@ -171,6 +172,7 @@ describe('giri successivi', () => {
       eliminate: 0,
       daCapo: false,
       inviate: 0,
+      versioneMinima: null,
     })
     expect(await db.gare.count()).toBe(2)
     const dal = new Date(ORA - 300 * 60_000 - MARGINE_MS).toISOString()
@@ -698,5 +700,12 @@ describe('risposte ai sondaggi: nei due sensi, ognuno la sua', () => {
     const r = await db.risposte_sondaggio.get(['R1', 'a1'])
     expect(r?.partecipa).toBe(false)
     expect(r?.da_inviare).toBeUndefined()
+  })
+
+  it('riporta la versione minima chiesta dal server', async () => {
+    const remoto = new RemotoFinto()
+    expect((await sincronizza(remoto, db, adesso)).versioneMinima).toBeNull()
+    remoto.versioneMinima = '0.3.0'
+    expect((await sincronizza(remoto, db, adesso)).versioneMinima).toBe('0.3.0')
   })
 })

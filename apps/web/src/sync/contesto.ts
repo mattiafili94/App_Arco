@@ -7,6 +7,8 @@ export interface StatoSincronizzazione {
   fase: FaseSincronizzazione
   /** Quando la copia sul telefono è stata aggiornata l'ultima volta (ms), `null` se mai. */
   ultima: number | null
+  /** Il server chiede una versione dell'app più nuova di questa: va aggiornata subito. */
+  appObsoleta: boolean
 }
 
 export interface ValoreSincronizzazione {

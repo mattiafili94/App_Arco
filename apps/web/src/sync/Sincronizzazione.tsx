@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useAccesso } from '../accesso/contesto'
 import { Contesto, type FaseSincronizzazione, type StatoSincronizzazione } from './contesto'
 import { dbPredefinito, type ArcoDb } from './db'
+import { eObsoleta } from './versione'
 import { inviaSoloModifiche, sincronizza, ultimaSincronizzazione } from './motore'
 
 /** Ogni quanto si controllano le novità mentre l'app è aperta. */
@@ -26,6 +27,7 @@ export function Sincronizzazione({
   const { servizio } = useAccesso()
   const [fase, setFase] = useState<FaseSincronizzazione>('ferma')
   const [ultima, setUltima] = useState<number | null>(null)
+  const [appObsoleta, setAppObsoleta] = useState(false)
   const inCorso = useRef(false)
   // Una modifica arrivata mentre un lavoro era in corso: parte appena finisce.
   const inAttesa = useRef<'giro' | 'invio' | null>(null)
@@ -61,11 +63,12 @@ export function Sincronizzazione({
           if (giroCompleto) {
             if (montato.current) setFase('in-corso')
             try {
-              await sincronizza(servizio.remoto, db, Date.now, () => !montato.current)
+              const esito = await sincronizza(servizio.remoto, db, Date.now, () => !montato.current)
               ultimoGiroRiuscito.current = Date.now()
               const quando = await ultimaSincronizzazione(db)
               if (montato.current) {
                 setUltima(quando)
+                setAppObsoleta(eObsoleta(__VERSIONE_APP__, esito.versioneMinima))
                 setFase('ferma')
               }
             } catch {
@@ -131,7 +134,10 @@ export function Sincronizzazione({
     }
   }, [aggiorna, db, intervalloMs])
 
-  const stato = useMemo<StatoSincronizzazione>(() => ({ fase, ultima }), [fase, ultima])
+  const stato = useMemo<StatoSincronizzazione>(
+    () => ({ fase, ultima, appObsoleta }),
+    [fase, ultima, appObsoleta],
+  )
   const valore = useMemo(
     () => ({ stato, db, aggiorna, modificato }),
     [stato, db, aggiorna, modificato],

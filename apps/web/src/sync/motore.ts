@@ -33,6 +33,8 @@ export interface EsitoSincronizzazione {
   daCapo: boolean
   /** Modifiche dell'allenamento mandate al server. */
   inviate: number
+  /** La versione minima dell'app chiesta dal server, se l'ha detta. */
+  versioneMinima: string | null
 }
 
 const CHIAVE_ULTIMA = 'ultima'
@@ -132,7 +134,7 @@ async function scaricaNovita(
   remoto: Remoto,
   db: ArcoDb,
   fermato: () => boolean,
-): Promise<{ righe: number; eliminate: number }> {
+): Promise<{ righe: number; eliminate: number; versioneMinima: string | null }> {
   const cursori: RichiestaCambiamenti['cursori'] = {}
   for (const def of TABELLE) {
     const istante = await leggiMeta(db, chiaveCursore(def))
@@ -143,10 +145,12 @@ async function scaricaNovita(
   let eliminazione = (await leggiMeta(db, CHIAVE_ELIMINAZIONI)) ?? null
   let righe = 0
   let eliminate = 0
+  let versioneMinima: string | null = null
   for (;;) {
     const risposta = await remoto.cambiamenti({ cursori, eliminazione, limite: LIMITE_RIGHE })
     // Chiusa l'app (o la schermata) nel frattempo: non si scrive più niente.
     if (fermato()) break
+    versioneMinima = risposta.versione_minima ?? versioneMinima
     const scritte = await applicaRisposta(db, risposta, eliminazione)
     righe += scritte.righe
     eliminate += scritte.eliminate
@@ -157,7 +161,7 @@ async function scaricaNovita(
     }
     eliminazione = risposta.ultima_eliminazione
   }
-  return { righe, eliminate }
+  return { righe, eliminate, versioneMinima }
 }
 
 /** Scrive una risposta del server nella copia: prima le eliminazioni, poi le righe, poi i segnalibri. */
@@ -231,9 +235,9 @@ export async function sincronizza(
     adesso() - ultima > GIORNI_MASSIMI_FERMO * 86_400_000
   if (daCapo) await svuotaDb(db)
 
-  const { righe, eliminate } = await scaricaNovita(remoto, db, fermato)
+  const { righe, eliminate, versioneMinima } = await scaricaNovita(remoto, db, fermato)
   if (!fermato()) await scriviMeta(db, CHIAVE_ULTIMA, adesso())
   // Un invio fallito si segnala, ma dopo aver scaricato le novità.
   if (invio.errore !== null) throw invio.errore
-  return { righe, eliminate, daCapo, inviate: invio.inviate }
+  return { righe, eliminate, daCapo, inviate: invio.inviate, versioneMinima }
 }
