@@ -42,7 +42,7 @@ nella tabella. Le regole comuni sono quelle di `docs/piani/README.md` (test prim
 | 3 | 1.0 | fatta | Sonnet 5.5 alto | PR 1 unita |
 | 4 | 1.0 | fatta | Sonnet 5.5 medio | — |
 | 5 | 1.0 | fatta | **Opus 5.5 alto** | Passo 0, PR 1 e 4 unite |
-| 6 | 1.0 | [pr-06-garmin-segnapunti.md](pr-06-garmin-segnapunti.md) | Sonnet 5.5 alto | PR 5 unita |
+| 6 | 1.0 | fatta | Sonnet 5.5 alto | PR 5 unita |
 | 7 | 1.0 | [pr-07-garmin-riepilogo-e-vibrazioni.md](pr-07-garmin-riepilogo-e-vibrazioni.md) | Sonnet 5.5 alto | PR 6 unita |
 | 8 | 1.0 | [pr-08-garmin-pubblicazione.md](pr-08-garmin-pubblicazione.md) | Sonnet 5.5 medio | PR 7 unita |
 | 9 | 1.0 | fatta | Sonnet 5.5 alto; revisione Opus | PR 1 unita |

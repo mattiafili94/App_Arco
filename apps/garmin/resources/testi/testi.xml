@@ -15,4 +15,24 @@
     <string id="Menu">Menu</string>
     <string id="Scollega">Scollega</string>
     <string id="ScollegaDomanda">Scollegare l'orologio?</string>
+    <string id="Continua">Continua</string>
+    <string id="NuovaSimulazione">Nuova simulazione</string>
+    <string id="RiprovaInvio">Riprova invio</string>
+    <string id="Formato">Formato</string>
+    <string id="Distanza">Distanza</string>
+    <string id="Bersaglio">Bersaglio</string>
+    <string id="Prova">Prova</string>
+    <string id="Tot">Tot</string>
+    <string id="Completa">Completa</string>
+    <string id="Esci">Esci</string>
+    <string id="CancellaFreccia">Cancella ultima freccia</string>
+    <string id="CancellaDomanda">Cancellare l'ultima freccia?</string>
+    <string id="ContinuataTelefono">Continuata sul telefono</string>
+    <string id="SimulazioneChiusa">Simulazione chiusa</string>
+    <string id="PremiUscire">Premi per uscire</string>
+    <string id="ToccaUscire">Tocca per uscire</string>
+    <string id="NonInviata">Invio non riuscito</string>
+    <string id="ControllaOra">Controlla data e ora</string>
+    <string id="DaInviare">Da inviare:</string>
+    <string id="ScollegaConFrecce">Frecce non inviate. Scollegare?</string>
 </strings>

@@ -28,23 +28,34 @@ App Connect IQ (linguaggio Monkey C) per gli orologi Garmin. Piano: `docs/piani/
 
 ## Comandi dell'app (BehaviorDelegate: tasti e touch insieme)
 
-| Comando | Tasti (Instinct 2X) | Touch | Nell'app |
-|---|---|---|---|
-| conferma (`onSelect`) | GPS | tocco | collegato: menu; errore: riprova |
-| menu (`onMenu`) | tenere premuto UP | — | collegato: menu |
-| su/giù (`onPreviousPage`/`onNextPage`) | UP / DOWN | scorrere | nei menu (Menu2) |
-| indietro (`onBack`) | BACK | scorrere a destra | esce dall'app / chiude il menu |
+| Comando | Tasti (Instinct 2X) | Touch | Collegamento e menu | Segnapunti |
+|---|---|---|---|---|
+| conferma (`onSelect`) | GPS | tocco | menu; errore: riprova | segna la freccia |
+| menu (`onMenu`) | tenere premuto UP | tenere premuto un tasto | menu | "Esci", "Cancella ultima freccia" |
+| su/giù (`onPreviousPage`/`onNextPage`) | UP / DOWN | scorrere | nei menu (Menu2) | valore più alto / più basso |
+| indietro (`onBack`) | BACK | scorrere a destra | esce / chiude il menu | cancella l'ultima (con domanda); senza frecce esce |
 
-Schermate: `Disegno.righe` (testo bianco su nero, va a capo da solo, si tiene lontano da bordi rotondi e dalla
-finestrella dell'Instinct, `WatchUi.getSubscreen`). Mai solo il colore per dire una cosa. "Premi"/"Tocca" secondo
-`isTouchScreen`.
+Schermate: `Disegno.righe` (testo bianco su nero, va a capo da solo, si tiene lontano da bordi rotondi e finestrella
+dell'Instinct); il segnapunti è `Tabellone` (con la finestrella il valore scelto sta lì dentro). Mai solo il colore
+per dire una cosa. "Premi"/"Tocca" secondo `isTouchScreen`. Una schermata nuova ha il test che ci stia.
+
+## Simulazioni e invio
+
+- `Application.Storage` è l'unica copia (`Archivio`): app e background leggono e salvano ogni volta da lì.
+  `sim:<id>` = la simulazione, `coda:<id>` = [arrivate, cancellate, problema] (la sola cosa che scrive l'invio).
+- Regole del formato copiate nella simulazione; frecce = numeri (posizione nei `valori`); id freccia = prefisso
+  della simulazione + numero che non si riusa.
+- `Invio`: una simulazione per richiesta (24 frecce, 6 in background), a fine volée, uscendo, riaprendo, al ritorno
+  della rete. Errore del database (400, 409) = messa da parte, solo "Riprova invio" la rimanda.
 
 ## Memoria (Instinct 2X, il più stretto)
 
-- Watch-app 96 KB (in uso ~16 KB con il collegamento), background 32 KB, widget 64 KB.
+- Watch-app 96 KB: ~39 KB all'avvio, ~56 KB al massimo segnando. Widget 64 KB.
+- Background 32 KB (28,5 veri, ~18 solo di codice): tutto quello che usa è `(:background)`; mai due copie di una
+  simulazione insieme né riscriverla intera (Out Of Memory). Ogni classe o dato in più lì si misura.
 - `Rez.JsonData.Formati` (regole dei formati, da `packages/shared/generati/formati-orologio.json` via
-  `resources/dati/dati.xml`) costa ~12 KB quando si carica: caricarlo solo quando serve, tenere solo il formato scelto.
-- Con API 3.4 un'app **non ha la "glance"**: il riquadro rapido della PR 10 sarà un **widget** a parte.
+  `resources/dati/dati.xml`) costa ~12 KB quando si carica: caricarlo solo quando serve.
+- Con API 3.4 niente "glance": il riquadro rapido della PR 10 sarà un **widget** a parte.
 
 ## API usate
 
@@ -52,8 +63,9 @@ finestrella dell'Instinct, `WatchUi.getSubscreen`). Mai solo il colore per dire 
   publishable, in `source/Configurazione.mc`: pubblica come nella web app). Permesso `Communications` nel manifest.
 - `Cryptography.randomBytes` (segreto: 32 byte in esadecimale), `Cryptography.Hash` SHA-256 + `StringUtil`
   (impronta: sha256 dei byte UTF-8, esadecimale minuscolo, come il server).
-- `Application.Storage` (`segreto`, `nome`), `Timer.Timer` (ogni 5 s mentre si mostra il codice), `WatchUi.Menu2`,
-  `WatchUi.Confirmation`.
+- `Timer.Timer` (ogni 5 s: codice e nuovi tentativi), `WatchUi.Menu2`, `WatchUi.Confirmation`.
+- `Background.registerForTemporalEvent` (ogni 5 minuti, ad app chiusa e con frecce da mandare; permesso
+  `Background`). `onStart`/`onStop` girano anche nel background: lo schermo si crea solo in `getInitialView`.
 
 ## Trappole trovate
 
@@ -62,6 +74,6 @@ finestrella dell'Instinct, `WatchUi.getSubscreen`). Mai solo il colore per dire 
   PostgREST non dà `text/plain` per queste funzioni (406). Le funzioni nuove per l'orologio restituiscano `jsonb`.
 - Nel simulatore la memoria dell'app resta tra un avvio e l'altro (File → Reset app data per ripartire da zero).
 - `Test.assertEqual` non accetta null: usare `Verifica.uguali` (in `test/`). Un `(:test)` su una funzione la rende
-  un test: le funzioni di aiuto vanno in un `(:test) module`.
-- I finti dei test estendono le classi vere (`ServerFinto extends Server`): così il controllo dei tipi passa.
+  un test: le funzioni di aiuto vanno in un `(:test) module`. I finti estendono le classi vere (per i tipi).
+- Dopo un errore il simulatore può bloccarsi: chiudere i processi `shell.exe` dell'SDK e riavviarlo.
 - L'icona è 62×62 (Instinct): sugli altri il compilatore la ridimensiona (avviso). Icone per taglia: PR 8.

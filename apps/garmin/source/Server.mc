@@ -1,10 +1,12 @@
 import Toybox.Communications;
 import Toybox.Lang;
 
+(:background)
 typedef Risposta as Method(stato as Number, dati as Dictionary or String or Null) as Void;
 
 //! Le funzioni del database per l'orologio (supabase/migrations/20261129170000_orologio.sql).
 //! Su un orologio vero le richieste passano dall'app Garmin Connect del telefono.
+(:background)
 class Server {
     function initialize() {}
 
@@ -22,6 +24,13 @@ class Server {
     function stato(segreto as String, risposta as Risposta) as Void {
         chiama("orologio_stato", { "p_segreto" => segreto }, Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON,
             risposta);
+    }
+
+    //! Simulazioni e frecce segnate. Risposta: `{"accettate": [id], "rifiutate": [{"id", "motivo"}]}`.
+    function invia(segreto as String, simulazioni as Array<Dictionary<String, Object> >,
+            frecce as Array<Dictionary<String, Object> >, risposta as Risposta) as Void {
+        chiama("orologio_invia", { "p_segreto" => segreto, "p_simulazioni" => simulazioni, "p_frecce" => frecce },
+            Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON, risposta);
     }
 
     hidden function chiama(funzione as String, parametri as Dictionary<Object, Object>,

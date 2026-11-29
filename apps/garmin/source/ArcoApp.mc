@@ -1,39 +1,49 @@
 import Toybox.Application;
+import Toybox.Background;
 import Toybox.Lang;
 import Toybox.System;
-import Toybox.Timer;
+import Toybox.Time;
 import Toybox.WatchUi;
 
+//! La stessa classe parte con l'app aperta e per il servizio in background: quello che serve solo allo schermo
+//! sta in `Orologio`, creato soltanto con l'app aperta.
+(:background)
 class ArcoApp extends Application.AppBase {
-    hidden var _collegamento as Collegamento;
-    hidden var _timer as Timer.Timer or Null;
+    hidden var _orologio as Orologio or Null;
 
     function initialize() {
         AppBase.initialize();
-        _collegamento = new Collegamento(new Server(), new Archivio(), method(:ridisegna));
     }
 
-    function onStart(stato as Dictionary?) as Void {
-        _collegamento.avvia();
-        _timer = new Timer.Timer();
-        (_timer as Timer.Timer).start(method(:ogniTanto), Configurazione.OGNI_MS, true);
+    (:typecheck(disableBackgroundCheck))
+    function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
+        // Con l'app aperta spedisce lei: il servizio in background si ferma.
+        Background.deleteTemporalEvent();
+        var orologio = new Orologio();
+        _orologio = orologio;
+        orologio.avvia();
+        return [new VistaPrincipale(orologio), new ComandiPrincipale(orologio)];
     }
 
+    (:typecheck(disableBackgroundCheck))
     function onStop(stato as Dictionary?) as Void {
-        if (_timer != null) {
-            (_timer as Timer.Timer).stop();
+        if (_orologio == null) {
+            return;
+        }
+        (_orologio as Orologio).ferma();
+        // Restano frecce da mandare: ci prova il servizio, anche ad app chiusa.
+        if (new Archivio().daSpedire()) {
+            try {
+                Background.registerForTemporalEvent(new Time.Duration(Configurazione.SFONDO_OGNI_S));
+            } catch (e instanceof Background.InvalidBackgroundTimeException) {
+                // Troppo presto dall'ultimo giro: le frecce partono alla prossima apertura.
+            }
+        } else {
+            Background.deleteTemporalEvent();
         }
     }
 
-    function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
-        return [new VistaPrincipale(_collegamento), new ComandiPrincipale(_collegamento)];
-    }
-
-    function ogniTanto() as Void {
-        _collegamento.ogniTanto(System.getTimer());
-    }
-
-    function ridisegna() as Void {
-        WatchUi.requestUpdate();
+    function getServiceDelegate() as [System.ServiceDelegate] {
+        return [new Servizio()];
     }
 }
