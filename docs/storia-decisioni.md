@@ -782,3 +782,14 @@ minuti è scritta due volte (`ATTESA_AVVISO_PROGRAMMA_MS` e `avvisi_pronti()`): 
   l'aggiornamento del service worker e ricarica da sola. Per alzarla: `update public.configurazione set valore =
   '0.2.0' where chiave = 'versione_minima'`. Serve a togliere **almeno 2 settimane dopo** le versioni vecchie delle
   funzioni del database (`apri_sondaggio(text)`, `rispondi_sondaggio` a 3 parametri, `imposta_avvisi` a 3, …), in una PR a parte.
+
+## Orologio, PR 1: server (29/11/2026)
+
+- Il database tiene solo l'impronta del segreto (sha256 del testo UTF-8, esadecimale minuscolo); `orologi` e
+  `frecce_orologio` non si leggono: si passa dalle funzioni. `orologio_di` controlla il segreto (riusarla).
+- `padrone = 'orologio'` vale solo finché non è conclusa (vincolo): alla fine passa al telefono, così le correzioni
+  dal telefono (che la fanno tornare "non conclusa") non la bloccano.
+- Sulla simulazione dell'orologio `conclusa` ed `eliminata` si possono solo accendere; formato e giorno si scrivono
+  solo alla nascita. `conclusa` va mandata con le ultime frecce: dopo non si accetta niente di nuovo.
+- Rimandare le stesse cose è "accettata". Un valore non ammesso fa fallire tutta la richiesta (errore), gli altri
+  casi rifiutano la singola simulazione con il motivo.

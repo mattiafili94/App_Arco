@@ -443,6 +443,44 @@ export type Database = {
         }
         Relationships: []
       }
+      frecce_orologio: {
+        Row: {
+          aggiornato_il: string
+          eliminata: boolean
+          id: string
+          indice: number
+          modificato_il: string
+          simulazione_id: string
+          valore: string
+        }
+        Insert: {
+          aggiornato_il?: string
+          eliminata?: boolean
+          id: string
+          indice: number
+          modificato_il: string
+          simulazione_id: string
+          valore: string
+        }
+        Update: {
+          aggiornato_il?: string
+          eliminata?: boolean
+          id?: string
+          indice?: number
+          modificato_il?: string
+          simulazione_id?: string
+          valore?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frecce_orologio_simulazione_id_fkey"
+            columns: ["simulazione_id"]
+            isOneToOne: false
+            referencedRelation: "simulazioni"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gare: {
         Row: {
           aggiornato_il: string
@@ -665,6 +703,53 @@ export type Database = {
           },
         ]
       }
+      orologi: {
+        Row: {
+          atleta_id: string | null
+          codice: string | null
+          codice_scade_il: string | null
+          collegato_il: string | null
+          creato_il: string
+          id: string
+          impronta: string
+          nome: string
+          piattaforma: string
+          usato_il: string | null
+        }
+        Insert: {
+          atleta_id?: string | null
+          codice?: string | null
+          codice_scade_il?: string | null
+          collegato_il?: string | null
+          creato_il?: string
+          id?: string
+          impronta: string
+          nome: string
+          piattaforma: string
+          usato_il?: string | null
+        }
+        Update: {
+          atleta_id?: string | null
+          codice?: string | null
+          codice_scade_il?: string | null
+          collegato_il?: string | null
+          creato_il?: string
+          id?: string
+          impronta?: string
+          nome?: string
+          piattaforma?: string
+          usato_il?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orologi_atleta_id_fkey"
+            columns: ["atleta_id"]
+            isOneToOne: false
+            referencedRelation: "atleti"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       partecipazioni: {
         Row: {
           aggiornato_il: string
@@ -771,6 +856,7 @@ export type Database = {
           id: string
           modificato_il: string
           note: Json
+          padrone: string
           posizioni: Json
         }
         Insert: {
@@ -788,6 +874,7 @@ export type Database = {
           id: string
           modificato_il: string
           note?: Json
+          padrone?: string
           posizioni?: Json
         }
         Update: {
@@ -805,6 +892,7 @@ export type Database = {
           id?: string
           modificato_il?: string
           note?: Json
+          padrone?: string
           posizioni?: Json
         }
         Relationships: [
@@ -882,6 +970,7 @@ export type Database = {
         Returns: Json
       }
       chiudi_sondaggio: { Args: { p_gara: string }; Returns: undefined }
+      conferma_orologio: { Args: { p_codice: string }; Returns: boolean }
       collega_righe: { Args: { p_righe: Json }; Returns: number }
       controlla_turni: {
         Args: {
@@ -925,14 +1014,67 @@ export type Database = {
           totale: number
         }[]
       }
+      miei_orologi: {
+        Args: never
+        Returns: {
+          collegato_il: string
+          id: string
+          nome: string
+          piattaforma: string
+          usato_il: string
+        }[]
+      }
       mio_atleta_id: { Args: never; Returns: string }
       modifica_turni_sondaggio: {
         Args: { p_gara: string; p_turni: string[] }
         Returns: undefined
       }
       oggi_italia: { Args: never; Returns: string }
+      orologio_di: {
+        Args: { p_segreto: string }
+        Returns: {
+          atleta_id: string
+          orologio_id: string
+        }[]
+      }
+      orologio_invia: {
+        Args: { p_frecce: Json; p_segreto: string; p_simulazioni: Json }
+        Returns: Json
+      }
+      orologio_nuovo: {
+        Args: { p_impronta: string; p_nome: string; p_piattaforma: string }
+        Returns: string
+      }
+      orologio_stato: { Args: { p_segreto: string }; Returns: Json }
       pota_classifiche: { Args: { p_prima_del: string }; Returns: number }
       pota_gare: { Args: { p_prima_del: string }; Returns: number }
+      prendi_simulazione: {
+        Args: { p_id: string }
+        Returns: {
+          aggiornato_il: string
+          atleta_id: string
+          bersaglio: string
+          compound: boolean
+          conclusa: boolean
+          creata_il: string
+          distanza: number | null
+          eliminata: boolean
+          formato: string
+          frecce: Json
+          giorno: string
+          id: string
+          modificato_il: string
+          note: Json
+          padrone: string
+          posizioni: Json
+        }
+        SetofOptions: {
+          from: "*"
+          to: "simulazioni"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       registra_push: {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
         Returns: undefined
@@ -1065,6 +1207,7 @@ export type Database = {
           id: string
           modificato_il: string
           note: Json
+          padrone: string
           posizioni: Json
         }
         SetofOptions: {
@@ -1078,6 +1221,7 @@ export type Database = {
         Args: { p_atleta: string; p_righe: Json }
         Returns: number
       }
+      scollega_orologio: { Args: { p_id: string }; Returns: boolean }
       segui_atleta: {
         Args: { p_atleta: string; p_segui: boolean }
         Returns: boolean
