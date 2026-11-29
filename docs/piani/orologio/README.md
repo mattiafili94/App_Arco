@@ -38,7 +38,7 @@ nella tabella. Le regole comuni sono quelle di `docs/piani/README.md` (test prim
 |---|---|---|---|---|
 | 1 | 1.0 | fatta | Sonnet 5.5 alto; revisione Opus prima dell'unione | — |
 | 2 | 1.0 | fatta | Sonnet 5.5 alto | PR 1 unita |
-| 3 | 1.0 | [pr-03-web-simulazione-sull-orologio.md](pr-03-web-simulazione-sull-orologio.md) | Sonnet 5.5 alto | PR 1 unita |
+| 3 | 1.0 | fatta | Sonnet 5.5 alto | PR 1 unita |
 | 4 | 1.0 | fatta | Sonnet 5.5 medio | — |
 | 5 | 1.0 | [pr-05-garmin-base-e-collegamento.md](pr-05-garmin-base-e-collegamento.md) | **Opus 5.5 alto** | Passo 0, PR 1 e 4 unite |
 | 6 | 1.0 | [pr-06-garmin-segnapunti.md](pr-06-garmin-segnapunti.md) | Sonnet 5.5 alto | PR 5 unita |
@@ -49,8 +49,8 @@ nella tabella. Le regole comuni sono quelle di `docs/piani/README.md` (test prim
 | — | 1.1 | [versione-1-1-wear-os.md](versione-1-1-wear-os.md) | Opus per la base, poi Sonnet | 1.0 finita, un atleta con Wear OS |
 | 11–12 | 1.2 | [versione-1-2-conteggio-automatico.md](versione-1-2-conteggio-automatico.md) | **Opus 5.5 alto** | 1.0 finita |
 
-Si possono fare insieme (file diversi): PR 1 e PR 4; dopo la PR 1, le PR 2, 3 e 9 una alla volta (toccano tutte
-la web app). Il Passo 0 lo fa Mattia quando vuole, prima della PR 5.
+Si possono fare insieme (file diversi): PR 1 e PR 4; la regia apre insieme tutte le sessioni che non si
+aspettano conflitti (deciso da Mattia il 29/11/2026). Il Passo 0 lo fa Mattia quando vuole, prima della PR 5.
 
 ## Passo 0 — strumenti sul PC (lo fa Mattia, con Claude che guida)
 

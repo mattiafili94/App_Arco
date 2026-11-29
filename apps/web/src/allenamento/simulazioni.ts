@@ -13,6 +13,8 @@ import {
   type ValoreFreccia,
 } from '@arco/shared'
 import type { ArcoDb } from '../sync/db'
+import type { Remoto } from '../sync/remoto'
+import type { PadroneSimulazione, SimulazioneSalvata } from '../sync/righe'
 
 /** Un identificatore unico generato sul telefono (UUID v4). */
 export function nuovoId(): string {
@@ -28,6 +30,19 @@ export function nuovoId(): string {
 
 export async function leggiSimulazione(db: ArcoDb, id: string) {
   return (await db.simulazioni.get(id)) as Simulazione | undefined
+}
+
+/** Vero finché l'orologio la sta segnando: sul telefono si può solo guardare (lo decide il server). */
+export const inCorsoSullOrologio = (s: Pick<Simulazione, 'conclusa'> & PadroneSimulazione) =>
+  s.padrone === 'orologio' && !s.conclusa
+
+/**
+ * "Continua sul telefono": il server passa la simulazione al telefono e restituisce la riga che vale, con le
+ * frecce arrivate fin lì. Si tiene quella: da qui si segna come le altre. Serve la rete.
+ */
+export async function prendiSimulazione(db: ArcoDb, remoto: Remoto, id: string) {
+  const riga = await remoto.prendiSimulazione(id)
+  await db.simulazioni.put(riga as unknown as SimulazioneSalvata)
 }
 
 /** Scrive una simulazione sul telefono e la segna "da inviare". `modificato_il` cresce sempre. */

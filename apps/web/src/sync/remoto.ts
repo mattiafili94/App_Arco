@@ -48,6 +48,11 @@ export interface Remoto {
   /** Come `salvaAllenamento`, per una simulazione di gara: vince la modifica più recente. */
   salvaSimulazione(simulazione: Simulazione): Promise<Riga>
   /**
+   * "Continua sul telefono": la simulazione che l'orologio sta segnando passa al telefono (ripetibile).
+   * Restituisce la riga che vale adesso, con le frecce arrivate al server.
+   */
+  prendiSimulazione(id: string): Promise<Riga>
+  /**
    * Salva la propria risposta a un sondaggio: vince la più recente. Restituisce la risposta che vale adesso, o
    * `null` se non ce n'è (il sondaggio era già chiuso: la risposta non si è salvata).
    */

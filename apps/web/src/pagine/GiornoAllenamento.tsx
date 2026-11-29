@@ -19,6 +19,7 @@ import { useNomiAtleti } from '../allenatore/dati'
 import { useGiornoAllenamento, useSimulazioniGiorno } from '../allenamento/dati'
 import { useInvioDifferito } from '../allenamento/invioDifferito'
 import { salvaGiorno, type CampiGiorno } from '../allenamento/scrittura'
+import { inCorsoSullOrologio } from '../allenamento/simulazioni'
 import { Button } from '../componenti/Button'
 import { Checkbox } from '../componenti/Checkbox'
 import { Field } from '../componenti/Field'
@@ -65,7 +66,13 @@ function ElencoSimulazioni({
                 key={s.id}
                 label={`${nomeSimulazione(s)} · ${ETICHETTE_BERSAGLIO[s.bersaglio]}`}
                 value={String(r.totale)}
-                description={`${r.frecceSegnate} frecce di ${r.frecceTotali} · ${r.completa ? 'Conclusa' : 'In corso'}`}
+                description={`${r.frecceSegnate} frecce di ${r.frecceTotali} · ${
+                  inCorsoSullOrologio(s)
+                    ? 'In corso sull’orologio'
+                    : r.completa
+                      ? 'Conclusa'
+                      : 'In corso'
+                }`}
                 href={`${base}/${giorno}/simulazione/${s.id}`}
               />
             )

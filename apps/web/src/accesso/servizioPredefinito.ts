@@ -25,6 +25,9 @@ export const servizioPredefinito: ServizioAccesso =
           salvaSimulazione: async () => {
             throw new Error('App non collegata al server.')
           },
+          prendiSimulazione: async () => {
+            throw new Error('App non collegata al server.')
+          },
           salvaRisposta: async () => {
             throw new Error('App non collegata al server.')
           },

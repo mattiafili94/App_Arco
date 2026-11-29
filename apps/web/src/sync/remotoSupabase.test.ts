@@ -149,6 +149,13 @@ describe('sincronizzazione con Supabase', () => {
     ).rejects.toThrow('Accesso non valido')
   })
 
+  it('"Continua sul telefono": prende la simulazione e restituisce la riga che vale', async () => {
+    const riga = { id: 'x', padrone: 'telefono' }
+    const { cliente, chiamate } = clienteFinto({ data: riga, error: null })
+    expect(await creaRemotoSupabase(cliente).prendiSimulazione('x')).toEqual(riga)
+    expect(chiamate).toEqual([['prendi_simulazione', { p_id: 'x' }]])
+  })
+
   it('salva la risposta a un sondaggio; senza risposta sul server restituisce null', async () => {
     const risposta = {
       gara_codice: 'R1',

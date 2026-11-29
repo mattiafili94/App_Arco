@@ -237,3 +237,8 @@
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
+
+/* "In corso sull'orologio": riquadri e pulsanti a tutta larghezza. */
+.orologio {
+  composes: pila-8 from '../../styles/pila.module.css';
+}

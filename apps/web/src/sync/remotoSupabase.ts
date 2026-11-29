@@ -60,6 +60,10 @@ export function creaRemotoSupabase(supabase: SupabaseClient): Remoto {
       ) as Riga
     },
 
+    async prendiSimulazione(id) {
+      return controlla(await supabase.rpc('prendi_simulazione', { p_id: id })) as Riga
+    },
+
     async salvaRisposta(x) {
       const riga = controlla(
         await supabase.rpc('rispondi_sondaggio', {
