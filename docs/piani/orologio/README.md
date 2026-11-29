@@ -7,7 +7,8 @@ nella tabella. Le regole comuni sono quelle di `docs/piani/README.md` (test prim
 ## Le decisioni in breve
 
 - **Prima Garmin** (Connect IQ, linguaggio Monkey C), perché è l'orologio di Mattia: Instinct 2X, schermo in
-  bianco e nero, **solo tasti, niente touch**. **Wear OS dopo** (versione 1.1), solo quando un atleta ha un
+  bianco e nero, solo tasti. L'app va su **tutti gli orologi Garmin con Connect IQ 3.4 o più nuovo**, con tasti o
+  touch e schermi di ogni forma e colore (deciso con Mattia il 29/11/2026). **Wear OS dopo** (versione 1.1), solo quando un atleta ha un
   orologio Wear OS su cui provarla. Apple Watch: un giorno, forse.
 - **Il server è lo stesso per tutti gli orologi.** L'orologio parla con il database con la chiave pubblica e un suo
   **segreto** (mai l'accesso dell'atleta): può solo aggiungere frecce e sessioni del contafrecce del suo atleta.
@@ -40,7 +41,7 @@ nella tabella. Le regole comuni sono quelle di `docs/piani/README.md` (test prim
 | 2 | 1.0 | fatta | Sonnet 5.5 alto | PR 1 unita |
 | 3 | 1.0 | fatta | Sonnet 5.5 alto | PR 1 unita |
 | 4 | 1.0 | fatta | Sonnet 5.5 medio | — |
-| 5 | 1.0 | [pr-05-garmin-base-e-collegamento.md](pr-05-garmin-base-e-collegamento.md) | **Opus 5.5 alto** | Passo 0, PR 1 e 4 unite |
+| 5 | 1.0 | fatta | **Opus 5.5 alto** | Passo 0, PR 1 e 4 unite |
 | 6 | 1.0 | [pr-06-garmin-segnapunti.md](pr-06-garmin-segnapunti.md) | Sonnet 5.5 alto | PR 5 unita |
 | 7 | 1.0 | [pr-07-garmin-riepilogo-e-vibrazioni.md](pr-07-garmin-riepilogo-e-vibrazioni.md) | Sonnet 5.5 alto | PR 6 unita |
 | 8 | 1.0 | [pr-08-garmin-pubblicazione.md](pr-08-garmin-pubblicazione.md) | Sonnet 5.5 medio | PR 7 unita |

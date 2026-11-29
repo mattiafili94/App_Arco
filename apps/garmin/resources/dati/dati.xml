@@ -1,0 +1,4 @@
+<!-- Le regole dei formati, generate da packages/shared (PR 4): si leggono da lì, mai copiate a mano. -->
+<jsonDataResources>
+    <jsonData id="Formati" filename="../../../../packages/shared/generati/formati-orologio.json"/>
+</jsonDataResources>

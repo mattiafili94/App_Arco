@@ -817,3 +817,14 @@ senza `distanza` usano quella scelta (outdoor) o non ne hanno (campagna e 3D); n
 - Il giro ogni 30 secondi vale anche per l'allenatore che guarda; "Continua sul telefono" è solo dell'atleta.
 - Dopo `prendi_simulazione` il telefono tiene subito la riga restituita (padrone e frecce insieme), poi sincronizza:
   non si sblocca mai con frecce vecchie, che sovrascriverebbero quelle arrivate dall'orologio.
+
+## Orologio, PR 5: app Garmin, base e collegamento (29/11/2026)
+
+- Per tutti gli orologi da polso con Connect IQ 3.4 o più (deciso con Mattia, non solo l'Instinct 2X): comandi con
+  `BehaviorDelegate` (tasti e touch), schermate che si adattano a forma, misura e colori (bianco su nero).
+- Una sola schermata che cambia con la fase (`Collegamento`: preparo, codice, collegato, errore); logica separata
+  dalla rete e dalla memoria, così i test usano un server e un archivio finti.
+- Segreto = 32 byte casuali in esadecimale; da collegato si entra subito anche senza rete e intanto si chiede
+  `orologio_stato`: se l'atleta l'ha scollegato dall'app, l'orologio riparte da solo con un segreto nuovo.
+- `orologio_nuovo` risponde con una stringa JSON da sola, che Connect IQ rifiuta: si legge come testo.
+- Niente build in CI: SDK e dispositivi richiedono l'account Garmin e la chiave sviluppatore.
