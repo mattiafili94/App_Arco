@@ -45,7 +45,7 @@ nella tabella. Le regole comuni sono quelle di `docs/piani/README.md` (test prim
 | 6 | 1.0 | [pr-06-garmin-segnapunti.md](pr-06-garmin-segnapunti.md) | Sonnet 5.5 alto | PR 5 unita |
 | 7 | 1.0 | [pr-07-garmin-riepilogo-e-vibrazioni.md](pr-07-garmin-riepilogo-e-vibrazioni.md) | Sonnet 5.5 alto | PR 6 unita |
 | 8 | 1.0 | [pr-08-garmin-pubblicazione.md](pr-08-garmin-pubblicazione.md) | Sonnet 5.5 medio | PR 7 unita |
-| 9 | 1.0 | [pr-09-contafrecce-server-web.md](pr-09-contafrecce-server-web.md) | Sonnet 5.5 alto; revisione Opus | PR 1 unita |
+| 9 | 1.0 | fatta | Sonnet 5.5 alto; revisione Opus | PR 1 unita |
 | 10 | 1.0 | [pr-10-garmin-contafrecce-e-riquadro.md](pr-10-garmin-contafrecce-e-riquadro.md) | Sonnet 5.5 alto | PR 6 e 9 unite |
 | — | 1.1 | [versione-1-1-wear-os.md](versione-1-1-wear-os.md) | Opus per la base, poi Sonnet | 1.0 finita, un atleta con Wear OS |
 | 11–12 | 1.2 | [versione-1-2-conteggio-automatico.md](versione-1-2-conteggio-automatico.md) | **Opus 5.5 alto** | 1.0 finita |

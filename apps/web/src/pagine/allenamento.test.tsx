@@ -53,6 +53,55 @@ function remotoConAllenamento() {
 
 const conAllenamento = () => servizioFinto({ remoto: remotoConAllenamento() })
 
+/** Una sessione del contafrecce dell'orologio. */
+const sessione = (id: string, g: string, frecce: number, eliminata = false) => ({
+  id,
+  atleta_id: ATLETA.id,
+  giorno: g,
+  frecce,
+  arco: 'OL',
+  iniziata_il: `${g}T09:00:00.000Z`,
+  modificato_il: `${g}T10:00:00.000Z`,
+  eliminata,
+  aggiornato_il: '2026-11-11T08:00:00+00:00',
+})
+
+/** Come sopra, più l'orologio: 120 frecce lunedì 9 (in due sessioni, più una annullata). */
+function conOrologio() {
+  const remoto = remotoConAllenamento()
+  remoto.scrivi('sessioni_frecce', sessione('s1', '2026-11-09', 80))
+  remoto.scrivi('sessioni_frecce', sessione('s2', '2026-11-09', 40))
+  remoto.scrivi('sessioni_frecce', sessione('s3', '2026-11-09', 500, true))
+  return servizioFinto({ remoto })
+}
+
+describe('frecce contate dall’orologio', () => {
+  it('nel giorno si sommano a quelle libere, senza toccare il campo', async () => {
+    await renderApp('/allenamento/2026-11-09', { servizio: conOrologio().servizio })
+    expect(await screen.findByText('Frecce libere: 60 + 120 dall’orologio')).toBeInTheDocument()
+    expect(screen.getByText('180 frecce in tutto')).toBeInTheDocument()
+    expect(screen.getByLabelText('Frecce tirate')).toHaveValue('60')
+  })
+
+  it('un giorno senza sessioni dell’orologio resta com’era', async () => {
+    await renderApp('/allenamento/2026-11-10', { servizio: conOrologio().servizio })
+    await waitFor(() => expect(screen.getByLabelText('Cosa devo fare')).toHaveValue('riposo'))
+    expect(screen.queryByText(/dall’orologio/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/frecce in tutto/)).not.toBeInTheDocument()
+  })
+
+  it('nella settimana entrano nel giorno e nel riepilogo', async () => {
+    await renderApp('/allenamento', { servizio: conOrologio().servizio })
+    const riepilogo = await screen.findByRole('region', { name: 'Riepilogo della settimana' })
+    await waitFor(() =>
+      expect(riepilogo).toHaveTextContent('libere 60 + 120 dall’orologio · in gara 0'),
+    )
+    expect(riepilogo).toHaveTextContent('180')
+    const giorni = screen.getByRole('region', { name: 'Giorni' })
+    expect(within(giorni).getByRole('link', { name: /Lunedì/ })).toHaveTextContent('180 frecce')
+  })
+})
+
 describe('scrittura sul telefono', () => {
   it('salva un giorno e lo segna da inviare, senza toccare la data del server', async () => {
     const db = dbPredefinito()

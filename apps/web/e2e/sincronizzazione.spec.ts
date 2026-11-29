@@ -59,6 +59,7 @@ test.describe('dati sul telefono', () => {
       'simulazioni',
       'sondaggi',
       'risposte_sondaggio',
+      'sessioni_frecce',
       'eliminazioni',
     ].map((t) => `/rest/v1/${t}`)
     expect(letture.filter((p) => tabelleSincronizzate.includes(p))).toEqual([])
