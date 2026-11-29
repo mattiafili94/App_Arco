@@ -6,6 +6,7 @@ import { NavigationBar } from './componenti/NavigationBar'
 import { StatusLine } from './componenti/StatusLine'
 import { useSonoAllenatore } from './allenatore/dati'
 import { destinazioneDi, destinazioniPer, titoloDocumento } from './navigazione'
+import { useSincronizzazione } from './sync/contesto'
 import { useAggiornamento } from './stato/useAggiornamento'
 import { useOnline } from './stato/useOnline'
 import styles from './Shell.module.css'
@@ -15,9 +16,19 @@ export function Shell() {
   const { pathname } = useLocation()
   const online = useOnline()
   const { nuovaVersione, ricarica } = useAggiornamento()
+  const { stato } = useSincronizzazione()
   const primaVolta = useRef(true)
   // Il quinto tab "I miei atleti" solo per chi ha il ruolo di allenatore.
   const allenatore = useSonoAllenatore() === true
+
+  // Il server chiede una versione più nuova (versione minima): si cerca l'aggiornamento e, appena è pronto,
+  // ci si ricarica da soli. Con una nuova versione già pronta il service worker non fa altro che sostituirsi.
+  const obsoleta = stato.appObsoleta
+  useEffect(() => {
+    if (!obsoleta) return
+    if (nuovaVersione) ricarica()
+    else void navigator.serviceWorker?.getRegistration().then((r) => r?.update())
+  }, [obsoleta, nuovaVersione, ricarica])
 
   useEffect(() => {
     document.title = titoloDocumento(pathname)

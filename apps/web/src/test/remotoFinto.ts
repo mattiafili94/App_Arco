@@ -60,6 +60,9 @@ export class RemotoFinto implements Remoto {
 
   private prossimoId = 1
 
+  /** La versione minima dell'app che il server dice di volere (di base non la dice). */
+  versioneMinima: string | undefined
+
   private controllaRete() {
     if (this.errore) throw this.errore
   }
@@ -124,7 +127,13 @@ export class RemotoFinto implements Remoto {
       resto -= righe.length
     }
     this.dopoScarico?.(Object.values(tabelle).flatMap((t) => t.righe))
-    return { tabelle, eliminazioni, ultima_eliminazione: ultima, altro }
+    return {
+      tabelle,
+      eliminazioni,
+      ultima_eliminazione: ultima,
+      altro,
+      ...(this.versioneMinima === undefined ? {} : { versione_minima: this.versioneMinima }),
+    }
   }
 
   /** Le richieste di salvataggio dell'allenamento ricevute, nell'ordine. */

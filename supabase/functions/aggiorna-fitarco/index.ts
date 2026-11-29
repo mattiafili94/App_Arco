@@ -13,7 +13,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.117.3'
 import {
   accodaRanking,
-  giornoItaliano,
+  dataItaliana,
   giro,
   inviaAvvisiProgramma,
   inviaAvvisiSondaggi,
@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
   const ctx = {
     archivio: archivioSupabase(db),
     fonte: creaClientFitarco(),
-    oggi: giornoItaliano(new Date()),
+    oggi: dataItaliana(new Date()).giorno,
   }
 
   try {

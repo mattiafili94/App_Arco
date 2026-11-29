@@ -770,3 +770,15 @@ di sondaggio in coda, o un avviso del programma fermo da almeno 10 minuti. Se la
 errore, rete) chiama la funzione come prima: nessun avviso può arrivare più tardi. Scartato pg_cron + pg_net: due
 estensioni in più e la chiave della funzione da salvare a mano in Vault, per lo stesso risultato. La regola dei 10
 minuti è scritta due volte (`ATTESA_AVVISO_PROGRAMMA_MS` e `avvisi_pronti()`): se cambia, cambiarla in tutti e due.
+
+## Pulizia (PR 5, 29/11/2026)
+
+- **Data italiana**: una sola `dataItaliana` in `supabase/functions/_shared/date.ts` (giorno, giorno della settimana, ora);
+  la usano il motore, le tre funzioni e il Worker (che la importa: wrangler la include nel pacchetto).
+- **motore.ts** diviso in `archivio.ts` (tipi e stato), `letture.ts` (le singole letture), `giro.ts` (il giro);
+  `motore.ts` le riesporta, `index.ts` non cambia.
+- **Versione minima dell'app**: tabella `configurazione` (`versione_minima`, di base `0.0.0`); `cambiamenti` la
+  restituisce (la vecchia diventa `cambiamenti_dati`, interna). Se `__VERSIONE_APP__` è più vecchia, `Shell` cerca
+  l'aggiornamento del service worker e ricarica da sola. Per alzarla: `update public.configurazione set valore =
+  '0.2.0' where chiave = 'versione_minima'`. Serve a togliere **almeno 2 settimane dopo** le versioni vecchie delle
+  funzioni del database (`apri_sondaggio(text)`, `rispondi_sondaggio` a 3 parametri, `imposta_avvisi` a 3, …), in una PR a parte.

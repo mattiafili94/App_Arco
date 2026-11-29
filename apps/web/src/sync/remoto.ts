@@ -29,6 +29,8 @@ export interface Cambiamenti {
   ultima_eliminazione: number
   /** C'è altro da scaricare: si richiama con i cursori nuovi. */
   altro: boolean
+  /** La versione più vecchia dell'app ancora ammessa (assente nei server e nei finti più vecchi). */
+  versione_minima?: string
 }
 
 /** Cosa serve alla sincronizzazione dal server. L'implementazione vera usa Supabase; i test una finta. */

@@ -3,7 +3,7 @@
 // Regole in _shared/aggiornamento/aggiorna-atleta.ts.
 // Pubblicazione: npx supabase functions deploy aggiorna-atleta --use-api
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3'
-import { gestisciAggiornaAtleta, giornoItaliano } from '../_shared/aggiornamento/index.ts'
+import { gestisciAggiornaAtleta, dataItaliana } from '../_shared/aggiornamento/index.ts'
 import { creaClientFitarco } from '../_shared/fitarco/index.ts'
 import { archivioSupabase } from '../aggiorna-fitarco/archivio.ts'
 
@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
       ctx: {
         archivio: archivioSupabase(servizio),
         fonte: creaClientFitarco(),
-        oggi: giornoItaliano(new Date()),
+        oggi: dataItaliana(new Date()).giorno,
       },
       async chiamanteAmministratore() {
         const { data, error } = await comeChiamante.rpc('e_amministratore')

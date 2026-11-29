@@ -9,6 +9,7 @@
  *
  * Funzioni pure: database e orologio arrivano dall'esterno.
  */
+import { dataItaliana } from '../date.ts'
 import type { TipoRanking } from '../fitarco/richieste.ts'
 import type { CombinazioneRanking } from './ranking.ts'
 import type { Lettura } from './pianifica.ts'
@@ -55,28 +56,7 @@ export interface ClassificaScaricata extends FiltroClassifica {
   letta_il: string
 }
 
-const FORMATO_ITALIA = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Europe/Rome',
-  weekday: 'short',
-  hour: '2-digit',
-  hourCycle: 'h23',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
-
-/** Giorno ("AAAA-MM-GG"), giorno della settimana (1 = lunedì … 7 = domenica) e ora in Italia. */
-export function dataItaliana(istante: Date): { giorno: string; settimana: number; ora: number } {
-  const parti = Object.fromEntries(
-    FORMATO_ITALIA.formatToParts(istante).map((p) => [p.type, p.value]),
-  )
-  const settimana = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(parti.weekday!) + 1
-  return {
-    giorno: `${parti.year}-${parti.month}-${parti.day}`,
-    settimana,
-    ora: Number(parti.hour),
-  }
-}
+export { dataItaliana }
 
 /** Ora (italiana) da cui, il lunedì, partono le letture settimanali. */
 export const ORA_LETTURA_SETTIMANALE = 10

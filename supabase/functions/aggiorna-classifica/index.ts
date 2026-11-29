@@ -5,7 +5,7 @@
 // Corpo della richiesta: { "tipo": "I", "divisione": "OL", "classe": "S", "genere": "M" }
 // Pubblicazione: npx supabase functions deploy aggiorna-classifica --use-api
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3'
-import { gestisciAggiornaClassifica, giornoItaliano } from '../_shared/aggiornamento/index.ts'
+import { gestisciAggiornaClassifica, dataItaliana } from '../_shared/aggiornamento/index.ts'
 import { creaClientFitarco } from '../_shared/fitarco/index.ts'
 import { archivioSupabase } from '../aggiorna-fitarco/archivio.ts'
 
@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
       ctx: {
         archivio: archivioSupabase(servizio),
         fonte: creaClientFitarco(),
-        oggi: giornoItaliano(new Date()),
+        oggi: dataItaliana(new Date()).giorno,
       },
       async chiamanteMembro() {
         const { data, error } = await comeChiamante.rpc('e_membro')

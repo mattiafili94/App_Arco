@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccessoProvider } from '../accesso/AccessoContext'
 import { RemotoFinto } from '../test/remotoFinto'
 import { renderApp, renderConRouter } from '../test/render'
+import { chiamateAggiorna, simulaNuovaVersione } from '../test/pwa-register-finto'
 import { servizioFinto } from '../test/servizioFinto'
 import { useSincronizzazione } from './contesto'
 import { ArcoDb } from './db'
@@ -352,6 +353,28 @@ describe('Impostazioni: stato dei dati', () => {
     const { servizio } = servizioFinto({ remoto })
     await renderApp('/impostazioni', { servizio })
     await screen.findByRole('button', { name: /Non riuscito, riprova/ })
+  })
+
+  it('se il server chiede una versione più nuova, l’app si aggiorna e si ricarica da sola', async () => {
+    const remoto = new RemotoFinto()
+    remoto.versioneMinima = '99.0.0'
+    simulaNuovaVersione()
+    chiamateAggiorna.length = 0
+    const { servizio } = servizioFinto({ remoto })
+    await renderApp('/gare', { servizio })
+    await waitFor(() => expect(chiamateAggiorna).toEqual([true]))
+  })
+
+  it('con la versione minima soddisfatta una nuova versione aspetta il tocco', async () => {
+    const remoto = new RemotoFinto()
+    remoto.versioneMinima = '0.0.0'
+    simulaNuovaVersione()
+    chiamateAggiorna.length = 0
+    const { servizio } = servizioFinto({ remoto })
+    await renderApp('/gare', { servizio })
+    await waitFor(() => expect(remoto.richieste.length).toBeGreaterThan(0))
+    expect(chiamateAggiorna).toEqual([])
+    simulaNuovaVersione(false)
   })
 
   it('usa il contesto solo dentro la sincronizzazione', () => {
