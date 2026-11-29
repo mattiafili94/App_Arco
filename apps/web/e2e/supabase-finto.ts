@@ -6,6 +6,8 @@ import type { Page, Route } from '@playwright/test'
  */
 export const URL_SUPABASE_FINTO = 'https://supabase.prova.invalid'
 export const CODICE_PROVA = 'K7PM3XQR9A'
+/** Il codice mostrato dall'orologio di prova. */
+export const CODICE_OROLOGIO_PROVA = 'AB3X9K'
 
 export interface AtletaProva {
   id: string
@@ -352,6 +354,8 @@ export async function simulaSupabase(
       ]
     : []
   const risposte: Record<string, unknown>[] = []
+  /** Gli orologi collegati dall'atleta di prova (nessuno all'inizio). */
+  const orologi: Record<string, unknown>[] = []
 
   if (collegato?.utente_id) {
     await page.addInitScript((s) => {
@@ -619,6 +623,27 @@ export async function simulaSupabase(
       return json(route, riga)
     }
 
+    // L'orologio: collegare con il codice (che vale una volta sola), elencare e scollegare.
+    if (url.pathname === '/rest/v1/rpc/miei_orologi') return json(route, orologi)
+    if (url.pathname === '/rest/v1/rpc/conferma_orologio') {
+      const { p_codice } = richiesta.postDataJSON() as { p_codice: string }
+      if (p_codice !== CODICE_OROLOGIO_PROVA || orologi.length > 0) return json(route, false)
+      orologi.push({
+        id: '20000000-0000-0000-0000-000000000001',
+        nome: 'Instinct 2X',
+        piattaforma: 'garmin',
+        collegato_il: new Date().toISOString(),
+        usato_il: null,
+      })
+      return json(route, true)
+    }
+    if (url.pathname === '/rest/v1/rpc/scollega_orologio') {
+      const { p_id } = richiesta.postDataJSON() as { p_id: string }
+      const i = orologi.findIndex((o) => o.id === p_id)
+      if (i >= 0) orologi.splice(i, 1)
+      return json(route, i >= 0)
+    }
+
     // Funzione del server aggiorna-atleta (lettura immediata della scheda di un atleta appena aggiunto).
     if (url.pathname === '/functions/v1/aggiorna-atleta') {
       richiesteFunzione.push({ azione: 'aggiorna-atleta' })
@@ -652,5 +677,6 @@ export async function simulaSupabase(
     simulazioni,
     allenatoriAtleti,
     risposte,
+    orologi,
   }
 }

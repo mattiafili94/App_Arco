@@ -153,6 +153,11 @@ export function Impostazioni() {
         <TiSeguono />
         <AtletiCheSegui />
 
+        <ListGroup title="Dispositivi">
+          {/* Lo stato passa avanti e indietro: tornando qui, la freccia porta ancora al tab di partenza. */}
+          <ListRow label="Orologio" href="/impostazioni/orologio" state={stato} />
+        </ListGroup>
+
         <ListGroup title="Tema" role="radiogroup">
           {SCELTE_TEMA.map((s) => (
             <ListRow

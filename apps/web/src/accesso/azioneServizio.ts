@@ -15,3 +15,16 @@ export async function azioneConRete(chiamata: () => PromiseLike<Risposta>): Prom
   const { error } = await chiamata()
   if (error) throw new Error(MESSAGGIO_NON_RIUSCITO)
 }
+
+/** Come `azioneConRete`, per le azioni in cui serve anche la risposta del server. */
+export async function datiConRete<T>(
+  chiamata: () => PromiseLike<{ data: unknown; error: unknown }>,
+): Promise<T> {
+  let dati: unknown
+  await azioneConRete(async () => {
+    const risposta = await chiamata()
+    dati = risposta.data
+    return risposta
+  })
+  return dati as T
+}

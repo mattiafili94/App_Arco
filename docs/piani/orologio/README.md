@@ -37,7 +37,7 @@ nella tabella. Le regole comuni sono quelle di `docs/piani/README.md` (test prim
 | PR | Versione | Scheda | Modello e sforzo | Dipende da |
 |---|---|---|---|---|
 | 1 | 1.0 | fatta | Sonnet 5.5 alto; revisione Opus prima dell'unione | — |
-| 2 | 1.0 | [pr-02-web-collega-orologio.md](pr-02-web-collega-orologio.md) | Sonnet 5.5 alto | PR 1 unita |
+| 2 | 1.0 | fatta | Sonnet 5.5 alto | PR 1 unita |
 | 3 | 1.0 | [pr-03-web-simulazione-sull-orologio.md](pr-03-web-simulazione-sull-orologio.md) | Sonnet 5.5 alto | PR 1 unita |
 | 4 | 1.0 | fatta | Sonnet 5.5 medio | — |
 | 5 | 1.0 | [pr-05-garmin-base-e-collegamento.md](pr-05-garmin-base-e-collegamento.md) | **Opus 5.5 alto** | Passo 0, PR 1 e 4 unite |

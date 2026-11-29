@@ -12,6 +12,7 @@ import type { GiornoAllenamento } from './allenamento'
 import type { Partecipazione } from './atleti'
 import type { ClassificaRanking, MiaPosizione } from './classifica'
 import type { Gara } from './gare'
+import type { Orologio } from './orologi'
 import type { RigaClassifica } from './risultati'
 import type { Simulazione } from './segnapunti'
 import type { RispostaSondaggio, Sondaggio } from './sondaggi'
@@ -52,4 +53,8 @@ export type ControlloRisposte = DeveEssereVuoto<
 /** "La tua posizione" arriva dalla funzione `mie_classifiche`, non da una tabella. */
 export type ControlloMiePosizioni = DeveEssereVuoto<
   Exclude<keyof MiaPosizione, keyof Funzioni['mie_classifiche']['Returns'][number]>
+>
+/** Gli orologi collegati arrivano dalla funzione `miei_orologi`. */
+export type ControlloOrologi = DeveEssereVuoto<
+  Exclude<keyof Orologio, keyof Funzioni['miei_orologi']['Returns'][number]>
 >
