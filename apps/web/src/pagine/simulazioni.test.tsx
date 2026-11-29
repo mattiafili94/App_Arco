@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Simulazione, ValoreFreccia } from '@arco/shared'
 import { leggiSimulazione, nuovoId } from '../allenamento/simulazioni'
 import { dbPredefinito } from '../sync/db'
+import { ultimaSincronizzazione } from '../sync/motore'
+import type { SimulazioneSalvata } from '../sync/righe'
 import { renderApp } from '../test/render'
 import { ATLETA, servizioFinto } from '../test/servizioFinto'
 
@@ -21,8 +23,10 @@ const GIORNO = '2026-11-11'
 const ripeti = (v: ValoreFreccia, n: number): ValoreFreccia[] => Array(n).fill(v)
 
 /** Mette una simulazione sul telefono (come se fosse già stata iniziata). */
-async function preparaSimulazione(dati: Partial<Simulazione> = {}): Promise<Simulazione> {
-  const s: Simulazione = {
+async function preparaSimulazione(
+  dati: Partial<SimulazioneSalvata> = {},
+): Promise<SimulazioneSalvata> {
+  const s: SimulazioneSalvata = {
     id: nuovoId(),
     atleta_id: ATLETA.id,
     giorno: GIORNO,
@@ -431,5 +435,192 @@ describe('cancellare, inviare, indirizzi sbagliati', () => {
       servizio: servizioFinto().servizio,
     })
     expect(await screen.findByRole('heading', { level: 1, name: '18 m' })).toBeInTheDocument()
+  })
+})
+
+describe('simulazione sull’orologio', () => {
+  const SCRITTA = 'In corso sull’orologio'
+  const AVVISO = 'Le frecce non ancora arrivate dall’orologio andranno perse.'
+
+  /** Il giro di sincronizzazione dell'apertura è finito. */
+  const giroFatto = () =>
+    vi.waitFor(async () => expect(await ultimaSincronizzazione(dbPredefinito())).not.toBeNull())
+
+  /** Una simulazione che l’orologio sta segnando, sul telefono e sul server finto. */
+  async function apriDallOrologio() {
+    const s = await preparaSimulazione({ frecce: ['10', '9'], padrone: 'orologio' })
+    const finto = servizioFinto()
+    /** Quello che l’orologio ha mandato al server (arriva al telefono con un giro). */
+    const arriva = (dati: Partial<SimulazioneSalvata>) =>
+      finto.remoto.scrivi('simulazioni', {
+        ...s,
+        ...dati,
+        aggiornato_il: new Date().toISOString(),
+      })
+    arriva({})
+    await renderApp(`/allenamento/${s.giorno}/simulazione/${s.id}`, { servizio: finto.servizio })
+    await screen.findByText(SCRITTA)
+    await giroFatto()
+    return { s, finto, arriva }
+  }
+
+  const senzaTastierino = () =>
+    expect(screen.queryByRole('group', { name: 'Valore della freccia' })).not.toBeInTheDocument()
+  const continua = () => screen.getByRole('button', { name: 'Continua sul telefono' })
+
+  it('si guarda soltanto: niente tastierino, correzioni, note, timer né cancellazione', async () => {
+    await apriDallOrologio()
+    expect(screen.getByText('Volée: 19 · Totale: 19 · 2 frecce su 60')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Riepilogo' })).toHaveTextContent('19')
+    senzaTastierino()
+    expect(screen.queryByRole('radio', { name: 'Bersaglio' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Tocca per correggere/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Nota della volée/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Avvia timer' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Elimina la simulazione' })).not.toBeInTheDocument()
+    expect(continua()).toBeEnabled()
+  })
+
+  it('conclusa dall’orologio è come le altre: si corregge', async () => {
+    const s = await preparaSimulazione({
+      frecce: ripeti('10', 60),
+      conclusa: true,
+      padrone: 'telefono',
+    })
+    await apri(s)
+    expect(screen.queryByText(SCRITTA)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Continua sul telefono' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Elimina la simulazione' })).toBeInTheDocument()
+  })
+
+  it('"Continua sul telefono" chiede conferma, e si può rinunciare', async () => {
+    const { finto } = await apriDallOrologio()
+    await userEvent.click(continua())
+    expect(screen.getByText(AVVISO)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Annulla' }))
+    expect(screen.queryByText(AVVISO)).not.toBeInTheDocument()
+    expect(finto.remoto.simulazioniPrese).toEqual([])
+    senzaTastierino()
+  })
+
+  it('confermando, il telefono la prende con le frecce arrivate al server e si segna', async () => {
+    const { s, finto, arriva } = await apriDallOrologio()
+    arriva({ frecce: ['10', '9', '8'] })
+    await userEvent.click(continua())
+    await userEvent.click(continua())
+    expect(await screen.findByRole('group', { name: 'Valore della freccia' })).toBeInTheDocument()
+    expect(finto.remoto.simulazioniPrese).toEqual([s.id])
+    expect(screen.queryByText(SCRITTA)).not.toBeInTheDocument()
+    expect(screen.getByText(/Totale: 27 · 3 frecce su 60/)).toBeInTheDocument()
+    await premi('7')
+    await waitFor(async () =>
+      expect((await leggiSimulazione(dbPredefinito(), s.id))?.frecce).toEqual([
+        '10',
+        '9',
+        '8',
+        '7',
+      ]),
+    )
+  })
+
+  it('se il server non risponde lo dice, e resta in sola lettura', async () => {
+    const { finto } = await apriDallOrologio()
+    finto.remoto.errore = new Error('rete caduta')
+    await userEvent.click(continua())
+    await userEvent.click(continua())
+    expect(await screen.findByText('Non riuscito. Riprova tra poco.')).toBeInTheDocument()
+    senzaTastierino()
+  })
+
+  it('senza rete il pulsante è disattivato e dice perché', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    const s = await preparaSimulazione({ frecce: ['10'], padrone: 'orologio' })
+    await renderApp(`/allenamento/${s.giorno}/simulazione/${s.id}`, {
+      servizio: servizioFinto().servizio,
+    })
+    await screen.findByText(SCRITTA)
+    expect(continua()).toBeDisabled()
+    expect(continua()).toHaveAccessibleDescription('Serve la rete per continuare sul telefono.')
+  })
+
+  it('l’elenco del giorno dice che è in corso sull’orologio', async () => {
+    await preparaSimulazione({ frecce: ripeti('9', 6), padrone: 'orologio' })
+    await renderApp(`/allenamento/${GIORNO}`, { servizio: servizioFinto().servizio })
+    const elenco = await screen.findByRole('region', { name: 'Simulazioni di gara' })
+    expect(await within(elenco).findByRole('link')).toHaveTextContent(
+      '6 frecce di 60 · In corso sull’orologio',
+    )
+  })
+
+  describe('si aggiorna ogni 30 secondi', () => {
+    // Finti anche gli intervalli, prima di aprire la pagina.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+      vi.setSystemTime(new Date(2026, 10, 11, 10, 0))
+    })
+
+    /** Il tempo vero che basta a un giro partito per arrivare al server finto. */
+    const unAttimo = () => new Promise((fatto) => setTimeout(fatto, 100))
+
+    it('le frecce nuove arrivano da sole; conclusa, torna normale e si ferma', async () => {
+      const { finto, arriva } = await apriDallOrologio()
+      await unAttimo()
+      const prima = finto.remoto.richieste.length
+      arriva({ frecce: ['10', '9', '8'] })
+      await vi.advanceTimersByTimeAsync(29_000)
+      await unAttimo()
+      expect(finto.remoto.richieste).toHaveLength(prima)
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(await screen.findByText(/Totale: 27 · 3 frecce su 60/)).toBeInTheDocument()
+
+      arriva({ frecce: ripeti('10', 60), conclusa: true, padrone: 'telefono' })
+      await unAttimo()
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(await screen.findByRole('group', { name: 'Valore della freccia' })).toBeInTheDocument()
+      expect(screen.queryByText(SCRITTA)).not.toBeInTheDocument()
+
+      await unAttimo()
+      const dopo = finto.remoto.richieste.length
+      await vi.advanceTimersByTimeAsync(60_000)
+      await unAttimo()
+      expect(finto.remoto.richieste).toHaveLength(dopo)
+    })
+
+    it('uscendo dalla pagina si ferma', async () => {
+      const { finto } = await apriDallOrologio()
+      await userEvent.click(screen.getByRole('link', { name: /Mercoledì 11 nov/ }))
+      await screen.findByRole('region', { name: 'Simulazioni di gara' })
+      await unAttimo()
+      const prima = finto.remoto.richieste.length
+      await vi.advanceTimersByTimeAsync(90_000)
+      await unAttimo()
+      expect(finto.remoto.richieste).toHaveLength(prima)
+    })
+
+    it('con l’app in secondo piano o senza rete non si chiede niente', async () => {
+      const { finto } = await apriDallOrologio()
+      await unAttimo()
+      const prima = finto.remoto.richieste.length
+      const visibile = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+      await vi.advanceTimersByTimeAsync(60_000)
+      await unAttimo()
+      expect(finto.remoto.richieste).toHaveLength(prima)
+
+      visibile.mockReturnValue('visible')
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      await vi.advanceTimersByTimeAsync(60_000)
+      await unAttimo()
+      expect(finto.remoto.richieste).toHaveLength(prima)
+    })
+
+    it('una simulazione del telefono non lo fa partire', async () => {
+      const finto = await apri(await preparaSimulazione())
+      await giroFatto()
+      await unAttimo()
+      const prima = finto.remoto.richieste.length
+      await vi.advanceTimersByTimeAsync(90_000)
+      await unAttimo()
+      expect(finto.remoto.richieste).toHaveLength(prima)
+    })
   })
 })

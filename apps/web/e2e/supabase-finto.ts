@@ -608,14 +608,27 @@ export async function simulaSupabase(
         aggiornato_il: new Date().toISOString(),
       }
       const esistente = simulazioni.find((r) => r.id === riga.id)
+      // Come il server: finché la sta segnando l'orologio il telefono non la cambia.
       if (
         esistente &&
-        Date.parse(String(esistente.modificato_il)) >= Date.parse(String(riga.modificato_il))
+        (esistente.padrone === 'orologio' ||
+          Date.parse(String(esistente.modificato_il)) >= Date.parse(String(riga.modificato_il)))
       ) {
         return json(route, esistente)
       }
       if (esistente) Object.assign(esistente, riga)
       else simulazioni.push(riga)
+      return json(route, riga)
+    }
+
+    // "Continua sul telefono": la simulazione dell'orologio passa al telefono.
+    if (url.pathname === '/rest/v1/rpc/prendi_simulazione') {
+      const { p_id } = richiesta.postDataJSON() as { p_id: string }
+      const riga = simulazioni.find((r) => r.id === p_id)
+      if (!riga) return json(route, { code: '42501', message: 'Accesso non valido' }, 403)
+      if (riga.padrone === 'orologio') {
+        Object.assign(riga, { padrone: 'telefono', aggiornato_il: new Date().toISOString() })
+      }
       return json(route, riga)
     }
 

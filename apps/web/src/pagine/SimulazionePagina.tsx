@@ -25,6 +25,7 @@ import {
   annullaUltimaFreccia,
   correggiValore,
   eliminaSimulazione,
+  inCorsoSullOrologio,
   salvaNotaVolee,
   segnaFreccia,
 } from '../allenamento/simulazioni'
@@ -32,6 +33,7 @@ import { DoveSonoArrivate } from '../allenamento/simulazione/DoveSonoArrivate'
 import { ElencoVolee } from '../allenamento/simulazione/ElencoVolee'
 import { RiepilogoSimulazione } from '../allenamento/simulazione/RiepilogoSimulazione'
 import { SegnaFrecce } from '../allenamento/simulazione/SegnaFrecce'
+import { SullOrologio } from '../allenamento/simulazione/SullOrologio'
 import { useModoSegnapunti } from '../allenamento/simulazione/useModoSegnapunti'
 import { VoleeInCorso } from '../allenamento/simulazione/VoleeInCorso'
 import simulazioneStili from '../allenamento/simulazione/Simulazione.module.css'
@@ -65,6 +67,9 @@ function Tiro({
   // Il timer: il pulsante sta accanto al titolo, il riquadro con il tempo sotto (Mattia, 11/11/2026).
   const timer = useTimerVolee({ durataTiro: durataTiroMs(s.formato) })
   const annoCorrente = Number(oggiIn().slice(0, 4))
+  // Finché la segna l'orologio anche l'atleta la guarda soltanto.
+  const sullOrologio = inCorsoSullOrologio(s)
+  const soloGuardare = solaLettura || sullOrologio
 
   const r = riepilogoSimulazione(s)
   const stato = statoTiro(s)
@@ -135,7 +140,7 @@ function Tiro({
       <PageHeader
         title={nomeSimulazione(s)}
         action={
-          !solaLettura && haTimer(s.formato) && !stato.finita ? (
+          !soloGuardare && haTimer(s.formato) && !stato.finita ? (
             <PulsanteTimer timer={timer} />
           ) : undefined
         }
@@ -146,6 +151,7 @@ function Tiro({
         description={dove}
       />
       <div className={simulazioneStili.pagina}>
+        {sullOrologio && <SullOrologio id={s.id} solaLettura={solaLettura} />}
         <PannelloTimer timer={timer} />
         <VoleeInCorso
           unita={unita}
@@ -155,7 +161,7 @@ function Tiro({
           numeroVolee={stato.volee}
           selezionata={selezionata}
           onScegli={setSelezionata}
-          solaLettura={solaLettura}
+          solaLettura={soloGuardare}
           testoTotali={`${unita.maiuscolo}: ${totaleVolee}${precedente === undefined ? '' : ` · ${unita.maiuscolo} precedente: ${precedente}`} · Totale: ${r.totale} · ${r.frecceSegnate} frecce su ${r.frecceTotali}`}
         />
 
@@ -172,7 +178,7 @@ function Tiro({
           </Notice>
         )}
 
-        {!solaLettura && (
+        {!soloGuardare && (
           <SegnaFrecce
             bersaglio={s.bersaglio}
             conAnelli={conAnelli}
@@ -196,7 +202,7 @@ function Tiro({
               unita={unita}
               selezionata={selezionata}
               onScegli={setSelezionata}
-              solaLettura={solaLettura}
+              solaLettura={soloGuardare}
               onSalvaNota={salvaNota}
             />
             <RiepilogoSimulazione
@@ -213,7 +219,7 @@ function Tiro({
           </>
         )}
 
-        {!solaLettura && (
+        {!soloGuardare && (
           <div className={simulazioneStili.azioni}>
             {conferma ? (
               <>

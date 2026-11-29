@@ -210,6 +210,20 @@ describe('il giorno di un atleta seguito', () => {
     expect(screen.queryByRole('button', { name: 'Avvia timer' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Nota della volée/ })).not.toBeInTheDocument()
   })
+
+  it('mentre l’atleta tira con l’orologio lo dice, senza poterla prendere', async () => {
+    const remoto = remotoAllenatore()
+    remoto.scrivi('simulazioni', { ...remoto.righe.simulazioni[0]!, padrone: 'orologio' })
+    const finto = servizioFinto({
+      remoto,
+      atleti: [AMMINISTRATORE, { ...ATLETA, allenatore: true }, CARLA, DARIO],
+    })
+    await renderApp(`/allenatore/${CARLA.id}/2026-11-10/simulazione/sim-carla`, {
+      servizio: finto.servizio,
+    })
+    expect(await screen.findByText('In corso sull’orologio')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Continua sul telefono' })).not.toBeInTheDocument()
+  })
 })
 
 describe('copiare il programma su altri atleti', () => {

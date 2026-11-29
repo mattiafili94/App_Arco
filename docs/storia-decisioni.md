@@ -801,3 +801,11 @@ senza `distanza` usano quella scelta (outdoor) o non ne hanno (campagna e 3D); n
   le ultime frecce: dopo non si accetta niente di nuovo, ma rimandare le stesse cose è "accettata".
 - Un valore non ammesso o un indice doppio fa fallire tutta la richiesta: l'orologio manda **una simulazione per
   richiesta** e non ripete all'infinito quella che fallisce sempre.
+
+## Orologio, PR 3: simulazione "In corso sull'orologio" (29/11/2026)
+
+- Sola lettura per tutti finché `padrone = 'orologio'`: niente tastierino, correzioni, note, timer e nemmeno
+  "Elimina" (il server ignorerebbe la modifica e la riga tornerebbe).
+- Il giro ogni 30 secondi vale anche per l'allenatore che guarda; "Continua sul telefono" è solo dell'atleta.
+- Dopo `prendi_simulazione` il telefono tiene subito la riga restituita (padrone e frecce insieme), poi sincronizza:
+  non si sblocca mai con frecce vecchie, che sovrascriverebbero quelle arrivate dall'orologio.

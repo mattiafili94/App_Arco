@@ -191,9 +191,31 @@ export class RemotoFinto implements Remoto {
   async salvaSimulazione(simulazione: Simulazione): Promise<Riga> {
     this.controllaRete()
     this.salvataggiSimulazioni.push({ ...simulazione })
+    // Come il server: finché la sta segnando l'orologio il telefono non la cambia.
+    const esistente = this.righe.simulazioni.find((r) => r.id === simulazione.id)
+    if (esistente?.padrone === 'orologio') return esistente
     return this.salvaPiuRecente(
       'simulazioni',
       simulazione as unknown as Riga & { modificato_il: string },
     )
+  }
+
+  /** Le simulazioni prese dal telefono ("Continua sul telefono"), nell'ordine. */
+  simulazioniPrese: string[] = []
+
+  /** Come `prendi_simulazione` del server: la simulazione passa al telefono (ripetibile). */
+  async prendiSimulazione(id: string): Promise<Riga> {
+    this.controllaRete()
+    const riga = this.righe.simulazioni.find((r) => r.id === id)
+    if (!riga) throw new Error('Accesso non valido')
+    this.simulazioniPrese.push(id)
+    if (riga.padrone !== 'orologio') return riga
+    const nuova: Riga = {
+      ...riga,
+      padrone: 'telefono',
+      aggiornato_il: new Date(this.orologio()).toISOString(),
+    }
+    this.scrivi('simulazioni', nuova)
+    return nuova
   }
 }
