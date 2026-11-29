@@ -1,0 +1,18 @@
+<strings>
+    <string id="NomeApp">Arcieri Eugubini</string>
+    <string id="Preparo">Preparo il codice…</string>
+    <string id="CodicePer">Codice per l'app</string>
+    <string id="DoveScriverlo">Impostazioni › Orologio</string>
+    <string id="Ciao">Ciao</string>
+    <string id="PremiMenu">Premi per il menu</string>
+    <string id="ToccaMenu">Tocca per il menu</string>
+    <string id="PremiRiprova">Premi per riprovare</string>
+    <string id="ToccaRiprova">Tocca per riprovare</string>
+    <string id="ErroreTelefono">Telefono non raggiungibile. Apri Garmin Connect.</string>
+    <string id="ErroreRete">Internet non raggiungibile sul telefono.</string>
+    <string id="ErroreOccupato">Server occupato. Riprova tra qualche minuto.</string>
+    <string id="ErroreServer">Errore del server.</string>
+    <string id="Menu">Menu</string>
+    <string id="Scollega">Scollega</string>
+    <string id="ScollegaDomanda">Scollegare l'orologio?</string>
+</strings>

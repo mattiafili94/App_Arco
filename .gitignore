@@ -23,3 +23,8 @@ Thumbs.db
 # Risultati dei test nel browser
 playwright-report/
 test-results/
+
+# App Garmin: compilati e chiave sviluppatore (mai nella repo)
+apps/garmin/bin/
+developer_key*
+*.der

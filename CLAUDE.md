@@ -39,6 +39,7 @@ packages/shared/     logica pura (punteggi, prove, record, gare, sondaggi, segna
 packages/tokens/     token del design system → apps/web/src/styles/tokens.css (generato: non riformattarlo)
 supabase/            migrazioni, funzioni Deno (aggiorna-fitarco, aggiorna-classifica, aggiorna-atleta, crea-accesso), test pgTAP
 workers/controllo/   Worker Cloudflare con cron: fa partire i giri del server
+apps/garmin/         app Connect IQ (Monkey C) per gli orologi Garmin: regole in apps/garmin/CLAUDE.md, niente CI
 ```
 - **Pubblicazione**: Cloudflare Pages (`arcieri-eugubini`): ogni unione in `main` va in produzione, ogni PR ha
   un'anteprima. Build `npm run build`, output `apps/web/dist`, `NODE_VERSION=24`. Variabili `VITE_SUPABASE_URL`,
