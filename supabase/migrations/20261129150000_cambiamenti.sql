@@ -73,13 +73,13 @@ declare
     {"nome": "simulazioni", "chiave": ["id"]},
     {"nome": "sondaggi", "chiave": ["gara_codice"]},
     {"nome": "risposte_sondaggio", "chiave": ["gara_codice", "atleta_id"]}
-  ]$t$;
+  ]$t$::jsonb;
   v_limite integer := least(greatest(coalesce(p_limite, 2000), 1), 5000);
   v_resto integer;
   v_altro boolean := false;
-  v_eliminazioni jsonb := '[]';
+  v_eliminazioni jsonb := '[]'::jsonb;
   v_ultima bigint;
-  v_risultato jsonb := '{}';
+  v_risultato jsonb := '{}'::jsonb;
   v_tabella jsonb;
   v_nome text;
   v_chiave text[];
