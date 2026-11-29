@@ -2,8 +2,9 @@
  * Controllo della CI: i tipi salvati in `packages/shared/src/database.ts` (generati dal progetto vero con
  * `npm run tipi:db`) dicono le stesse cose di quelli generati dalle migrazioni sul Supabase di prova?
  *   node scripts/confronta-tipi.ts <tipi-di-prova.ts> packages/shared/src/database.ts
- * I due generatori scrivono in forma diversa (spazi, virgolette, a capo) e quello di prova aggiunge
- * `ComputedFields: never` e una versione di PostgREST diversa: si confronta solo il contenuto.
+ * I due generatori scrivono in forma diversa (spazi, virgolette, a capo), quello di prova aggiunge
+ * `ComputedFields: never` e quello del progetto vero un blocco `__InternalSupabase` e tipi di aiuto diversi in
+ * fondo: si confronta solo il contenuto dello schema `public` (tabelle, viste, funzioni, tipi).
  */
 import { readFileSync } from 'node:fs'
 import { format } from 'prettier'
@@ -14,11 +15,16 @@ import { format } from 'prettier'
  */
 export async function contenutoTipi(testo: string): Promise<string> {
   const formattato = await format(testo, { parser: 'typescript', quoteProps: 'consistent' })
-  return formattato
+  const contenuto = formattato
     .split('\n')
-    .filter((riga) => !/ComputedFields|PostgrestVersion/.test(riga))
+    .filter((riga) => !/ComputedFields|^\s*\/\//.test(riga))
     .join('')
     .replace(/["',;\s()]/g, '')
+  // Solo lo schema `public`: dall'inizio delle sue tabelle alla fine del tipo `Database`.
+  const inizio = contenuto.indexOf('public:{Tables:')
+  if (inizio < 0) throw new Error('Nei tipi manca lo schema public')
+  const fine = contenuto.slice(inizio).search(/}(export)?type[A-Z]/)
+  return fine < 0 ? contenuto.slice(inizio) : contenuto.slice(inizio, inizio + fine)
 }
 
 const [prova, salvati] = process.argv.slice(2)
