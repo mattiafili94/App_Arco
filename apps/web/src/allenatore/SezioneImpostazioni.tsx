@@ -36,8 +36,9 @@ export function AtletiCheSegui() {
     setScelte((x) => ({ ...x, [atletaId]: valore }))
     try {
       await servizio.seguiAtleta(atletaId, valore)
-      // La scelta arriva al telefono con la sincronizzazione (subito, o appena finisce quella in corso).
-      modificato()
+      // La scelta l'ha registrata il server: arriva al telefono con un giro completo (subito, o appena
+      // finisce quello in corso).
+      modificato({ scarica: true })
     } catch (e) {
       setErrore((e as Error).message)
       setScelte((x) => Object.fromEntries(Object.entries(x).filter(([id]) => id !== atletaId)))
