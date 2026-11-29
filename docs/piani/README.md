@@ -24,4 +24,6 @@ Regole comuni a tutte le schede:
 
 Altri piani:
 - [ottimizzazioni-rimandate.md](ottimizzazioni-rimandate.md): proposte messe da parte (rallenterebbero i dati).
-- [futuro-smartwatch.md](futuro-smartwatch.md): app per orologio, foto della volée, app Android.
+- [orologio/README.md](orologio/README.md): **app per l'orologio** (Garmin, poi Wear OS), approvata il 29/11/2026,
+  una scheda per PR.
+- [futuro-smartwatch.md](futuro-smartwatch.md): idee cambiate sull'orologio, foto della volée, app Android.
