@@ -20,6 +20,7 @@ import {
   richiestaRanking,
   richiestaSchedaAtleta,
   richiestaSchedaGara,
+  type CondizioniFile,
   type FileScaricato,
   type RichiestaFitarco,
   type RispostaFitarco,
@@ -71,6 +72,9 @@ export interface GaraSalvata extends RigaGara {
   ha_invito: boolean
   url_risultati: string | null
   impronta_risultati: string | null
+  /** `ETag` e `Last-Modified` del PDF salvato: servono a non riscaricarlo se non è cambiato. */
+  etag_risultati?: string | null
+  modificato_risultati?: string | null
 }
 
 export interface AtletaArchivio extends AtletaNoto {
@@ -166,6 +170,8 @@ export interface Archivio {
   ultimoBlocco(): Promise<number | null>
   /** La classifica salvata è provvisoria? null se non c'è. */
   classificaProvvisoria(codiceGara: string): Promise<boolean | null>
+  /** Cambia solo il segno "provvisoria" della classifica già salvata (senza toccare le righe). */
+  segnaClassificaProvvisoria(codiceGara: string, provvisoria: boolean): Promise<void>
   salvaClassifica(
     codice: string,
     righe: unknown[],
@@ -190,7 +196,7 @@ export interface ClassificaSalvata extends ClassificaScaricata {
 
 export interface Fonte {
   leggi(richiesta: RichiestaFitarco): Promise<RispostaFitarco>
-  scarica(url: string): Promise<FileScaricato>
+  scarica(url: string, condizioni?: CondizioniFile): Promise<FileScaricato>
   readonly richiesteFatte: number
 }
 
@@ -497,17 +503,44 @@ async function risultati(ctx: Contesto, codice: string): Promise<Esecuzione> {
   if (gara.dal < inizioClassificheComplete(ctx.oggi)) return GARA_FUORI_FINESTRA
   if (!(await prevista(ctx, gara))) return GARA_NON_PREVISTA
   if (!gara.url_risultati) throw new Error(`Manca il link al PDF della gara ${codice}`)
-  const file = await ctx.fonte.scarica(gara.url_risultati)
+  const provvisoria = risultatiProvvisori(gara, ctx.oggi)
+  const salvata = await ctx.archivio.classificaProvvisoria(codice)
+  // Con una classifica già salvata si chiede a Fitarco "è cambiato?": se no (304) non si scarica niente.
+  const condizioni =
+    salvata !== null && (gara.etag_risultati || gara.modificato_risultati)
+      ? { etag: gara.etag_risultati, ultimaModifica: gara.modificato_risultati }
+      : undefined
+  const file = await ctx.fonte.scarica(gara.url_risultati, condizioni)
   if (!file.ok) {
     if (file.motivo === 'http' && file.dettaglio === '404')
       throw new Error('PDF dei risultati non trovato (404)')
     throw new FitarcoNonRisponde(`Il PDF non si scarica (${file.motivo}: ${file.dettaglio})`)
   }
 
-  const provvisoria = risultatiProvvisori(gara, ctx.oggi)
+  if ('invariato' in file) {
+    if (salvata === provvisoria) return { esito: 'invariato', messaggio: 'PDF invariato' }
+    // Stesso PDF, ma la gara è cambiata di stato (es. omologata): basta cambiare il segno.
+    await ctx.archivio.segnaClassificaProvvisoria(codice, provvisoria)
+    return {
+      esito: 'ok',
+      messaggio: provvisoria
+        ? 'PDF invariato: la classifica è ancora provvisoria'
+        : 'PDF invariato: la classifica è ora definitiva',
+    }
+  }
+  const nuoveCondizioni = {
+    etag_risultati: file.etag ?? null,
+    modificato_risultati: file.ultimaModifica ?? null,
+  }
   const impr = await impronta(file.dati)
-  const salvata = await ctx.archivio.classificaProvvisoria(codice)
   if (impr === gara.impronta_risultati && salvata === provvisoria) {
+    // Stesso contenuto: si ricordano solo le nuove condizioni, se sono cambiate.
+    if (
+      nuoveCondizioni.etag_risultati !== (gara.etag_risultati ?? null) ||
+      nuoveCondizioni.modificato_risultati !== (gara.modificato_risultati ?? null)
+    ) {
+      await ctx.archivio.aggiornaGara(codice, nuoveCondizioni)
+    }
     return { esito: 'invariato', messaggio: 'PDF invariato' }
   }
 
@@ -522,6 +555,7 @@ async function risultati(ctx: Contesto, codice: string): Promise<Esecuzione> {
     return { esito: 'anomalia', messaggio: 'Nessun atleta trovato nel PDF: non salvo niente' }
   }
   await ctx.archivio.salvaClassifica(codice, righe, impr, provvisoria)
+  await ctx.archivio.aggiornaGara(codice, nuoveCondizioni)
 
   const nostre = righe.filter((r) => r.atleta_id !== null).length
   const riepilogo = `${righe.length} atleti, ${nostre} dei nostri${provvisoria ? ', provvisoria' : ''}`

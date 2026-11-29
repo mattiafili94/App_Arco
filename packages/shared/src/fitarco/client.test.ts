@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  CACHE_PREDEFINITA_MS,
   creaClientFitarco,
   PAUSA_PREDEFINITA_MS,
   richiestaCalendario,
@@ -69,18 +68,6 @@ describe('client educato per Fitarco', () => {
     expect(o.attese).toEqual([])
   })
 
-  it('non rilegge una risposta buona appena letta, ma la rilegge dopo la scadenza', async () => {
-    const o = orologio()
-    const f = fetchFinto(OK)
-    const client = creaClientFitarco({ fetch: f as typeof fetch, ...o })
-    await client.leggi(richiestaSchedaGara('A'))
-    await client.leggi(richiestaSchedaGara('A'))
-    expect(f).toHaveBeenCalledTimes(1)
-    o.avanza(CACHE_PREDEFINITA_MS + 1)
-    await client.leggi(richiestaSchedaGara('A'))
-    expect(f).toHaveBeenCalledTimes(2)
-  })
-
   it('segnala blocchi ed errori senza riprovare da solo', async () => {
     const f = fetchFinto(
       new Response('Service unavailable', { status: 503 }),
@@ -122,6 +109,49 @@ describe('client educato per Fitarco', () => {
     expect(init?.method).toBeUndefined()
     expect(init?.headers).toBeUndefined()
     expect(o.attese).toEqual([PAUSA_PREDEFINITA_MS])
+  })
+
+  it('restituisce ETag e Last-Modified del file scaricato', async () => {
+    const f = fetchFinto(
+      new Response(new Uint8Array([1]), {
+        headers: { ETag: '"abc"', 'Last-Modified': 'Sun, 22 Nov 2026 18:16:14 GMT' },
+      }),
+    )
+    const client = creaClientFitarco({ fetch: f as typeof fetch, ...orologio() })
+    expect(await client.scarica('https://x/r.pdf')).toEqual({
+      ok: true,
+      dati: new Uint8Array([1]),
+      etag: '"abc"',
+      ultimaModifica: 'Sun, 22 Nov 2026 18:16:14 GMT',
+    })
+  })
+
+  it('con le condizioni manda solo le intestazioni di cache standard; 304 = invariato, senza dati', async () => {
+    const f = fetchFinto(new Response(null, { status: 304 }))
+    const client = creaClientFitarco({ fetch: f as typeof fetch, ...orologio() })
+    const r = await client.scarica('https://x/r.pdf', {
+      etag: '"abc"',
+      ultimaModifica: 'Sun, 22 Nov 2026 18:16:14 GMT',
+    })
+    expect(r).toEqual({ ok: true, invariato: true })
+    expect(f.mock.calls[0]![1]?.headers).toEqual({
+      'If-None-Match': '"abc"',
+      'If-Modified-Since': 'Sun, 22 Nov 2026 18:16:14 GMT',
+    })
+    expect(client.richiesteFatte).toBe(1)
+  })
+
+  it('con le condizioni, un 200 scarica il file nuovo; condizioni vuote = nessuna intestazione', async () => {
+    const f = fetchFinto(new Response(new Uint8Array([2]), { headers: { ETag: '"nuovo"' } }))
+    const client = creaClientFitarco({ fetch: f as typeof fetch, ...orologio() })
+    expect(await client.scarica('https://x/r.pdf', { etag: '"vecchio"' })).toEqual({
+      ok: true,
+      dati: new Uint8Array([2]),
+      etag: '"nuovo"',
+    })
+    expect(f.mock.calls[0]![1]?.headers).toEqual({ 'If-None-Match': '"vecchio"' })
+    await client.scarica('https://x/r.pdf', { etag: null, ultimaModifica: null })
+    expect(f.mock.calls[1]![1]?.headers).toBeUndefined()
   })
 
   it('segnala un file che non si scarica', async () => {

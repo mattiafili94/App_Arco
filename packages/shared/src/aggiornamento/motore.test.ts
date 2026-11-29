@@ -9,7 +9,7 @@ import {
   type Fonte,
   type GaraSalvata,
 } from '../aggiornamento'
-import type { FileScaricato, RichiestaFitarco, RispostaFitarco } from '../fitarco'
+import type { CondizioniFile, FileScaricato, RichiestaFitarco, RispostaFitarco } from '../fitarco'
 import { esempio, type Esempio } from '../fitarco/esempi'
 import { pdfConRighe } from '../fitarco/pdf-di-prova'
 import { ArchivioFinto } from './archivio-finto'
@@ -34,6 +34,11 @@ class FonteFinta implements Fonte {
   chiamate: string[] = []
   risposte: Partial<Record<string, RispostaFitarco | Esempio>> = {}
   pdf: FileScaricato = { ok: true, dati: pdfConRighe(righePdf()) }
+  /** Se c'è, il sito risponde con questo ETag e dà 304 a chi lo conosce già. */
+  etag: string | null = null
+  ultimaModifica: string | null = null
+  /** Le condizioni mandate a ogni scarico. */
+  condizioni: (CondizioniFile | undefined)[] = []
 
   async leggi(r: RichiestaFitarco): Promise<RispostaFitarco> {
     this.richiesteFatte++
@@ -50,10 +55,17 @@ class FonteFinta implements Fonte {
     return typeof risposta === 'string' ? { ok: true, html: esempio(risposta) } : risposta
   }
 
-  async scarica(url: string): Promise<FileScaricato> {
+  async scarica(url: string, condizioni?: CondizioniFile): Promise<FileScaricato> {
     this.richiesteFatte++
     this.chiamate.push(`scarica ${url}`)
-    return this.pdf
+    this.condizioni.push(condizioni)
+    if (!this.pdf.ok || 'invariato' in this.pdf) return this.pdf
+    if (this.etag && condizioni?.etag === this.etag) return { ok: true, invariato: true }
+    return {
+      ...this.pdf,
+      ...(this.etag ? { etag: this.etag } : {}),
+      ...(this.ultimaModifica ? { ultimaModifica: this.ultimaModifica } : {}),
+    }
   }
 }
 
@@ -573,6 +585,89 @@ describe('le singole letture', () => {
         messaggio: '2 atleti, 1 dei nostri',
       })
       expect(archivio.classifiche.get('R2611039')!.provvisoria).toBe(false)
+    })
+
+    describe('PDF scaricato solo se è cambiato (ETag / Last-Modified)', () => {
+      const MODIFICA = 'Sun, 22 Nov 2026 18:16:14 GMT'
+      beforeEach(() => {
+        archivio.gareSalvate.get('R2611039')!.stato = 'da-omologare'
+        fonte.etag = '"v1"'
+        fonte.ultimaModifica = MODIFICA
+      })
+
+      it('il primo scarico è senza condizioni e salva ETag e Last-Modified', async () => {
+        await esegui('risultati', 'R2611039')
+        expect(fonte.condizioni).toEqual([undefined])
+        const gara = archivio.gareSalvate.get('R2611039')!
+        expect(gara.etag_risultati).toBe('"v1"')
+        expect(gara.modificato_risultati).toBe(MODIFICA)
+      })
+
+      it('304: nessun dato letto, niente salvato, una sola richiesta', async () => {
+        await esegui('risultati', 'R2611039')
+        const classifica = archivio.classifiche.get('R2611039')
+        const prima = fonte.richiesteFatte
+        expect(await esegui('risultati', 'R2611039')).toMatchObject({
+          esito: 'invariato',
+          messaggio: 'PDF invariato',
+        })
+        expect(fonte.condizioni.at(-1)).toEqual({ etag: '"v1"', ultimaModifica: MODIFICA })
+        expect(fonte.richiesteFatte).toBe(prima + 1)
+        expect(archivio.classifiche.get('R2611039')).toBe(classifica)
+      })
+
+      it('200 con un ETag nuovo: salva la classifica e le nuove condizioni', async () => {
+        await esegui('risultati', 'R2611039')
+        fonte.etag = '"v2"'
+        fonte.pdf = { ok: true, dati: pdfConRighe(righePdf(530)) }
+        await esegui('risultati', 'R2611039')
+        expect(archivio.gareSalvate.get('R2611039')!.etag_risultati).toBe('"v2"')
+        expect(archivio.classifiche.get('R2611039')!.righe).toHaveLength(2)
+      })
+
+      it('200 con lo stesso PDF ma ETag nuovo: invariato, ma ricorda il nuovo ETag', async () => {
+        await esegui('risultati', 'R2611039')
+        fonte.etag = '"v2"'
+        const classifica = archivio.classifiche.get('R2611039')
+        expect(await esegui('risultati', 'R2611039')).toMatchObject({ esito: 'invariato' })
+        expect(archivio.gareSalvate.get('R2611039')!.etag_risultati).toBe('"v2"')
+        expect(archivio.classifiche.get('R2611039')).toBe(classifica)
+      })
+
+      it('diventata definitiva con 304: cambia solo il segno provvisoria, senza riscaricare', async () => {
+        await esegui('risultati', 'R2611039')
+        const righe = archivio.classifiche.get('R2611039')!.righe
+        archivio.gareSalvate.get('R2611039')!.stato = 'omologata'
+        const r = await esegui('risultati', 'R2611039')
+        expect(r.esito).toBe('ok')
+        expect(r.messaggio).toBe('PDF invariato: la classifica è ora definitiva')
+        const salvata = archivio.classifiche.get('R2611039')!
+        expect(salvata.provvisoria).toBe(false)
+        expect(salvata.righe).toBe(righe)
+      })
+
+      it('classifica mancante: scarica senza condizioni anche se la gara ha un ETag', async () => {
+        await esegui('risultati', 'R2611039')
+        archivio.classifiche.delete('R2611039')
+        await esegui('risultati', 'R2611039')
+        expect(fonte.condizioni.at(-1)).toBeUndefined()
+        expect(archivio.classifiche.has('R2611039')).toBe(true)
+      })
+
+      it('un sito senza ETag: nessuna condizione e si scarica sempre, come prima', async () => {
+        fonte.etag = null
+        fonte.ultimaModifica = null
+        await esegui('risultati', 'R2611039')
+        expect(archivio.gareSalvate.get('R2611039')!.etag_risultati).toBeNull()
+        expect(await esegui('risultati', 'R2611039')).toMatchObject({ esito: 'invariato' })
+        expect(fonte.condizioni).toEqual([undefined, undefined])
+      })
+
+      it('un PDF anomalo (senza atleti) non salva le condizioni: la volta dopo si riscarica', async () => {
+        fonte.pdf = { ok: true, dati: pdfConRighe(righePdf().slice(0, 3)) }
+        await esegui('risultati', 'R2611039')
+        expect(archivio.gareSalvate.get('R2611039')!.etag_risultati ?? null).toBeNull()
+      })
     })
 
     it('sentinella: un nostro atleta con un totale diverso dallo storico', async () => {
