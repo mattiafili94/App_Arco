@@ -1,7 +1,5 @@
 .pagina {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-16);
+  composes: pila-16 from '../../styles/pila.module.css';
 }
 
 .volee {
@@ -122,9 +120,7 @@
 }
 
 .elenco {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-16);
+  composes: pila-16 from '../../styles/pila.module.css';
 }
 
 .titolo {
@@ -185,9 +181,7 @@
 }
 
 .mappa {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
+  composes: pila-8 from '../../styles/pila.module.css';
 }
 
 /* "Aggiungi / Modifica" nella tabella delle volée: un bersaglio da toccare comodo, come le caselle. */

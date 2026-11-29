@@ -1,7 +1,5 @@
 .groups {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-24);
+  composes: pila-24 from '../styles/pila.module.css';
 }
 
 .esci {

@@ -1,7 +1,5 @@
 .risposta {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
+  composes: pila-8 from '../styles/pila.module.css';
 }
 
 /* La scelta dei turni prima di aprire il sondaggio (come "Copia il programma su…"). */

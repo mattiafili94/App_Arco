@@ -1,7 +1,5 @@
 .group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
+  composes: pila-8 from '../styles/pila.module.css';
 }
 
 .groupTitle {
