@@ -17,7 +17,9 @@ tabella). Piani di lavoro e idee future: `docs/piani/`. Messa in funzione del se
 - Mai segreti o dati personali nella repo (matricole, nomi veri, risultati). **La repo su GitHub oggi è pubblica**
   (decisione da prendere con Mattia): a maggior ragione, niente dati veri.
 - Ordine per le modifiche al server: CI verde → `npx supabase db push` → unione dell'app. Unioni, `db push` e
-  pubblicazione delle funzioni o del Worker solo con il permesso di Mattia nella sessione.
+  pubblicazione delle funzioni o del Worker solo con il permesso di Mattia nella sessione. Eccezione: per le schede
+  di `docs/piani/orologio/` la **sessione di regia** ha il suo permesso permanente (regole nel README di quella
+  cartella); le sessioni di lavoro non uniscono mai.
 - **Ottimizzare sì, ma mai dati che si aggiornano più lentamente in app** (Mattia, 29/11/2026).
 
 ## Obiettivo e principi
@@ -136,5 +138,5 @@ un'informazione.
 ## Stato
 
 Fatte: Base, Lettore Fitarco, tab Gare (con sondaggi e turni), Atleti, Classifica, Allenamento (segnapunti
-completo), ruolo allenatore, ruolo tecnico regionale. In corso: ottimizzazioni (`docs/piani/`). In futuro: soglia
-di ammissione, foto della volée, smartwatch (`docs/piani/futuro-smartwatch.md`).
+completo), ruolo allenatore, ruolo tecnico regionale. In corso: ottimizzazioni (`docs/piani/`). Approvata, da
+fare: app per l'orologio, prima Garmin (`docs/piani/orologio/`). In futuro: soglia di ammissione, foto della volée.

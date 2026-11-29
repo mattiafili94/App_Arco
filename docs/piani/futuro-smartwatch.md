@@ -1,27 +1,23 @@
 # Futuro: smartwatch, foto della volée, app Android
 
-Idee discusse con Mattia il 29/11/2026. **Piano futuro**: niente codice senza il suo via.
+Idee discusse con Mattia il 29/11/2026. L'app per l'orologio è **approvata** (sotto); il resto è piano futuro:
+niente codice senza il suo via.
 
-## App per smartwatch (Wear OS)
+## App per l'orologio — approvata
 
-- **Niente APK sul telefono**: resta la web app per tutti. L'orologio ha un'app sua (Kotlin), con un tastierino
-  grande per segnare le frecce.
-- Si collega una volta al profilo con un **codice breve** mostrato dalla web app e digitato sull'orologio.
-- **Strada principale: orologio → server** (internet tramite il Bluetooth del telefono o il Wi-Fi). La web app riceve
-  le frecce con la sincronizzazione (eventualmente in tempo reale con Supabase Realtime). Senza rete l'orologio
-  tiene le frecce in memoria e le manda dopo.
-- **Strada facoltativa: Web Bluetooth** (solo Chrome Android, pagina aperta e schermo acceso, un tocco per
-  collegarsi): pulsante "Collega orologio" a fine simulazione per scaricare le frecce senza rete. Mai come
-  collegamento in diretta durante il tiro.
-- **Niente doppioni né versioni diverse**:
-  1. ogni freccia ha un **codice unico** creato sull'orologio; le frecce si **uniscono**, non si sostituisce la riga
-     intera (oggi in `simulazioni` vince la riga più recente: con due strade si perderebbero frecce);
-  2. una simulazione in corso ha **un solo padrone**: iniziata sull'orologio la scrive solo lui, il telefono la mostra
-     in sola lettura ("In corso sull'orologio"); finita, le correzioni si fanno dal telefono come oggi.
-  Serve quindi un nuovo modo di salvare le simulazioni dell'orologio (frecce singole), senza rompere quelle di oggi.
-- **Notifiche sull'orologio**: già gratis (Android copia sull'orologio le notifiche del telefono, anche della web app).
-- **Installazione**: Play Store in **test chiuso** (Play Console, 25 $ una volta); un'app solo per orologio è
-  permessa. Senza store su Wear OS serve la modalità sviluppatore: va bene per Mattia, non per gli atleti.
+Il piano approvato il 29/11/2026 (Garmin prima, Wear OS dopo, contafrecce, conteggio automatico nella 1.2) è in
+**[orologio/README.md](orologio/README.md)**, con una scheda per ogni PR.
+
+Cambiato o scartato durante la discussione:
+- **Wear OS per primo** → no: l'orologio di Mattia è un Garmin Instinct 2X. Wear OS arriva nella 1.1, solo se un
+  atleta ha un orologio Wear OS su cui provarla.
+- **Codice mostrato dalla web app e scritto sull'orologio** → al contrario: lo mostra l'orologio e si scrive sul
+  telefono (più comodo, e lo conferma solo chi è già entrato nell'app).
+- **Web Bluetooth per scaricare le frecce senza rete** → tolto: Garmin non lo permette. Le frecce restano
+  sull'orologio e partono quando torna la rete.
+- **Supabase Realtime** → per ora no: mentre si guarda una simulazione dell'orologio il telefono si aggiorna ogni
+  30 secondi.
+- **Battito del cuore** durante la gara → per ora no (dati sulla salute, permessi in più).
 - **Apple Watch**, un giorno: stesso schema via server; serve un Mac, Swift e l'account Apple Developer (99 €/anno).
 
 ## Foto della volée nel segnapunti
