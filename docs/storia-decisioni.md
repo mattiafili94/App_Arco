@@ -782,3 +782,11 @@ minuti è scritta due volte (`ATTESA_AVVISO_PROGRAMMA_MS` e `avvisi_pronti()`): 
   l'aggiornamento del service worker e ricarica da sola. Per alzarla: `update public.configurazione set valore =
   '0.2.0' where chiave = 'versione_minima'`. Serve a togliere **almeno 2 settimane dopo** le versioni vecchie delle
   funzioni del database (`apri_sondaggio(text)`, `rispondi_sondaggio` a 3 parametri, `imposta_avvisi` a 3, …), in una PR a parte.
+
+## Orologio, PR 4: regole dei formati per gli orologi (29/11/2026)
+
+`packages/shared/generati/formati-orologio.json` si genera da `segnapunti.ts` (`npm run formati:orologio`; il
+controllo è in `npm run check`) con `packages/shared/src/formati-orologio.ts`, senza regole nuove. Garmin e Wear OS
+lo leggono come risorsa: non va scritto a mano (è escluso da Prettier). Etichette corte per schermi da 176 px:
+nell'outdoor "Round" e "Doppio round", poi `distanze` dà il nome con la distanza scelta ("Doppio 60 m"). Le prove
+senza `distanza` usano quella scelta (outdoor) o non ne hanno (campagna e 3D); niente `null` nel file.
