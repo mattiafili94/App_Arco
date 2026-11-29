@@ -81,13 +81,6 @@ export function valoreDaPosizione(
 /** Quanto lontano dal bersaglio può stare una freccia mancata (per non salvare valori assurdi). */
 export const DISTANZA_MASSIMA = 2
 
-/** Una posizione valida: due numeri finiti, non più lontani di `DISTANZA_MASSIMA` dal centro. */
-export const posizioneValida = (p: unknown): p is Posizione =>
-  Array.isArray(p) &&
-  p.length === 2 &&
-  p.every((n) => typeof n === 'number' && Number.isFinite(n)) &&
-  Math.hypot(p[0] as number, p[1] as number) <= DISTANZA_MASSIMA
-
 /** Arrotonda a tre decimali (basta e avanza, e pesa poco). */
 export const arrotondaPosizione = (p: Posizione): Posizione => [
   Math.round(p[0] * 1000) / 1000,

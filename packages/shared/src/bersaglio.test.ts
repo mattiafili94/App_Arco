@@ -5,7 +5,6 @@ import {
   DISTANZA_MASSIMA,
   distanzaDalCentro,
   limitaPosizione,
-  posizioneValida,
   raggioMancata,
   valoreDaPosizione,
   type Posizione,
@@ -150,18 +149,6 @@ describe('il valore dal punto toccato', () => {
 describe('posizioni', () => {
   it('distanza dal centro', () => {
     expect(distanzaDalCentro([3, 4])).toBe(5)
-  })
-
-  it('una posizione valida: due numeri finiti non troppo lontani', () => {
-    expect(posizioneValida([0.2, -0.4])).toBe(true)
-    expect(posizioneValida([0, DISTANZA_MASSIMA])).toBe(true)
-    expect(posizioneValida([2, 2])).toBe(false)
-    expect(posizioneValida([NaN, 0])).toBe(false)
-    expect(posizioneValida([Infinity, 0])).toBe(false)
-    expect(posizioneValida([0.1])).toBe(false)
-    expect(posizioneValida(['a', 'b'])).toBe(false)
-    expect(posizioneValida(null)).toBe(false)
-    expect(posizioneValida(undefined)).toBe(false)
   })
 
   it('arrotondare a tre decimali', () => {
