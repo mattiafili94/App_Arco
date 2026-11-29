@@ -840,6 +840,50 @@ export type Database = {
           },
         ]
       }
+      sessioni_frecce: {
+        Row: {
+          aggiornato_il: string
+          arco: string
+          atleta_id: string
+          eliminata: boolean
+          frecce: number
+          giorno: string
+          id: string
+          iniziata_il: string
+          modificato_il: string
+        }
+        Insert: {
+          aggiornato_il?: string
+          arco: string
+          atleta_id: string
+          eliminata?: boolean
+          frecce: number
+          giorno: string
+          id: string
+          iniziata_il: string
+          modificato_il: string
+        }
+        Update: {
+          aggiornato_il?: string
+          arco?: string
+          atleta_id?: string
+          eliminata?: boolean
+          frecce?: number
+          giorno?: string
+          id?: string
+          iniziata_il?: string
+          modificato_il?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sessioni_frecce_atleta_id_fkey"
+            columns: ["atleta_id"]
+            isOneToOne: false
+            referencedRelation: "atleti"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       simulazioni: {
         Row: {
           aggiornato_il: string
@@ -1039,6 +1083,10 @@ export type Database = {
       }
       orologio_invia: {
         Args: { p_frecce: Json; p_segreto: string; p_simulazioni: Json }
+        Returns: Json
+      }
+      orologio_invia_sessioni: {
+        Args: { p_segreto: string; p_sessioni: Json }
         Returns: Json
       }
       orologio_nuovo: {

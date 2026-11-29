@@ -334,6 +334,8 @@ export async function simulaSupabase(
     programma_modificato_da?: string | null
     aggiornato_il: string
   }[] = []
+  /** Le sessioni del contafrecce dell'orologio (nessuna all'inizio: le aggiunge il test). */
+  const sessioniFrecce: Record<string, unknown>[] = []
   const richiesteFunzione: unknown[] = []
   /** Le richieste di sincronizzazione ricevute (una per giro, se le novità stanno in una pagina). */
   const richiesteCambiamenti: unknown[] = []
@@ -451,6 +453,7 @@ export async function simulaSupabase(
         simulazioni,
         sondaggi,
         risposte_sondaggio: risposte,
+        sessioni_frecce: sessioniFrecce,
       }
       const tabelle = Object.fromEntries(
         Object.entries(elenchi)
@@ -691,5 +694,6 @@ export async function simulaSupabase(
     allenatoriAtleti,
     risposte,
     orologi,
+    sessioniFrecce,
   }
 }

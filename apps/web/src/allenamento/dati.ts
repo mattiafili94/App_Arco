@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { aggiungiGiorni, simulazioniVisibili, type Simulazione } from '@arco/shared'
 import { useAtletaCorrente } from '../accesso/contesto'
 import { useSincronizzazione } from '../sync/contesto'
-import type { GiornoSalvato } from '../sync/righe'
+import type { GiornoSalvato, SessioneSalvata } from '../sync/righe'
 
 /** L'atleta di cui si guarda l'allenamento: quello collegato, o un atleta seguito (allenatore). */
 function useAtletaScelto(atletaId?: string): string {
@@ -45,6 +45,30 @@ export function useModificheDaInviare(): number | undefined {
   const { db } = useSincronizzazione()
   return useLiveQuery(() => db.allenamento_giorni.where('da_inviare').equals(1).count(), [db])
 }
+
+/** Le sessioni del contafrecce dell'orologio tra due giorni (compresi), anche quelle annullate. */
+function useSessioniFrecce(
+  dal: string,
+  al: string,
+  atletaId?: string,
+): SessioneSalvata[] | undefined {
+  const { db } = useSincronizzazione()
+  const id = useAtletaScelto(atletaId)
+  return useLiveQuery(
+    () =>
+      db.sessioni_frecce
+        .where('[atleta_id+giorno]')
+        .between([id, dal], [id, al], true, true)
+        .toArray(),
+    [db, id, dal, al],
+  )
+}
+
+export const useSessioniFrecceGiorno = (giorno: string, atletaId?: string) =>
+  useSessioniFrecce(giorno, giorno, atletaId)
+
+export const useSessioniFrecceSettimana = (inizio: string, atletaId?: string) =>
+  useSessioniFrecce(inizio, aggiungiGiorni(inizio, 6), atletaId)
 
 /** Le simulazioni di un giorno (non cancellate), le più recenti per prime. */
 export function useSimulazioniGiorno(giorno: string, atletaId?: string): Simulazione[] | undefined {

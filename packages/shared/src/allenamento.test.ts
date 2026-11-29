@@ -3,9 +3,11 @@ import {
   programmiDaCopiare,
   aggiungiGiorni,
   copiaProgrammaSettimana,
+  descriviFrecceLibere,
   descriviSettimana,
   etichettaGiorno,
   frecceDelGiorno,
+  frecceDellOrologio,
   giornoDellaSettimana,
   giorniDellaSettimana,
   inizioSettimana,
@@ -83,6 +85,24 @@ describe('giorno vuoto e frecce', () => {
     expect(frecceDelGiorno(undefined)).toBe(0)
   })
 
+  it('le frecce dell’orologio si sommano; le sessioni annullate no', () => {
+    const sessioni = [
+      { giorno: '2026-11-09', frecce: 80, eliminata: false },
+      { giorno: '2026-11-09', frecce: 40, eliminata: false },
+      { giorno: '2026-11-09', frecce: 30, eliminata: true },
+    ]
+    expect(frecceDellOrologio(sessioni)).toBe(120)
+    expect(frecceDellOrologio([])).toBe(0)
+    expect(frecceDelGiorno(g('2026-11-09', { frecce_libere: 40 }), 60, 120)).toBe(220)
+    expect(frecceDelGiorno(undefined, 0, 120)).toBe(120)
+  })
+
+  it('descrivere le frecce libere, con e senza orologio', () => {
+    expect(descriviFrecceLibere(40, 120)).toBe('40 + 120 dall’orologio')
+    expect(descriviFrecceLibere(0, 120)).toBe('0 + 120 dall’orologio')
+    expect(descriviFrecceLibere(40, 0)).toBe('40')
+  })
+
   it('leggere le frecce scritte a mano', () => {
     expect(leggiFrecce('120')).toBe(120)
     expect(leggiFrecce(' 120 ')).toBe(120)
@@ -107,6 +127,7 @@ describe('riepilogo della settimana', () => {
   it('frecce libere e giorni allenati (spunta o frecce)', () => {
     expect(riepilogoSettimana(settimana)).toEqual({
       frecceLibere: 160,
+      frecceOrologio: 0,
       frecceSimulazioni: 0,
       frecceTotali: 160,
       giorniAllenati: 3,
@@ -121,15 +142,37 @@ describe('riepilogo della settimana', () => {
     ])
     expect(r).toEqual({
       frecceLibere: 160,
+      frecceOrologio: 0,
       frecceSimulazioni: 160,
       frecceTotali: 320,
       giorniAllenati: 4,
     })
   })
 
+  it('con l’orologio: le sue frecce entrano nei totali e nei giorni allenati', () => {
+    const r = riepilogoSettimana(
+      settimana,
+      [{ giorno: '2026-11-13', frecce: 60 }],
+      [
+        { giorno: '2026-11-09', frecce: 120, eliminata: false }, // giorno già allenato
+        { giorno: '2026-11-15', frecce: 30, eliminata: false }, // solo orologio: un giorno in più
+        { giorno: '2026-11-14', frecce: 50, eliminata: true }, // annullata: non conta
+        { giorno: '2026-11-11', frecce: 0, eliminata: false },
+      ],
+    )
+    expect(r).toEqual({
+      frecceLibere: 160,
+      frecceOrologio: 150,
+      frecceSimulazioni: 60,
+      frecceTotali: 370,
+      giorniAllenati: 5,
+    })
+  })
+
   it('settimana vuota', () => {
     expect(riepilogoSettimana([])).toEqual({
       frecceLibere: 0,
+      frecceOrologio: 0,
       frecceSimulazioni: 0,
       frecceTotali: 0,
       giorniAllenati: 0,

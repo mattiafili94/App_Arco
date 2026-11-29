@@ -330,6 +330,44 @@ describe('telefono fermo e problemi di rete', () => {
   })
 })
 
+describe('contafrecce dell’orologio: dal server al telefono', () => {
+  const sessione = (id: string, frecce: number, minutiFa = 30) => ({
+    id,
+    atleta_id: 'a1',
+    giorno: '2026-11-10',
+    frecce,
+    arco: 'OL',
+    iniziata_il: quando(120),
+    modificato_il: quando(minutiFa),
+    eliminata: false,
+    aggiornato_il: quando(minutiFa),
+  })
+
+  it('arriva nello stesso giro delle altre tabelle, si aggiorna e si elimina', async () => {
+    remoto.scrivi('gare', gara('R1'))
+    remoto.scrivi('sessioni_frecce', sessione('s1', 40))
+    await sincronizza(remoto, db, adesso)
+    expect(remoto.richieste).toHaveLength(1)
+    expect((await db.sessioni_frecce.get('s1'))?.frecce).toBe(40)
+
+    remoto.scrivi('sessioni_frecce', sessione('s1', 90, 1))
+    await sincronizza(remoto, db, adesso)
+    expect((await db.sessioni_frecce.get('s1'))?.frecce).toBe(90)
+
+    remoto.elimina('sessioni_frecce', { id: 's1' })
+    await sincronizza(remoto, db, adesso)
+    expect(await db.sessioni_frecce.count()).toBe(0)
+  })
+
+  it('non si manda mai al server, e all’uscita si toglie dal telefono', async () => {
+    remoto.scrivi('sessioni_frecce', sessione('s1', 40))
+    await sincronizza(remoto, db, adesso)
+    expect(await inviaSoloModifiche(remoto, db)).toBe(0)
+    await svuotaDb(db)
+    expect(await db.sessioni_frecce.count()).toBe(0)
+  })
+})
+
 describe('allenamento: nei due sensi', () => {
   const ATLETA = '10000000-0000-0000-0000-00000000000b'
   const riga = (giorno: string, dati: Record<string, unknown> = {}) => ({

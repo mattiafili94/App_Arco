@@ -160,6 +160,28 @@ describe('il quinto tab, solo per gli allenatori', () => {
 })
 
 describe('il giorno di un atleta seguito', () => {
+  it('l’allenatore vede anche le frecce contate dall’orologio dell’atleta', async () => {
+    const remoto = remotoAllenatore()
+    remoto.scrivi('sessioni_frecce', {
+      id: 'sessione-carla',
+      atleta_id: CARLA.id,
+      giorno: '2026-11-10',
+      frecce: 120,
+      arco: 'CO',
+      iniziata_il: '2026-11-10T09:00:00.000Z',
+      modificato_il: '2026-11-10T10:00:00.000Z',
+      eliminata: false,
+      aggiornato_il,
+    })
+    const finto = servizioFinto({
+      remoto,
+      atleti: [AMMINISTRATORE, { ...ATLETA, allenatore: true }, CARLA, DARIO],
+    })
+    await renderApp(`/allenatore/${CARLA.id}/2026-11-10`, { servizio: finto.servizio })
+    const segnato = await screen.findByRole('region', { name: 'Segnato dall’atleta' })
+    await waitFor(() => expect(segnato).toHaveTextContent('+ 120 dall’orologio'))
+  })
+
   it('l’allenatore scrive il programma; "fatto", frecce e nota li vede soltanto', async () => {
     const finto = await apri(`/allenatore/${CARLA.id}/2026-11-10`)
     const programma = await screen.findByLabelText('Programma')

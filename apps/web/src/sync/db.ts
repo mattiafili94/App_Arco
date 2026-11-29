@@ -13,6 +13,7 @@ import type {
   Invito,
   RispostaSalvata,
   Seguito,
+  SessioneSalvata,
   SimulazioneSalvata,
 } from './righe'
 import { TABELLE, type NomeTabella, type Riga } from './tabelle'
@@ -45,6 +46,8 @@ export class ArcoDb extends Dexie {
   sondaggi!: Table<Sondaggio>
   /** Le risposte ai sondaggi: `da_inviare: 1` segna la propria risposta non ancora sul server. */
   risposte_sondaggio!: Table<RispostaSalvata>
+  /** Le sessioni del contafrecce dell'orologio (privato, sola lettura). */
+  sessioni_frecce!: Table<SessioneSalvata>
   /** La tua riga di ogni classifica in cui compari ("La tua posizione"). */
   mie_posizioni!: Table<MiaPosizione>
   meta!: Table<Meta, string>
@@ -83,6 +86,10 @@ export class ArcoDb extends Dexie {
     this.version(7).stores({
       sondaggi: 'gara_codice',
       risposte_sondaggio: '[gara_codice+atleta_id], gara_codice, atleta_id, da_inviare',
+    })
+    // App per l'orologio: le sessioni del contafrecce.
+    this.version(8).stores({
+      sessioni_frecce: 'id, [atleta_id+giorno]',
     })
   }
 

@@ -8,7 +8,7 @@
  * elencati a parte (terzo parametro), con il loro motivo.
  */
 import type { Database } from './database'
-import type { GiornoAllenamento } from './allenamento'
+import type { GiornoAllenamento, SessioneFrecce } from './allenamento'
 import type { Partecipazione } from './atleti'
 import type { ClassificaRanking, MiaPosizione } from './classifica'
 import type { Gara } from './gare'
@@ -44,6 +44,9 @@ export type ControlloClassificheRanking = DeveEssereVuoto<
 >
 export type ControlloAllenamento = DeveEssereVuoto<
   CampiSenzaColonna<GiornoAllenamento, 'allenamento_giorni'>
+>
+export type ControlloSessioniFrecce = DeveEssereVuoto<
+  CampiSenzaColonna<SessioneFrecce, 'sessioni_frecce'>
 >
 export type ControlloSimulazioni = DeveEssereVuoto<CampiSenzaColonna<Simulazione, 'simulazioni'>>
 export type ControlloSondaggi = DeveEssereVuoto<CampiSenzaColonna<Sondaggio, 'sondaggi'>>

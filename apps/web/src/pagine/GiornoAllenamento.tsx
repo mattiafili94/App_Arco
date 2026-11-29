@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import {
+  descriviFrecceLibere,
   ETICHETTE_BERSAGLIO,
   etichettaGiorno,
   frecceDelleSimulazioni,
+  frecceDellOrologio,
   nomeSimulazione,
   riepilogoSimulazione,
   type Simulazione,
@@ -16,7 +18,11 @@ import {
 } from '@arco/shared'
 import { useAtletaCorrente } from '../accesso/contesto'
 import { useNomiAtleti } from '../allenatore/dati'
-import { useGiornoAllenamento, useSimulazioniGiorno } from '../allenamento/dati'
+import {
+  useGiornoAllenamento,
+  useSessioniFrecceGiorno,
+  useSimulazioniGiorno,
+} from '../allenamento/dati'
 import { useInvioDifferito } from '../allenamento/invioDifferito'
 import { salvaGiorno, type CampiGiorno } from '../allenamento/scrittura'
 import { inCorsoSullOrologio } from '../allenamento/simulazioni'
@@ -154,7 +160,13 @@ function Modulo({
     (t, x) => t + x.frecce,
     0,
   )
-  const totale = frecceDelGiorno({ frecce_libere: valoreFrecce ?? 0 }, frecceSimulazioni)
+  const sessioni = useSessioniFrecceGiorno(giorno, atletaId)
+  const frecceOrologio = frecceDellOrologio(sessioni ?? [])
+  const totale = frecceDelGiorno(
+    { frecce_libere: valoreFrecce ?? 0 },
+    frecceSimulazioni,
+    frecceOrologio,
+  )
   const autore = descriviAutore(riga, io.id, nomi)
 
   return (
@@ -184,7 +196,11 @@ function Modulo({
         {allenatore ? (
           <ListGroup title="Segnato dall’atleta">
             <ListRow label="Fatto" value={fatto ? 'Sì' : 'No'} />
-            <ListRow label="Frecce tirate" value={String(riga?.frecce_libere ?? 0)} />
+            <ListRow
+              label="Frecce tirate"
+              description={frecceOrologio > 0 ? `+ ${frecceOrologio} dall’orologio` : undefined}
+              value={String(riga?.frecce_libere ?? 0)}
+            />
             <ListRow label="Note" description={nota.trim() === '' ? 'Nessuna nota' : nota} />
           </ListGroup>
         ) : (
@@ -210,6 +226,11 @@ function Modulo({
                 if (n !== null) salva({ frecce_libere: n })
               }}
             />
+            {frecceOrologio > 0 && (
+              <p className={`type-caption ${styles.autore}`}>
+                Frecce libere: {descriviFrecceLibere(valoreFrecce ?? 0, frecceOrologio)}
+              </p>
+            )}
             <Textarea
               label="Note"
               hint="Come è andata, sensazioni, materiale. Facoltativo."
