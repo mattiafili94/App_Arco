@@ -73,4 +73,11 @@ export const servizioPredefinito: ServizioAccesso =
         modificaTurniSondaggio: async () => {
           throw new Error('App non collegata al server.')
         },
+        mieiOrologi: async () => [],
+        collegaOrologio: async () => {
+          throw new Error('App non collegata al server.')
+        },
+        scollegaOrologio: async () => {
+          throw new Error('App non collegata al server.')
+        },
       }

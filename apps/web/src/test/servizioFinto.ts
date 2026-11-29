@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import type { Orologio } from '@arco/shared'
 import type { Atleta, IscrizionePush, ServizioAccesso } from '../accesso/servizio'
 import type { Avvisi } from '../notifiche/servizio'
 import { ClassificaFinta } from './classificaFinta'
@@ -34,6 +35,8 @@ export const SENZA_ACCESSO: Atleta = {
 }
 
 export const CODICE_GIUSTO = 'K7PM3XQR9A'
+/** Il codice mostrato dall'orologio finto. */
+export const CODICE_OROLOGIO = 'AB3X9K'
 
 /**
  * Servizio finto: si comporta come Supabase con questi atleti. `collegato` è l'atleta con
@@ -45,10 +48,12 @@ export function servizioFinto({
   rete = true,
   remoto = new RemotoFinto(),
   classifica = new ClassificaFinta(),
+  orologi = [] as Orologio[],
 } = {}) {
   let utente: string | null = collegato?.id ?? null
   // Copie: un test non deve modificare gli atleti usati dagli altri.
   const elenco = atleti.map((a) => ({ ...a }))
+  let collegati = orologi.map((o) => ({ ...o }))
   let avvisaUscita: (() => void) | null = null
 
   const servizio = {
@@ -169,6 +174,28 @@ export function servizioFinto({
       const riga = remoto.righe.atleti.find((r) => r.id === atletaId)
       if (riga)
         remoto.scrivi('atleti', { ...riga, allenatore, aggiornato_il: new Date().toISOString() })
+    }),
+    mieiOrologi: vi.fn(async () => {
+      if (!rete) throw new Error('Serve la rete. Riprova quando sei connesso.')
+      return collegati.map((o) => ({ ...o }))
+    }),
+    // Come il server: il codice vale una volta sola.
+    collegaOrologio: vi.fn(async (codice: string) => {
+      if (!rete) throw new Error('Serve la rete. Riprova quando sei connesso.')
+      if (codice !== CODICE_OROLOGIO || collegati.some((o) => o.id === 'orologio-nuovo'))
+        return false
+      collegati.push({
+        id: 'orologio-nuovo',
+        nome: 'Instinct 2X',
+        piattaforma: 'garmin',
+        collegato_il: new Date().toISOString(),
+        usato_il: null,
+      })
+      return true
+    }),
+    scollegaOrologio: vi.fn(async (id: string) => {
+      if (!rete) throw new Error('Serve la rete. Riprova quando sei connesso.')
+      collegati = collegati.filter((o) => o.id !== id)
     }),
   } satisfies ServizioAccesso
 

@@ -3,6 +3,7 @@
  * (servizioSupabase.ts); i test ne usano una finta.
  */
 
+import type { Orologio } from '@arco/shared'
 import type { ServizioClassifica } from '../classifica/servizio'
 import type { Avvisi } from '../notifiche/servizio'
 import type { Remoto } from '../sync/remoto'
@@ -70,6 +71,12 @@ export interface ServizioAccesso {
   impostaAllenatore(atletaId: string, allenatore: boolean): Promise<void>
   /** L'amministratore dà o toglie il ruolo di tecnico regionale. Lancia un errore se non riesce. */
   impostaTecnicoRegionale(atletaId: string, tecnico: boolean): Promise<void>
+  /** Gli orologi collegati. Come le due azioni sotto: serve la rete; errori con un messaggio da mostrare. */
+  mieiOrologi(): Promise<Orologio[]>
+  /** Collega l'orologio che mostra questo codice; `false` se il codice è sbagliato o scaduto. */
+  collegaOrologio(codice: string): Promise<boolean>
+  /** L'orologio smette subito di poter scrivere. */
+  scollegaOrologio(id: string): Promise<void>
 }
 
 export const nomeCompleto = (a: Pick<Atleta, 'nome' | 'cognome'>) => `${a.nome} ${a.cognome}`

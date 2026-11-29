@@ -1,0 +1,49 @@
+.pagina {
+  composes: pila-24 from '../styles/pila.module.css';
+}
+
+.sezione {
+  composes: pila-12 from '../styles/pila.module.css';
+}
+
+.aiuto {
+  composes: pila-4 from '../styles/pila.module.css';
+  color: var(--text-secondary);
+}
+
+.aiuto p,
+.quando {
+  margin: 0;
+}
+
+.elenco {
+  composes: pila-12 from '../styles/pila.module.css';
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orologio {
+  composes: pila-8 from '../styles/pila.module.css';
+  padding: var(--space-12) var(--space-16);
+  background: var(--background-surface);
+  border: 1px solid var(--border-group);
+  border-radius: var(--radius-surface);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.nome {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.quando {
+  color: var(--text-secondary);
+}
+
+.azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
