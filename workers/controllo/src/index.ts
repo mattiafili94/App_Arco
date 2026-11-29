@@ -1,4 +1,4 @@
-// Worker "arcieri-eugubini-controllo": il cron (wrangler.toml) lo sveglia ogni minuto: giro di letture ogni 5 minuti il lunedì e ogni 15 gli altri giorni, negli altri minuti solo le notifiche.
+// Worker "arcieri-eugubini-controllo": il cron (wrangler.toml) lo sveglia ogni minuto: giro di letture ogni 5 minuti il lunedì e ogni 15 gli altri giorni, negli altri minuti solo le notifiche, e solo se avvisi_pronti() dice che ce ne sono.
 import { controlla, type Ambiente } from './controllo.ts'
 
 interface ControlloProgrammato {

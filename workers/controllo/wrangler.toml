@@ -2,6 +2,8 @@
 # Pubblicazione: dalla cartella workers/controllo, `npx wrangler@4.152.0 deploy`.
 # La chiave si imposta una volta sola, senza scriverla da nessuna parte:
 #   npx wrangler@4.152.0 secret put AGGIORNA_CHIAVE
+# e la chiave pubblica ("publishable", la stessa dell'app) per chiedere avvisi_pronti():
+#   npx wrangler@4.152.0 secret put CHIAVE_PUBBLICA
 name = "arcieri-eugubini-controllo"
 main = "src/index.ts"
 compatibility_date = "2026-10-01"
@@ -9,7 +11,8 @@ compatibility_date = "2026-10-01"
 [triggers]
 # Ogni minuto tra le 5 e le 22 UTC: copre 7:00–22:59 in Italia sia d'inverno sia d'estate.
 # Il controllo dell'orario preciso (ora italiana) e del giorno è nel codice: fuori orario non fa niente; il giro
-# di letture parte ogni 5 minuti il lunedì e ogni 15 gli altri giorni, negli altri minuti solo le notifiche.
+# di letture parte ogni 5 minuti il lunedì e ogni 15 gli altri giorni; negli altri minuti solo le notifiche,
+# e solo se avvisi_pronti() nel database dice che ce ne sono.
 crons = ["* 5-22 * * *"]
 
 [vars]
