@@ -4,6 +4,7 @@ coverage
 package-lock.json
 *.md
 apps/web/src/styles/tokens.css
+packages/shared/generati/
 playwright-report
 test-results
 packages/shared/src/fitarco/esempi/
