@@ -1,9 +1,9 @@
 import { createClient, FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js'
-import { emailTecnica } from '@arco/shared'
+import { emailTecnica, type Orologio } from '@arco/shared'
 import { dbPredefinito, svuotaDb } from '../sync/db'
 import { creaServizioClassifica } from '../classifica/servizioSupabase'
 import { creaRemotoSupabase } from '../sync/remotoSupabase'
-import { azioneConRete } from './azioneServizio'
+import { azioneConRete, datiConRete } from './azioneServizio'
 import type { Atleta, ServizioAccesso } from './servizio'
 
 interface RigaAtleta {
@@ -184,6 +184,18 @@ export function creaServizioSupabase(url: string, chiavePubblica: string): Servi
       await azioneConRete(() =>
         supabase.from('atleti').update({ tecnico_regionale: tecnico }).eq('id', atletaId),
       )
+    },
+
+    async mieiOrologi() {
+      return datiConRete<Orologio[]>(() => supabase.rpc('miei_orologi'))
+    },
+
+    async collegaOrologio(codice) {
+      return datiConRete<boolean>(() => supabase.rpc('conferma_orologio', { p_codice: codice }))
+    },
+
+    async scollegaOrologio(id) {
+      await azioneConRete(() => supabase.rpc('scollega_orologio', { p_id: id }))
     },
 
     async rimuoviPush(endpoint) {

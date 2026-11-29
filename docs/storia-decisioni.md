@@ -801,3 +801,11 @@ senza `distanza` usano quella scelta (outdoor) o non ne hanno (campagna e 3D); n
   le ultime frecce: dopo non si accetta niente di nuovo, ma rimandare le stesse cose è "accettata".
 - Un valore non ammesso o un indice doppio fa fallire tutta la richiesta: l'orologio manda **una simulazione per
   richiesta** e non ripete all'infinito quella che fallisce sempre.
+
+## Orologio, PR 2: collegare l'orologio dalla web app (29/11/2026)
+
+- Pagina propria `/impostazioni/orologio` (riga in Impostazioni, già lunga): codice di 6 caratteri, elenco, "Scollega"
+  con conferma.
+- Solo online, niente copia Dexie: tre metodi in `ServizioAccesso` sopra `conferma_orologio`, `miei_orologi`,
+  `scollega_orologio`. Senza rete l'elenco già arrivato resta, i pulsanti si disattivano.
+- Il codice si ripulisce sul telefono (`pulisciCodiceOrologio`). Link allo store: "in arrivo" fino alla PR 8.

@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { azioneConRete, MESSAGGIO_NON_RIUSCITO, MESSAGGIO_SENZA_RETE } from './azioneServizio'
+import {
+  azioneConRete,
+  datiConRete,
+  MESSAGGIO_NON_RIUSCITO,
+  MESSAGGIO_SENZA_RETE,
+} from './azioneServizio'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -21,5 +26,19 @@ describe('azioneConRete', () => {
   it('se va bene non lancia errori', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
     await expect(azioneConRete(async () => ({ error: null }))).resolves.toBeUndefined()
+  })
+})
+
+describe('datiConRete', () => {
+  it('restituisce la risposta del server', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+    await expect(datiConRete(async () => ({ data: false, error: null }))).resolves.toBe(false)
+  })
+
+  it('con un errore del server dice "non riuscito"', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+    await expect(datiConRete(async () => ({ data: null, error: {} }))).rejects.toThrow(
+      MESSAGGIO_NON_RIUSCITO,
+    )
   })
 })

@@ -24,6 +24,7 @@ import { CalendarioAnno, StoricoGare } from './pagine/ElenchiGare'
 import { GiornoAllenamentoPagina } from './pagine/GiornoAllenamento'
 import { Impostazioni } from './pagine/Impostazioni'
 import { NuovaSimulazionePagina } from './pagine/NuovaSimulazione'
+import { OrologioPagina } from './pagine/Orologio'
 import { PaginaSemplice } from './pagine/PaginaSemplice'
 import { Sincronizzazione } from './sync/Sincronizzazione'
 import { Shell } from './Shell'
@@ -78,6 +79,7 @@ export function App() {
             element={<SimulazioneSeguito />}
           />
           <Route path="impostazioni" element={<Impostazioni />} />
+          <Route path="impostazioni/orologio" element={<OrologioPagina />} />
           <Route path="amministrazione" element={<Amministrazione />} />
           <Route path="amministrazione/atleti/:id" element={<DettaglioAtleta />} />
           <Route path="accesso" element={<Benvenuto />} />
