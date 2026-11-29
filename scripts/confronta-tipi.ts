@@ -6,10 +6,15 @@
  * `ComputedFields: never` e una versione di PostgREST diversa: si confronta solo il contenuto.
  */
 import { readFileSync } from 'node:fs'
+import { format } from 'prettier'
 
-/** Il contenuto dei tipi senza la forma: niente spazi, virgolette, virgole, parentesi tonde e punti e virgola. */
-export function contenutoTipi(testo: string): string {
-  return testo
+/**
+ * Il contenuto dei tipi senza la forma: prima si riformattano allo stesso modo (prettier), poi si tolgono le righe
+ * che cambiano tra i due generatori e spazi, virgolette, virgole, parentesi tonde e punti e virgola.
+ */
+export async function contenutoTipi(testo: string): Promise<string> {
+  const formattato = await format(testo, { parser: 'typescript', quoteProps: 'consistent' })
+  return formattato
     .split('\n')
     .filter((riga) => !/ComputedFields|PostgrestVersion/.test(riga))
     .join('')
@@ -21,8 +26,8 @@ if (!prova || !salvati) {
   console.error('Uso: node scripts/confronta-tipi.ts <tipi-di-prova.ts> <tipi-salvati.ts>')
   process.exit(2)
 }
-const a = contenutoTipi(readFileSync(prova, 'utf8'))
-const b = contenutoTipi(readFileSync(salvati, 'utf8'))
+const a = await contenutoTipi(readFileSync(prova, 'utf8'))
+const b = await contenutoTipi(readFileSync(salvati, 'utf8'))
 if (a === b) {
   console.log('Tipi del database aggiornati.')
 } else {
