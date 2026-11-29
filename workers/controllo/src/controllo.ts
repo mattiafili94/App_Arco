@@ -9,6 +9,9 @@
  * Dal 15/11/2026 (Mattia) il cron sveglia il Worker ogni minuto: tra un giro e l'altro chiede alla funzione di
  * mandare solo le notifiche in coda (`{"azione":"notifiche"}`, nessuna richiesta a Fitarco), così sondaggi, inviti
  * e avvisi del programma arrivano entro un minuto.
+ * Dal 29/11/2026 (PR 4 delle ottimizzazioni) tra un giro e l'altro il Worker chiede prima al database
+ * (`avvisi_pronti()`, con la chiave pubblica) se c'è un avviso pronto, e chiama la funzione solo allora: niente
+ * chiamate a code vuote, avvisi puntuali come prima. Se la domanda non riesce, chiama la funzione come prima.
  */
 
 export interface Ambiente {
@@ -16,6 +19,11 @@ export interface Ambiente {
   URL_FUNZIONE: string
   /** Chiave della funzione: segreto del Worker, mai nel codice. */
   AGGIORNA_CHIAVE?: string
+  /**
+   * Chiave pubblica ("publishable") del progetto Supabase, la stessa dell'app: serve solo a chiedere
+   * `avvisi_pronti()`. Segreto del Worker per non scriverla nella repo; senza, si chiama la funzione ogni minuto.
+   */
+  CHIAVE_PUBBLICA?: string
 }
 
 export const ORA_INIZIO = 7
@@ -91,6 +99,29 @@ function riassumiNotifiche(r: RispostaNotifiche): string {
   return `Solo notifiche: ${inviate} inviate`
 }
 
+/**
+ * C'è un avviso pronto da mandare? Lo chiede al database (`avvisi_pronti()`, sullo stesso progetto della funzione).
+ * `null` se non si sa (chiave mancante, errore, rete): allora si chiama la funzione come prima.
+ */
+export async function avvisiPronti(
+  env: Ambiente,
+  f: typeof fetch = fetch,
+): Promise<boolean | null> {
+  if (!env.CHIAVE_PUBBLICA) return null
+  try {
+    const risposta = await f(new URL('/rest/v1/rpc/avvisi_pronti', env.URL_FUNZIONE).href, {
+      method: 'POST',
+      headers: { apikey: env.CHIAVE_PUBBLICA, 'content-type': 'application/json' },
+      body: '{}',
+    })
+    if (!risposta.ok) return null
+    const pronti: unknown = await risposta.json()
+    return typeof pronti === 'boolean' ? pronti : null
+  } catch {
+    return null
+  }
+}
+
 export async function controlla(
   env: Ambiente,
   istante: Date,
@@ -102,6 +133,9 @@ export async function controlla(
   }
   // Ai minuti del giro: letture + notifiche; gli altri minuti solo le notifiche.
   const giro = daChiamare(istante)
+  if (!giro && (await avvisiPronti(env, f)) === false) {
+    return { chiamata: false, esito: 'Solo notifiche: niente da mandare' }
+  }
   try {
     const risposta = await f(env.URL_FUNZIONE, {
       method: 'POST',

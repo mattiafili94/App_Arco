@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import { controlla, daChiamare, eLunedi, inOrario, oraItaliana, type Ambiente } from './controllo'
+import {
+  avvisiPronti,
+  controlla,
+  daChiamare,
+  eLunedi,
+  inOrario,
+  oraItaliana,
+  type Ambiente,
+} from './controllo'
 import worker from './index'
 
 const ENV: Ambiente = {
@@ -76,6 +84,85 @@ describe('il lunedì ogni 5 minuti, gli altri giorni ogni 15', () => {
       'Solo notifiche: errore boh',
     )
     expect((await controlla(ENV, t, funzione(200, {}))).esito).toBe('Solo notifiche: 0 inviate')
+  })
+})
+
+describe('notifiche solo quando c’è qualcosa da mandare', () => {
+  const CON_CHIAVE: Ambiente = { ...ENV, CHIAVE_PUBBLICA: 'sb_publishable_prova' }
+  // Un minuto tra un giro e l'altro (martedì 10:07).
+  const TRA_I_GIRI = new Date('2026-11-17T09:07:00Z')
+  const RISPOSTA_NOTIFICHE = { notifiche: { inviti: { notifiche: 1, inviate: 1 } } }
+
+  /** Il database risponde ad avvisi_pronti(); la funzione alle notifiche. */
+  const server = (pronti: unknown, statoDb = 200) =>
+    vi.fn<typeof fetch>(async (url) =>
+      String(url).includes('/rest/v1/rpc/avvisi_pronti')
+        ? new Response(JSON.stringify(pronti), { status: statoDb })
+        : new Response(JSON.stringify(RISPOSTA_NOTIFICHE), { status: 200 }),
+    )
+
+  it('chiede al database con la chiave pubblica, sullo stesso progetto della funzione', async () => {
+    const f = server(true)
+    expect(await avvisiPronti(CON_CHIAVE, f)).toBe(true)
+    const [url, init] = f.mock.calls[0]!
+    expect(String(url)).toBe('https://esempio.invalid/rest/v1/rpc/avvisi_pronti')
+    expect(init).toMatchObject({ method: 'POST', headers: { apikey: 'sb_publishable_prova' } })
+  })
+
+  it('code vuote: nessuna chiamata alla funzione', async () => {
+    const f = server(false)
+    expect(await controlla(CON_CHIAVE, TRA_I_GIRI, f)).toEqual({
+      chiamata: false,
+      esito: 'Solo notifiche: niente da mandare',
+    })
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+
+  it('avviso pronto (anche da ripetere): chiama la funzione delle notifiche', async () => {
+    const f = server(true)
+    expect(await controlla(CON_CHIAVE, TRA_I_GIRI, f)).toEqual({
+      chiamata: true,
+      esito: 'Solo notifiche: 1 inviate',
+    })
+    expect(f).toHaveBeenCalledTimes(2)
+    expect(f.mock.calls[1]![0]).toBe(ENV.URL_FUNZIONE)
+    expect(f.mock.calls[1]![1]).toMatchObject({ body: '{"azione":"notifiche"}' })
+  })
+
+  it('se la domanda non riesce chiama la funzione come prima (nessun avviso perso)', async () => {
+    // Database con errore o risposta strana.
+    for (const f of [server(true, 500), server('boh')]) {
+      expect((await controlla(CON_CHIAVE, TRA_I_GIRI, f)).chiamata).toBe(true)
+      expect(f.mock.calls.at(-1)![0]).toBe(ENV.URL_FUNZIONE)
+    }
+    // Rete giù verso il database.
+    const reteGiu = vi.fn<typeof fetch>(async (url) => {
+      if (String(url).includes('/rest/v1/')) throw new TypeError('rete assente')
+      return new Response(JSON.stringify(RISPOSTA_NOTIFICHE))
+    })
+    expect((await controlla(CON_CHIAVE, TRA_I_GIRI, reteGiu)).chiamata).toBe(true)
+    // Chiave pubblica non ancora impostata: come oggi, senza domanda.
+    expect(await avvisiPronti(ENV, server(false))).toBeNull()
+    const senzaChiave = server(false)
+    expect((await controlla(ENV, TRA_I_GIRI, senzaChiave)).chiamata).toBe(true)
+    expect(senzaChiave).toHaveBeenCalledTimes(1)
+    expect(senzaChiave.mock.calls[0]![0]).toBe(ENV.URL_FUNZIONE)
+  })
+
+  it('ai minuti del giro non chiede niente: il giro completo manda già le notifiche', async () => {
+    const f = server(false)
+    await controlla(CON_CHIAVE, new Date('2026-11-17T09:15:00Z'), f)
+    expect(f).toHaveBeenCalledTimes(1)
+    expect(f.mock.calls[0]![0]).toBe(ENV.URL_FUNZIONE)
+    expect(f.mock.calls[0]![1]).toMatchObject({ body: '{}' })
+  })
+
+  it('di notte nessuna domanda e nessun invio', async () => {
+    const f = server(true)
+    expect(await controlla(CON_CHIAVE, new Date('2026-11-17T02:07:00Z'), f)).toMatchObject({
+      chiamata: false,
+    })
+    expect(f).not.toHaveBeenCalled()
   })
 })
 
