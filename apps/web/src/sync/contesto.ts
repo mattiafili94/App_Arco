@@ -16,10 +16,12 @@ export interface ValoreSincronizzazione {
   /** Scarica le novità adesso (pulsante "Aggiorna"). Non fa niente se è già in corso o senza rete. */
   aggiorna(): Promise<void>
   /**
-   * Segnala che sul telefono c'è una modifica da inviare (allenamento): la sincronizzazione parte subito,
-   * oppure appena finito il giro già in corso.
+   * Segnala che sul telefono c'è una modifica da inviare (allenamento): parte subito solo l'invio delle
+   * righe modificate (senza scaricare le novità), oppure appena finito il lavoro già in corso.
+   * `scarica: true` per una modifica fatta direttamente sul server (es. "Atleti che segui"): serve anche
+   * lo scarico delle novità, quindi parte un giro completo.
    */
-  modificato(): void
+  modificato(opzioni?: { scarica?: boolean }): void
 }
 
 export const Contesto = createContext<ValoreSincronizzazione | null>(null)

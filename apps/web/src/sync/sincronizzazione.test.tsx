@@ -7,7 +7,7 @@ import { renderApp, renderConRouter } from '../test/render'
 import { servizioFinto } from '../test/servizioFinto'
 import { useSincronizzazione } from './contesto'
 import { ArcoDb } from './db'
-import { Sincronizzazione } from './Sincronizzazione'
+import { MINIMO_RIENTRO_MS, Sincronizzazione } from './Sincronizzazione'
 
 const gara = (codice: string) => ({
   codice,
@@ -25,12 +25,14 @@ function impostaRete(online: boolean) {
 
 /** Mostra lo stato della sincronizzazione. */
 function Sonda() {
-  const { stato, aggiorna } = useSincronizzazione()
+  const { stato, aggiorna, modificato } = useSincronizzazione()
   return (
     <div>
       <p>fase: {stato.fase}</p>
       <p>ultima: {stato.ultima === null ? 'mai' : 'sì'}</p>
       <button onClick={() => void aggiorna()}>aggiorna</button>
+      <button onClick={() => modificato()}>modifica</button>
+      <button onClick={() => modificato({ scarica: true })}>modifica sul server</button>
     </div>
   )
 }
@@ -131,15 +133,179 @@ describe('sincronizzazione nell’app', () => {
     await waitFor(() => expect(remoto.richieste.length).toBeGreaterThan(prima))
   })
 
-  it('quando l’app torna in primo piano si aggiorna', async () => {
-    const remoto = new RemotoFinto()
-    disegna(remoto)
-    await screen.findByText('ultima: sì')
-    const prima = remoto.richieste.length
-    act(() => {
-      document.dispatchEvent(new Event('visibilitychange'))
+  describe('rientro in primo piano', () => {
+    const giri = (remoto: RemotoFinto) =>
+      remoto.richieste.filter((r) => r.startsWith('gare')).length
+    const rientro = () => document.dispatchEvent(new Event('visibilitychange'))
+    const passa = (ms: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms)
+      })
+
+    it('dopo almeno 30 secondi dall’ultimo giro si aggiorna', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const remoto = new RemotoFinto()
+      disegna(remoto)
+      await screen.findByText('ultima: sì')
+      expect(giri(remoto)).toBe(1)
+      await passa(MINIMO_RIENTRO_MS + 1_000)
+      act(rientro)
+      await waitFor(() => expect(giri(remoto)).toBe(2))
     })
-    await waitFor(() => expect(remoto.richieste.length).toBeGreaterThan(prima))
+
+    it('due rientri ravvicinati fanno un solo giro', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const remoto = new RemotoFinto()
+      disegna(remoto)
+      await screen.findByText('ultima: sì')
+      await passa(10_000)
+      act(rientro)
+      await passa(200)
+      expect(giri(remoto)).toBe(1)
+
+      await passa(25_000)
+      act(rientro)
+      await waitFor(() => expect(giri(remoto)).toBe(2))
+      // Dieci secondi dopo il giro appena fatto: frenato di nuovo.
+      await passa(10_000)
+      act(rientro)
+      await passa(200)
+      expect(giri(remoto)).toBe(2)
+    })
+
+    it('un giro non riuscito non frena il rientro', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const remoto = new RemotoFinto()
+      remoto.errore = new Error('503')
+      disegna(remoto)
+      await screen.findByText('fase: errore')
+      remoto.errore = null
+      act(rientro)
+      await screen.findByText('ultima: sì')
+      expect(giri(remoto)).toBe(1)
+    })
+
+    it('il ritorno della rete non è frenato', async () => {
+      const remoto = new RemotoFinto()
+      disegna(remoto)
+      await screen.findByText('ultima: sì')
+      expect(giri(remoto)).toBe(1)
+      act(() => {
+        window.dispatchEvent(new Event('online'))
+      })
+      await waitFor(() => expect(giri(remoto)).toBe(2))
+    })
+
+    it('“Aggiorna ora” non è frenato', async () => {
+      const remoto = new RemotoFinto()
+      disegna(remoto)
+      await screen.findByText('ultima: sì')
+      await userEvent.click(screen.getByRole('button', { name: 'aggiorna' }))
+      await waitFor(() => expect(giri(remoto)).toBe(2))
+    })
+  })
+
+  describe('dopo una modifica locale', () => {
+    const ATLETA = '10000000-0000-0000-0000-00000000000b'
+    const daInviare = (db: ArcoDb) =>
+      db.allenamento_giorni.put({
+        atleta_id: ATLETA,
+        giorno: '2026-11-10',
+        programma: 'nuovo',
+        fatto: false,
+        frecce_libere: 0,
+        nota: '',
+        modificato_il: new Date().toISOString(),
+        da_inviare: 1,
+      })
+
+    it('manda solo le righe da inviare, senza scaricare di nuovo tutto', async () => {
+      const remoto = new RemotoFinto()
+      const db = disegna(remoto)
+      await screen.findByText('ultima: sì')
+      const prima = remoto.richieste.length
+      await daInviare(db)
+      await userEvent.click(screen.getByRole('button', { name: 'modifica' }))
+      await waitFor(() => expect(remoto.salvataggi).toHaveLength(1))
+      expect(remoto.richieste).toHaveLength(prima)
+      expect((await db.allenamento_giorni.toArray())[0]?.da_inviare).toBeUndefined()
+    })
+
+    it('con un giro in corso l’invio parte appena finisce, senza un secondo giro completo', async () => {
+      const remoto = new RemotoFinto()
+      let sblocca: () => void = () => {}
+      const attesa = new Promise<void>((fine) => (sblocca = fine))
+      const originale = remoto.cambiamenti.bind(remoto)
+      remoto.cambiamenti = async (...args) => {
+        await attesa
+        return originale(...args)
+      }
+      const db = disegna(remoto)
+      await screen.findByText('fase: in-corso')
+      await daInviare(db)
+      await userEvent.click(screen.getByRole('button', { name: 'modifica' }))
+      expect(remoto.salvataggi).toHaveLength(0)
+
+      sblocca()
+      await waitFor(() => expect(remoto.salvataggi).toHaveLength(1))
+      await screen.findByText('ultima: sì')
+      expect(remoto.richieste.filter((r) => r.startsWith('gare'))).toHaveLength(1)
+    })
+
+    it('una modifica fatta sul server (scarica) fa un giro completo', async () => {
+      const remoto = new RemotoFinto()
+      disegna(remoto)
+      await screen.findByText('ultima: sì')
+      await userEvent.click(screen.getByRole('button', { name: 'modifica sul server' }))
+      await waitFor(() =>
+        expect(remoto.richieste.filter((r) => r.startsWith('gare'))).toHaveLength(2),
+      )
+    })
+
+    it('una modifica sul server durante un giro ne fa ripartire un altro', async () => {
+      const remoto = new RemotoFinto()
+      let sblocca: () => void = () => {}
+      const attesa = new Promise<void>((fine) => (sblocca = fine))
+      const originale = remoto.cambiamenti.bind(remoto)
+      let prima = true
+      remoto.cambiamenti = async (...args) => {
+        if (prima) {
+          prima = false
+          await attesa
+        }
+        return originale(...args)
+      }
+      disegna(remoto)
+      await screen.findByText('fase: in-corso')
+      await userEvent.click(screen.getByRole('button', { name: 'modifica sul server' }))
+      sblocca()
+      await waitFor(() =>
+        expect(remoto.richieste.filter((r) => r.startsWith('gare'))).toHaveLength(2),
+      )
+    })
+
+    it('un invio che non riesce si segnala', async () => {
+      const remoto = new RemotoFinto()
+      const db = disegna(remoto)
+      await screen.findByText('ultima: sì')
+      remoto.errore = new Error('503')
+      await daInviare(db)
+      await userEvent.click(screen.getByRole('button', { name: 'modifica' }))
+      await screen.findByText('fase: errore')
+      expect((await db.allenamento_giorni.toArray())[0]?.da_inviare).toBe(1)
+    })
+
+    it('senza rete non chiede niente', async () => {
+      const remoto = new RemotoFinto()
+      const db = disegna(remoto)
+      await screen.findByText('ultima: sì')
+      const prima = remoto.richieste.length
+      impostaRete(false)
+      await daInviare(db)
+      await userEvent.click(screen.getByRole('button', { name: 'modifica' }))
+      expect(remoto.salvataggi).toHaveLength(0)
+      expect(remoto.richieste).toHaveLength(prima)
+    })
   })
 
   it('mostra anche senza rete l’ultimo aggiornamento già fatto', async () => {

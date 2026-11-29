@@ -4,6 +4,7 @@ import { ArcoDb, svuotaDb } from './db'
 import {
   DIMENSIONE_PAGINA,
   GIORNI_MASSIMI_FERMO,
+  inviaSoloModifiche,
   MARGINE_MS,
   sincronizza,
   ultimaSincronizzazione,
@@ -386,6 +387,59 @@ describe('allenamento: nei due sensi', () => {
     expect((await db.allenamento_giorni.get(chiave('2026-11-10')))?.programma).toBe(
       'scritta offline',
     )
+  })
+
+  describe('solo invio (dopo una modifica)', () => {
+    it('manda le righe da inviare senza scaricare niente né toccare l’ultimo aggiornamento', async () => {
+      await locale('2026-11-10', { programma: 'nuova', modificato_il: quando(5) })
+      const inviate = await inviaSoloModifiche(remoto, db)
+      expect(inviate).toBe(1)
+      expect(remoto.salvataggi).toHaveLength(1)
+      expect(remoto.salvataggi[0]).not.toHaveProperty('da_inviare')
+      // Nessuna richiesta di scarico: né righe né eliminazioni.
+      expect(remoto.richieste).toEqual([])
+      expect(await ultimaSincronizzazione(db)).toBeNull()
+      // La riga sul telefono è quella che vale sul server.
+      const salvata = (await db.allenamento_giorni.get(chiave('2026-11-10')))!
+      expect(salvata.da_inviare).toBeUndefined()
+      expect(salvata.aggiornato_il).toBe(new Date(ORA).toISOString())
+    })
+
+    it('niente da inviare: nessuna richiesta', async () => {
+      expect(await inviaSoloModifiche(remoto, db)).toBe(0)
+      expect(remoto.salvataggi).toEqual([])
+      expect(remoto.richieste).toEqual([])
+    })
+
+    it('un invio che fallisce si segnala, gli altri partono comunque', async () => {
+      await locale('2026-11-10', { programma: 'a', modificato_il: quando(3) })
+      await locale('2026-11-11', { programma: 'b', modificato_il: quando(2) })
+      const vero = remoto.salvaAllenamento.bind(remoto)
+      remoto.salvaAllenamento = async (g) => {
+        if (g.giorno === '2026-11-10') throw new Error('no')
+        return vero(g)
+      }
+      await expect(inviaSoloModifiche(remoto, db)).rejects.toThrow('no')
+      expect((await db.allenamento_giorni.get(chiave('2026-11-11')))?.da_inviare).toBeUndefined()
+      expect((await db.allenamento_giorni.get(chiave('2026-11-10')))?.da_inviare).toBe(1)
+    })
+
+    it('modificata di nuovo mentre si inviava: resta la versione locale, da inviare', async () => {
+      await locale('2026-11-10', { programma: 'prima', modificato_il: quando(5) })
+      const vero = remoto.salvaAllenamento.bind(remoto)
+      remoto.salvaAllenamento = async (g) => {
+        const risposta = await vero(g)
+        await db.allenamento_giorni.put({
+          ...riga('2026-11-10', { programma: 'dopo', modificato_il: quando(1) }),
+          da_inviare: 1,
+        })
+        return risposta
+      }
+      await inviaSoloModifiche(remoto, db)
+      const rimasta = (await db.allenamento_giorni.get(chiave('2026-11-10')))!
+      expect(rimasta.programma).toBe('dopo')
+      expect(rimasta.da_inviare).toBe(1)
+    })
   })
 
   it('all’uscita la copia dell’allenamento si svuota con tutto il resto', async () => {
