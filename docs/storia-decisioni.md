@@ -790,3 +790,14 @@ controllo è in `npm run check`) con `packages/shared/src/formati-orologio.ts`, 
 lo leggono come risorsa: non va scritto a mano (è escluso da Prettier). Etichette corte per schermi da 176 px:
 nell'outdoor "Round" e "Doppio round", poi `distanze` dà il nome con la distanza scelta ("Doppio 60 m"). Le prove
 senza `distanza` usano quella scelta (outdoor) o non ne hanno (campagna e 3D); niente `null` nel file.
+
+## Orologio, PR 1: server (29/11/2026)
+
+- Il database tiene solo l'impronta del segreto (sha256 del testo UTF-8, esadecimale minuscolo); `orologi` e
+  `frecce_orologio` si usano solo con le funzioni. `orologio_di` controlla il segreto (riusarla).
+- `padrone = 'orologio'` solo finché non è conclusa (vincolo): poi passa al telefono, così una correzione che la fa
+  tornare "non conclusa" non la blocca.
+- `conclusa` ed `eliminata` si possono solo accendere; formato e giorno solo alla nascita. `conclusa` va mandata con
+  le ultime frecce: dopo non si accetta niente di nuovo, ma rimandare le stesse cose è "accettata".
+- Un valore non ammesso o un indice doppio fa fallire tutta la richiesta: l'orologio manda **una simulazione per
+  richiesta** e non ripete all'infinito quella che fallisce sempre.

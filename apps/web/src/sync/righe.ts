@@ -22,7 +22,15 @@ export interface DalServer {
 }
 
 export type GiornoSalvato = GiornoAllenamento & DaInviare & DalServer
-export type SimulazioneSalvata = Simulazione & DaInviare & DalServer
+/**
+ * Chi sta segnando la simulazione (app per l'orologio): lo decide solo il server. Manca nelle simulazioni appena
+ * create sul telefono e nelle copie sincronizzate prima: vale come `telefono`.
+ */
+export interface PadroneSimulazione {
+  padrone?: 'telefono' | 'orologio'
+}
+
+export type SimulazioneSalvata = Simulazione & PadroneSimulazione & DaInviare & DalServer
 export type RispostaSalvata = RispostaSondaggio & DaInviare & DalServer
 
 /** Un atleta com'è salvato sul telefono (tabella `atleti`). */
@@ -58,6 +66,7 @@ export interface Seguito {
   atleta_id: string
 }
 
+export type ControlloPadrone = DeveEssereVuoto<CampiSenzaColonna<PadroneSimulazione, 'simulazioni'>>
 export type ControlloAtleti = DeveEssereVuoto<CampiSenzaColonna<AtletaSalvato, 'atleti'>>
 export type ControlloInviti = DeveEssereVuoto<CampiSenzaColonna<Invito, 'inviti'>>
 export type ControlloSeguiti = DeveEssereVuoto<CampiSenzaColonna<Seguito, 'allenatori_atleti'>>
