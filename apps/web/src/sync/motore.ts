@@ -1,8 +1,10 @@
 /**
  * Il motore della sincronizzazione (Fase 3.1): porta sul telefono le novità del server.
+ * - Tutte le tabelle e le eliminazioni in una richiesta (funzione del database `cambiamenti`); se le novità
+ *   sono tante, a pagine "dopo l'ultima riga ricevuta" (mai per posizione: nessuna riga saltata).
  * - Righe: si scaricano solo quelle cambiate dall'ultima volta (`aggiornato_il`), con un piccolo margine
  *   (si rileggono le ultime righe: scrivere due volte la stessa riga non fa danni).
- * - Eliminazioni: si leggono dal registro del server e si tolgono dalla copia.
+ * - Eliminazioni: si leggono dal registro del server e si tolgono dalla copia, prima delle righe.
  * - Il primo giro scarica tutto. Un telefono fermo da troppo tempo riparte da zero: il registro delle
  *   eliminazioni non tiene tracce così vecchie.
  * Dati condivisi: solo dal server al telefono, mai il contrario.
@@ -12,10 +14,11 @@
  */
 import type { GiornoAllenamento, RispostaSondaggio, Simulazione } from '@arco/shared'
 import { svuotaDb, type ArcoDb } from './db'
-import type { Remoto } from './remoto'
+import type { Cambiamenti, Remoto, RichiestaCambiamenti } from './remoto'
 import { chiaveDi, TABELLE, type DefinizioneTabella, type NomeTabella, type Riga } from './tabelle'
 
-export const DIMENSIONE_PAGINA = 1000
+/** Quante righe al massimo (eliminazioni comprese) in una risposta del server: oltre, si richiama. */
+export const LIMITE_RIGHE = 2000
 /** Si rileggono le righe cambiate negli ultimi minuti prima dell'ultimo cursore (transazioni lente). */
 export const MARGINE_MS = 2 * 60 * 1000
 /** Oltre questi giorni senza sincronizzare si riparte da zero (il server tiene le tracce 60 giorni). */
@@ -116,32 +119,89 @@ export async function inviaSoloModifiche(remoto: Remoto, db: ArcoDb): Promise<nu
   return inviate
 }
 
-async function scaricaTabella(
+/**
+ * Scarica le novità di tutte le tabelle e le eliminazioni: una richiesta (o poche, se le novità sono tante).
+ * - Il segnalibro di ogni tabella (`cursore:<tabella>`) è l'istante dell'ultima riga ricevuta, come nelle
+ *   versioni dell'app che scaricavano una tabella alla volta: un telefono aggiornato riparte da lì, senza
+ *   ricominciare da zero. All'inizio di un giro si chiede da quell'istante meno il margine.
+ * - Tra una pagina e l'altra dello stesso giro si rimanda il cursore del server ("dopo l'ultima riga ricevuta").
+ * - Ogni risposta si scrive tutta insieme (eliminazioni, poi righe, poi segnalibri), o niente se chi ha
+ *   chiesto la sincronizzazione non c'è più.
+ */
+async function scaricaNovita(
   remoto: Remoto,
   db: ArcoDb,
-  def: DefinizioneTabella,
   fermato: () => boolean,
-): Promise<number> {
-  const cursore = await leggiMeta(db, chiaveCursore(def))
-  const dal = cursore === undefined ? null : new Date(cursore - MARGINE_MS).toISOString()
-  let massimo = cursore ?? 0
-  let scritte = 0
-  for (let da = 0; ; da += DIMENSIONE_PAGINA) {
-    const pagina = await remoto.cambiamenti(def.nome, dal, da, DIMENSIONE_PAGINA)
-    // Chiusa l'app (o la schermata) nel frattempo: non si scrive più niente.
-    if (fermato()) return scritte
-    if (pagina.length > 0)
-      await db.tabella(def.nome).bulkPut(await senzaModificheLocali(db, def, pagina))
-    scritte += pagina.length
-    for (const riga of pagina) {
-      const quando = Date.parse(String(riga.aggiornato_il))
-      if (quando > massimo) massimo = quando
-    }
-    if (pagina.length < DIMENSIONE_PAGINA) break
+): Promise<{ righe: number; eliminate: number }> {
+  const cursori: RichiestaCambiamenti['cursori'] = {}
+  for (const def of TABELLE) {
+    const istante = await leggiMeta(db, chiaveCursore(def))
+    if (istante !== undefined)
+      cursori[def.nome] = { dal: new Date(istante - MARGINE_MS).toISOString() }
   }
-  // Anche il segnalibro (cursore) non si scrive più se chi ha chiesto la sincronizzazione non c'è più.
-  if (massimo > 0 && !fermato()) await scriviMeta(db, chiaveCursore(def), massimo)
-  return scritte
+  // Senza segnalibro delle eliminazioni è il primo giro: niente da togliere, il server dice fin dove arriva.
+  let eliminazione = (await leggiMeta(db, CHIAVE_ELIMINAZIONI)) ?? null
+  let righe = 0
+  let eliminate = 0
+  for (;;) {
+    const risposta = await remoto.cambiamenti({ cursori, eliminazione, limite: LIMITE_RIGHE })
+    // Chiusa l'app (o la schermata) nel frattempo: non si scrive più niente.
+    if (fermato()) break
+    const scritte = await applicaRisposta(db, risposta, eliminazione)
+    righe += scritte.righe
+    eliminate += scritte.eliminate
+    if (!risposta.altro) break
+    for (const def of TABELLE) {
+      const pagina = risposta.tabelle[def.nome]
+      if (pagina) cursori[def.nome] = pagina.cursore
+    }
+    eliminazione = risposta.ultima_eliminazione
+  }
+  return { righe, eliminate }
+}
+
+/** Scrive una risposta del server nella copia: prima le eliminazioni, poi le righe, poi i segnalibri. */
+async function applicaRisposta(
+  db: ArcoDb,
+  risposta: Cambiamenti,
+  /** Il segnalibro delle eliminazioni prima di questa risposta (`null` = primo giro). */
+  eliminazione: number | null,
+): Promise<{ righe: number; eliminate: number }> {
+  const vuota =
+    risposta.eliminazioni.length === 0 &&
+    Object.values(risposta.tabelle).every((t) => t.righe.length === 0)
+  // Niente di nuovo (il caso più comune): non c'è niente da scrivere.
+  if (vuota && risposta.ultima_eliminazione === eliminazione) return { righe: 0, eliminate: 0 }
+  const tabelle = [...TABELLE.map((t) => db.tabella(t.nome)), db.meta]
+  return db.transaction('rw', tabelle, async () => {
+    let eliminate = 0
+    // Prima le eliminazioni: una riga eliminata e riscritta torna com'è sul server.
+    for (const def of TABELLE) {
+      const chiavi = risposta.eliminazioni
+        .filter((e) => e.tabella === def.nome)
+        .map((e) => chiaveDi(def, e.chiave) as string)
+      if (chiavi.length > 0) await db.tabella(def.nome).bulkDelete(chiavi)
+      eliminate += chiavi.length
+    }
+    let righe = 0
+    for (const def of TABELLE) {
+      const pagina = risposta.tabelle[def.nome]?.righe ?? []
+      if (pagina.length === 0) continue
+      await db.tabella(def.nome).bulkPut(await senzaModificheLocali(db, def, pagina))
+      righe += pagina.length
+      // Il segnalibro: l'istante della riga più recente ricevuta.
+      const quando = pagina.reduce((massimo, r) => {
+        const t = Date.parse(String(r.aggiornato_il))
+        return t > massimo ? t : massimo
+      }, -Infinity)
+      const prima = await leggiMeta(db, chiaveCursore(def))
+      if (Number.isFinite(quando) && (prima === undefined || quando > prima)) {
+        await scriviMeta(db, chiaveCursore(def), quando)
+      }
+    }
+    await scriviMeta(db, CHIAVE_ELIMINAZIONI, risposta.ultima_eliminazione)
+    return { righe, eliminate }
+  })
 }
 
 /** Le righe del server da scrivere: quelle con modifiche locali non ancora inviate restano come sono. */
@@ -153,26 +213,6 @@ async function senzaModificheLocali(
   if (!eScrivibile(def.nome)) return righe
   const locali = await db.tabella(def.nome).bulkGet(righe.map((r) => chiaveDi(def, r) as string))
   return righe.filter((_, i) => !locali[i]?.da_inviare)
-}
-
-async function applicaEliminazioni(remoto: Remoto, db: ArcoDb, dopoId: number): Promise<number> {
-  let ultimoId = dopoId
-  let tolte = 0
-  for (;;) {
-    const pagina = await remoto.eliminazioni(ultimoId, DIMENSIONE_PAGINA)
-    for (const def of TABELLE) {
-      const chiavi = pagina
-        .filter((e) => e.tabella === def.nome)
-        .map((e) => chiaveDi(def, e.chiave) as string)
-      if (chiavi.length > 0) await db.tabella(def.nome).bulkDelete(chiavi)
-      tolte += chiavi.length
-    }
-    if (pagina.length > 0) {
-      ultimoId = pagina[pagina.length - 1]!.id
-      await scriviMeta(db, CHIAVE_ELIMINAZIONI, ultimoId)
-    }
-    if (pagina.length < DIMENSIONE_PAGINA) return tolte
-  }
 }
 
 export async function sincronizza(
@@ -191,20 +231,7 @@ export async function sincronizza(
     adesso() - ultima > GIORNI_MASSIMI_FERMO * 86_400_000
   if (daCapo) await svuotaDb(db)
 
-  let eliminate = 0
-  let righe = 0
-  const idEliminazioni = await leggiMeta(db, CHIAVE_ELIMINAZIONI)
-  if (idEliminazioni === undefined) {
-    // Primo giro: niente da togliere. Si segna fin d'ora fin dove arriva il registro, così le
-    // eliminazioni avvenute mentre si scarica si applicano al giro dopo.
-    const iniziale = await remoto.ultimaEliminazione()
-    for (const def of TABELLE) righe += await scaricaTabella(remoto, db, def, fermato)
-    if (!fermato()) await scriviMeta(db, CHIAVE_ELIMINAZIONI, iniziale)
-  } else {
-    // Prima le eliminazioni, poi le righe nuove: una riga eliminata e riscritta torna com'è sul server.
-    eliminate = await applicaEliminazioni(remoto, db, idEliminazioni)
-    for (const def of TABELLE) righe += await scaricaTabella(remoto, db, def, fermato)
-  }
+  const { righe, eliminate } = await scaricaNovita(remoto, db, fermato)
   if (!fermato()) await scriviMeta(db, CHIAVE_ULTIMA, adesso())
   // Un invio fallito si segnala, ma dopo aver scaricato le novità.
   if (invio.errore !== null) throw invio.errore

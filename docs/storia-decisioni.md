@@ -734,3 +734,29 @@ sotto `design-system/`. Punti chiave da rispettare:
   cambia solo il segno `provvisoria` (`segnaClassificaProvvisoria`). Un PDF anomalo non salva le condizioni.
 - La cache in memoria di `leggi()` (10 minuti) è stata tolta: il client nasce a ogni chiamata delle funzioni e in un
   giro ogni lettura ha una richiesta diversa, quindi non serviva mai.
+
+## Sincronizzazione in una sola richiesta (29/11/2026, PR 2 delle ottimizzazioni)
+
+- Prima: 11 richieste per giro (una per tabella più le eliminazioni) e pagine per **posizione** (`range`). Errore raro:
+  se tra una pagina e l'altra il server eliminava o sostituiva righe (`salva_classifica`), le righe dopo scivolavano
+  indietro e qualcuna veniva saltata per sempre (con più di 1.000 righe da scaricare). Riprodotto dal test "non salta
+  righe…" in `sync/motore.test.ts`.
+- Ora: funzione del database `cambiamenti(p_cursori, p_eliminazione, p_limite)`, `security invoker` (valgono le
+  regole di accesso di chi chiama) e `stable` (tutte le letture vedono lo stesso istante). Pagine per **chiave**:
+  "dopo l'ultima riga ricevuta", confronto `(aggiornato_il, chiave…) > (…)`; serve la chiave completa perché le righe
+  di una classifica salvata insieme hanno lo stesso `aggiornato_il`. Limite di 2.000 righe per risposta (eliminazioni
+  comprese), poi `altro: true` e il telefono richiama. Un giro senza novità = 1 richiesta.
+- Le eliminazioni vengono **prima** delle righe e, se superano il limite, la risposta ha solo quelle: così una riga
+  eliminata e riscritta arriva sempre dopo la sua eliminazione. Primo giro: `p_eliminazione` null, il server dice solo
+  fin dove arriva il registro.
+- Segnalibri sul telefono: invariati (`cursore:<tabella>` = istante dell'ultima riga, ms). All'inizio di un giro si
+  chiede `{ dal: istante − 2 minuti }`; tra le pagine dello stesso giro si rimanda il cursore del server così com'è
+  (precisione al microsecondo). Un telefono aggiornato quindi non riparte da zero. Ogni risposta si scrive in una
+  transazione Dexie (eliminazioni, righe, segnalibri).
+- Degli atleti escono solo le colonne di `TABELLE` (mai `utente_id`). Nuovi indici `(aggiornato_il, chiave…)` su
+  tutte le tabelle; tolti quelli su solo `aggiornato_il` (il nuovo comincia con la stessa colonna).
+- Le letture dirette delle tabelle restano per le app non ancora aggiornate.
+- Test: con l'orologio finto di Vitest `setImmediate` deve restare vero (lo usa fake-indexeddb), altrimenti le
+  transazioni di Dexie si chiudono prima del tempo (`PrematureCommitError`).
+- Rimasto com'era (da valutare): le eliminazioni si leggono per `id` crescente; un `id` preso da una transazione
+  che finisce dopo una più recente potrebbe sfuggire (raro: le eliminazioni le fa quasi solo il server, una alla volta).

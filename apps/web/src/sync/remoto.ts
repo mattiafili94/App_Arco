@@ -1,17 +1,43 @@
 import type { GiornoAllenamento, RispostaSondaggio, Simulazione } from '@arco/shared'
 import type { Eliminazione, NomeTabella, Riga } from './tabelle'
 
+/**
+ * Da dove riprendere una tabella:
+ * - `{ dal }`: le righe cambiate da quell'istante (data ISO), all'inizio di un giro;
+ * - altrimenti il cursore restituito dal server (`aggiornato_il` e chiave dell'ultima riga ricevuta): le righe
+ *   dopo quella. Il telefono lo rimanda com'è, senza toccarlo.
+ * Una tabella senza cursore si scarica tutta.
+ */
+export type Cursore = { dal: string } | Record<string, unknown>
+
+/** Una richiesta delle novità di tutte le tabelle (funzione del database `cambiamenti`). */
+export interface RichiestaCambiamenti {
+  cursori: Partial<Record<NomeTabella, Cursore>>
+  /** `id` dell'ultima eliminazione già applicata; `null` = primo giro (nessuna eliminazione da togliere). */
+  eliminazione: number | null
+  /** Quante righe al massimo (eliminazioni comprese) in una risposta. */
+  limite: number
+}
+
+/** Le novità di tutte le tabelle, in una risposta. */
+export interface Cambiamenti {
+  /** Solo le tabelle con righe nuove, in ordine (`aggiornato_il` e chiave), con il cursore dell'ultima. */
+  tabelle: Partial<Record<NomeTabella, { righe: Riga[]; cursore: Cursore }>>
+  /** Le eliminazioni nuove, dalla più vecchia. Vanno applicate prima delle righe. */
+  eliminazioni: Eliminazione[]
+  /** Fin dove arriva il registro delle eliminazioni (da rimandare alla richiesta dopo). */
+  ultima_eliminazione: number
+  /** C'è altro da scaricare: si richiama con i cursori nuovi. */
+  altro: boolean
+}
+
 /** Cosa serve alla sincronizzazione dal server. L'implementazione vera usa Supabase; i test una finta. */
 export interface Remoto {
   /**
-   * Righe di una tabella cambiate da `dal` (data ISO, `null` = tutte), in ordine stabile, a pagine:
-   * `quante` righe a partire dalla riga numero `da`.
+   * Le novità di tutte le tabelle e le eliminazioni in una richiesta, a pagine "dopo l'ultima riga ricevuta"
+   * (mai per posizione: se il server cambia righe tra una pagina e l'altra, nessuna viene saltata).
    */
-  cambiamenti(tabella: NomeTabella, dal: string | null, da: number, quante: number): Promise<Riga[]>
-  /** Eliminazioni registrate dopo quella con questo `id` (le più vecchie per prime). */
-  eliminazioni(dopoId: number, quante: number): Promise<Eliminazione[]>
-  /** `id` dell'ultima eliminazione registrata (0 se non ce ne sono). */
-  ultimaEliminazione(): Promise<number>
+  cambiamenti(richiesta: RichiestaCambiamenti): Promise<Cambiamenti>
   /**
    * Salva un giorno di allenamento. Se sul server c'è già una modifica più recente, resta quella.
    * Restituisce la riga che vale adesso (con `aggiornato_il` del server).

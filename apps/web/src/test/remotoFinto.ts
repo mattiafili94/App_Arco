@@ -1,10 +1,41 @@
 import type { GiornoAllenamento, RispostaSondaggio, Simulazione } from '@arco/shared'
-import type { Remoto } from '../sync/remoto'
-import { chiaveDi, TABELLE, type Eliminazione, type NomeTabella, type Riga } from '../sync/tabelle'
+import type { Cambiamenti, Cursore, Remoto, RichiestaCambiamenti } from '../sync/remoto'
+import {
+  TABELLE,
+  type DefinizioneTabella,
+  type Eliminazione,
+  type NomeTabella,
+  type Riga,
+} from '../sync/tabelle'
+
+const valore = (x: unknown) => (typeof x === 'number' ? x : String(x))
+
+/** Ordine delle righe come nel database: prima `aggiornato_il`, poi la chiave, colonna per colonna. */
+function confronta(def: DefinizioneTabella, a: Riga, b: Riga): number {
+  const differenza = Date.parse(String(a.aggiornato_il)) - Date.parse(String(b.aggiornato_il))
+  if (differenza !== 0) return Math.sign(differenza)
+  for (const c of def.chiave) {
+    const x = valore(a[c])
+    const y = valore(b[c])
+    if (x < y) return -1
+    if (x > y) return 1
+  }
+  return 0
+}
+
+const stessaChiave = (def: DefinizioneTabella, a: Riga, b: Riga) =>
+  def.chiave.every((c) => a[c] === b[c])
+
+function dopoIlCursore(def: DefinizioneTabella, riga: Riga, cursore: Cursore): boolean {
+  if ('dal' in cursore) {
+    return Date.parse(String(riga.aggiornato_il)) >= Date.parse(String(cursore.dal))
+  }
+  return confronta(def, riga, cursore) > 0
+}
 
 /**
  * Server finto per i test della sincronizzazione: tiene le righe in memoria, con `aggiornato_il` e il
- * registro delle eliminazioni, e risponde come farebbe Supabase (filtro per data, ordine stabile, pagine).
+ * registro delle eliminazioni, e risponde come la funzione del database `cambiamenti` (cursori, limite).
  */
 export class RemotoFinto implements Remoto {
   righe: Record<NomeTabella, Riga[]> = {
@@ -20,10 +51,12 @@ export class RemotoFinto implements Remoto {
     risposte_sondaggio: [],
   }
   registro: Eliminazione[] = []
-  /** Le richieste ricevute, per controllare che non si scarichi più del necessario. */
-  richieste: string[] = []
+  /** Le richieste di novità ricevute, per controllare che non si scarichi più del necessario. */
+  richieste: RichiestaCambiamenti[] = []
   /** Se impostato, la richiesta successiva fallisce con questo errore (rete assente). */
   errore: Error | null = null
+  /** Chiamata dopo ogni scarico di righe (per cambiare i dati del server tra una pagina e l'altra). */
+  dopoScarico: ((righe: Riga[]) => void) | null = null
 
   private prossimoId = 1
 
@@ -34,9 +67,8 @@ export class RemotoFinto implements Remoto {
   /** Inserisce o sostituisce una riga (come un salvataggio del server). */
   scrivi(tabella: NomeTabella, riga: Riga) {
     const def = TABELLE.find((t) => t.nome === tabella)!
-    const chiave = JSON.stringify(chiaveDi(def, riga))
     const elenco = this.righe[tabella]
-    const posizione = elenco.findIndex((r) => JSON.stringify(chiaveDi(def, r)) === chiave)
+    const posizione = elenco.findIndex((r) => stessaChiave(def, r, riga))
     if (posizione >= 0) elenco[posizione] = riga
     else elenco.push(riga)
   }
@@ -44,37 +76,55 @@ export class RemotoFinto implements Remoto {
   /** Elimina una riga e lascia la traccia nel registro. */
   elimina(tabella: NomeTabella, chiave: Record<string, unknown>) {
     const def = TABELLE.find((t) => t.nome === tabella)!
-    const voluta = JSON.stringify(chiaveDi(def, chiave))
-    this.righe[tabella] = this.righe[tabella].filter(
-      (r) => JSON.stringify(chiaveDi(def, r)) !== voluta,
-    )
+    const i = this.righe[tabella].findIndex((r) => stessaChiave(def, r, chiave))
+    if (i >= 0) this.righe[tabella].splice(i, 1)
     this.registro.push({ id: this.prossimoId++, tabella, chiave })
   }
 
-  async cambiamenti(tabella: NomeTabella, dal: string | null, da: number, quante: number) {
+  /**
+   * Come la funzione del database `cambiamenti`: prima le eliminazioni, poi le righe di ogni tabella in ordine
+   * (`aggiornato_il`, chiave), dopo il cursore, fino al limite complessivo.
+   */
+  async cambiamenti(richiesta: RichiestaCambiamenti): Promise<Cambiamenti> {
     this.controllaRete()
-    this.richieste.push(`${tabella} dal ${dal ?? 'inizio'} da ${da}`)
-    const def = TABELLE.find((t) => t.nome === tabella)!
-    return this.righe[tabella]
-      .filter((r) => dal === null || Date.parse(String(r.aggiornato_il)) >= Date.parse(dal))
-      .sort(
-        (a, b) =>
-          String(a.aggiornato_il).localeCompare(String(b.aggiornato_il)) ||
-          JSON.stringify(chiaveDi(def, a)).localeCompare(JSON.stringify(chiaveDi(def, b))),
-      )
-      .slice(da, da + quante)
-  }
-
-  async eliminazioni(dopoId: number, quante: number) {
-    this.controllaRete()
-    this.richieste.push(`eliminazioni dopo ${dopoId}`)
-    return this.registro.filter((e) => e.id > dopoId).slice(0, quante)
-  }
-
-  async ultimaEliminazione() {
-    this.controllaRete()
-    this.richieste.push('ultima eliminazione')
-    return this.registro.at(-1)?.id ?? 0
+    this.richieste.push(JSON.parse(JSON.stringify(richiesta)) as RichiestaCambiamenti)
+    const { cursori, eliminazione, limite } = richiesta
+    let altro = false
+    let eliminazioni: Eliminazione[] = []
+    let ultima: number
+    if (eliminazione === null) {
+      ultima = this.registro.at(-1)?.id ?? 0
+    } else {
+      const nuove = this.registro.filter((e) => e.id > eliminazione)
+      eliminazioni = nuove.slice(0, limite)
+      altro = nuove.length > limite
+      ultima = eliminazioni.at(-1)?.id ?? eliminazione
+    }
+    let resto = limite - eliminazioni.length
+    const tabelle: Cambiamenti['tabelle'] = {}
+    for (const def of TABELLE) {
+      if (resto === 0) {
+        altro = true
+        break
+      }
+      const cursore = cursori[def.nome]
+      const dopo = this.righe[def.nome]
+        .filter((r) => !cursore || dopoIlCursore(def, r, cursore))
+        .sort((a, b) => confronta(def, a, b))
+      const righe = dopo.slice(0, resto)
+      if (dopo.length > resto) altro = true
+      if (righe.length > 0) {
+        const ultimaRiga = righe[righe.length - 1]!
+        const colonne = ['aggiornato_il', ...def.chiave]
+        tabelle[def.nome] = {
+          righe,
+          cursore: Object.fromEntries(colonne.map((c) => [c, ultimaRiga[c]])),
+        }
+      }
+      resto -= righe.length
+    }
+    this.dopoScarico?.(Object.values(tabelle).flatMap((t) => t.righe))
+    return { tabelle, eliminazioni, ultima_eliminazione: ultima, altro }
   }
 
   /** Le richieste di salvataggio dell'allenamento ricevute, nell'ordine. */
@@ -89,8 +139,7 @@ export class RemotoFinto implements Remoto {
   /** Come il server vero: vince la modifica più recente; a parità resta quella già salvata. */
   private salvaPiuRecente(tabella: NomeTabella, riga: Riga & { modificato_il: string }): Riga {
     const def = TABELLE.find((t) => t.nome === tabella)!
-    const chiave = JSON.stringify(chiaveDi(def, riga))
-    const esistente = this.righe[tabella].find((r) => JSON.stringify(chiaveDi(def, r)) === chiave)
+    const esistente = this.righe[tabella].find((r) => stessaChiave(def, r, riga))
     if (
       esistente &&
       Date.parse(String(esistente.modificato_il)) >= Date.parse(riga.modificato_il)

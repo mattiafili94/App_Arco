@@ -38,6 +38,32 @@ test.describe('dati sul telefono', () => {
     await expect.poll(() => gareSalvate(page)).toBe(GARE_PROVA.length)
   })
 
+  test('le novità arrivano con la funzione cambiamenti, senza leggere le tabelle una per una', async ({
+    page,
+  }) => {
+    const letture: string[] = []
+    page.on('request', (r) => {
+      const percorso = new URL(r.url()).pathname
+      if (r.method() !== 'OPTIONS' && percorso.startsWith('/rest/v1/')) letture.push(percorso)
+    })
+    await page.goto('/impostazioni')
+    await expect.poll(() => gareSalvate(page)).toBe(GARE_PROVA.length)
+    expect(letture).toContain('/rest/v1/rpc/cambiamenti')
+    const tabelleSincronizzate = [
+      'gare',
+      'inviti',
+      'partecipazioni',
+      'classifiche',
+      'allenatori_atleti',
+      'allenamento_giorni',
+      'simulazioni',
+      'sondaggi',
+      'risposte_sondaggio',
+      'eliminazioni',
+    ].map((t) => `/rest/v1/${t}`)
+    expect(letture.filter((p) => tabelleSincronizzate.includes(p))).toEqual([])
+  })
+
   test('senza rete l app mostra i dati già salvati e dice che è offline', async ({
     page,
     context,

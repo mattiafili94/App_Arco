@@ -17,6 +17,16 @@ const gara = (codice: string) => ({
 })
 
 let contatore = 0
+
+/**
+ * Orologio finto che avanza da solo. setImmediate resta vero: lo usa il database finto del telefono
+ * (fake-indexeddb), e con quello finto le transazioni di Dexie si chiuderebbero prima del tempo.
+ */
+const orologioFinto = () =>
+  vi.useFakeTimers({
+    shouldAdvanceTime: true,
+    toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+  })
 const nuovoDb = () => new ArcoDb(`provider-${contatore++}`)
 
 function impostaRete(online: boolean) {
@@ -117,11 +127,11 @@ describe('sincronizzazione nell’app', () => {
     await userEvent.click(screen.getByRole('button', { name: 'aggiorna' }))
     sblocca()
     await screen.findByText('ultima: sì')
-    expect(remoto.richieste.filter((r) => r.startsWith('gare'))).toHaveLength(1)
+    expect(remoto.richieste).toHaveLength(1)
   })
 
   it('ogni pochi minuti, con l’app in primo piano', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
+    orologioFinto()
     const remoto = new RemotoFinto()
     disegna(remoto)
     await screen.findByText('ultima: sì')
@@ -134,8 +144,7 @@ describe('sincronizzazione nell’app', () => {
   })
 
   describe('rientro in primo piano', () => {
-    const giri = (remoto: RemotoFinto) =>
-      remoto.richieste.filter((r) => r.startsWith('gare')).length
+    const giri = (remoto: RemotoFinto) => remoto.richieste.length
     const rientro = () => document.dispatchEvent(new Event('visibilitychange'))
     const passa = (ms: number) =>
       act(async () => {
@@ -143,7 +152,7 @@ describe('sincronizzazione nell’app', () => {
       })
 
     it('dopo almeno 30 secondi dall’ultimo giro si aggiorna', async () => {
-      vi.useFakeTimers({ shouldAdvanceTime: true })
+      orologioFinto()
       const remoto = new RemotoFinto()
       disegna(remoto)
       await screen.findByText('ultima: sì')
@@ -154,7 +163,7 @@ describe('sincronizzazione nell’app', () => {
     })
 
     it('due rientri ravvicinati fanno un solo giro', async () => {
-      vi.useFakeTimers({ shouldAdvanceTime: true })
+      orologioFinto()
       const remoto = new RemotoFinto()
       disegna(remoto)
       await screen.findByText('ultima: sì')
@@ -174,7 +183,7 @@ describe('sincronizzazione nell’app', () => {
     })
 
     it('un giro non riuscito non frena il rientro', async () => {
-      vi.useFakeTimers({ shouldAdvanceTime: true })
+      orologioFinto()
       const remoto = new RemotoFinto()
       remoto.errore = new Error('503')
       disegna(remoto)
@@ -249,7 +258,7 @@ describe('sincronizzazione nell’app', () => {
       sblocca()
       await waitFor(() => expect(remoto.salvataggi).toHaveLength(1))
       await screen.findByText('ultima: sì')
-      expect(remoto.richieste.filter((r) => r.startsWith('gare'))).toHaveLength(1)
+      expect(remoto.richieste).toHaveLength(1)
     })
 
     it('una modifica fatta sul server (scarica) fa un giro completo', async () => {
@@ -257,9 +266,7 @@ describe('sincronizzazione nell’app', () => {
       disegna(remoto)
       await screen.findByText('ultima: sì')
       await userEvent.click(screen.getByRole('button', { name: 'modifica sul server' }))
-      await waitFor(() =>
-        expect(remoto.richieste.filter((r) => r.startsWith('gare'))).toHaveLength(2),
-      )
+      await waitFor(() => expect(remoto.richieste).toHaveLength(2))
     })
 
     it('una modifica sul server durante un giro ne fa ripartire un altro', async () => {
@@ -279,9 +286,7 @@ describe('sincronizzazione nell’app', () => {
       await screen.findByText('fase: in-corso')
       await userEvent.click(screen.getByRole('button', { name: 'modifica sul server' }))
       sblocca()
-      await waitFor(() =>
-        expect(remoto.richieste.filter((r) => r.startsWith('gare'))).toHaveLength(2),
-      )
+      await waitFor(() => expect(remoto.richieste).toHaveLength(2))
     })
 
     it('un invio che non riesce si segnala', async () => {
