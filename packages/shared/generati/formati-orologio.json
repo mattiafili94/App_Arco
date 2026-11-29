@@ -1,0 +1,413 @@
+{
+  "formati": [
+    {
+      "codice": "18m",
+      "etichetta": "18 m",
+      "distanze": [],
+      "bersagli": [
+        "singolo",
+        "trispot"
+      ],
+      "timer": true,
+      "unita": "Volée",
+      "prove": [
+        {
+          "distanza": 18,
+          "frecce": 60,
+          "frecceVolee": 3,
+          "volee": 20,
+          "frecceParziale": 30
+        }
+      ],
+      "frecceTotali": 60,
+      "conteggi": [
+        {
+          "etichetta": "10",
+          "valori": [
+            "10"
+          ]
+        },
+        {
+          "etichetta": "9",
+          "valori": [
+            "9"
+          ]
+        }
+      ]
+    },
+    {
+      "codice": "25m",
+      "etichetta": "25 m",
+      "distanze": [],
+      "bersagli": [
+        "singolo",
+        "trispot"
+      ],
+      "timer": true,
+      "unita": "Volée",
+      "prove": [
+        {
+          "distanza": 25,
+          "frecce": 60,
+          "frecceVolee": 3,
+          "volee": 20,
+          "frecceParziale": 30
+        }
+      ],
+      "frecceTotali": 60,
+      "conteggi": [
+        {
+          "etichetta": "10",
+          "valori": [
+            "10"
+          ]
+        },
+        {
+          "etichetta": "9",
+          "valori": [
+            "9"
+          ]
+        }
+      ]
+    },
+    {
+      "codice": "25+18m",
+      "etichetta": "25+18 m",
+      "distanze": [],
+      "bersagli": [
+        "singolo",
+        "trispot"
+      ],
+      "timer": true,
+      "unita": "Volée",
+      "prove": [
+        {
+          "distanza": 25,
+          "frecce": 60,
+          "frecceVolee": 3,
+          "volee": 20,
+          "frecceParziale": 30
+        },
+        {
+          "distanza": 18,
+          "frecce": 60,
+          "frecceVolee": 3,
+          "volee": 20,
+          "frecceParziale": 30
+        }
+      ],
+      "frecceTotali": 120,
+      "conteggi": [
+        {
+          "etichetta": "10",
+          "valori": [
+            "10"
+          ]
+        },
+        {
+          "etichetta": "9",
+          "valori": [
+            "9"
+          ]
+        }
+      ]
+    },
+    {
+      "codice": "70m",
+      "etichetta": "Round",
+      "distanze": [
+        {
+          "distanza": 70,
+          "etichetta": "70 m"
+        },
+        {
+          "distanza": 60,
+          "etichetta": "60 m"
+        },
+        {
+          "distanza": 50,
+          "etichetta": "50 m"
+        }
+      ],
+      "bersagli": [
+        "122",
+        "80"
+      ],
+      "timer": true,
+      "unita": "Volée",
+      "prove": [
+        {
+          "frecce": 72,
+          "frecceVolee": 6,
+          "volee": 12,
+          "frecceParziale": 36
+        }
+      ],
+      "frecceTotali": 72,
+      "conteggi": [
+        {
+          "etichetta": "10+X",
+          "valori": [
+            "10",
+            "X"
+          ]
+        },
+        {
+          "etichetta": "X",
+          "valori": [
+            "X"
+          ]
+        }
+      ]
+    },
+    {
+      "codice": "doppio70m",
+      "etichetta": "Doppio round",
+      "distanze": [
+        {
+          "distanza": 70,
+          "etichetta": "Doppio 70 m"
+        },
+        {
+          "distanza": 60,
+          "etichetta": "Doppio 60 m"
+        },
+        {
+          "distanza": 50,
+          "etichetta": "Doppio 50 m"
+        }
+      ],
+      "bersagli": [
+        "122",
+        "80"
+      ],
+      "timer": true,
+      "unita": "Volée",
+      "prove": [
+        {
+          "frecce": 72,
+          "frecceVolee": 6,
+          "volee": 12,
+          "frecceParziale": 36
+        },
+        {
+          "frecce": 72,
+          "frecceVolee": 6,
+          "volee": 12,
+          "frecceParziale": 36
+        }
+      ],
+      "frecceTotali": 144,
+      "conteggi": [
+        {
+          "etichetta": "10+X",
+          "valori": [
+            "10",
+            "X"
+          ]
+        },
+        {
+          "etichetta": "X",
+          "valori": [
+            "X"
+          ]
+        }
+      ]
+    },
+    {
+      "codice": "12+12",
+      "etichetta": "Campagna 12+12",
+      "distanze": [],
+      "bersagli": [
+        "campagna"
+      ],
+      "timer": false,
+      "unita": "Piazzola",
+      "prove": [
+        {
+          "frecce": 72,
+          "frecceVolee": 3,
+          "volee": 24,
+          "frecceParziale": 36
+        }
+      ],
+      "frecceTotali": 72,
+      "conteggi": [
+        {
+          "etichetta": "6",
+          "valori": [
+            "6"
+          ]
+        },
+        {
+          "etichetta": "5",
+          "valori": [
+            "5"
+          ]
+        }
+      ]
+    },
+    {
+      "codice": "24+24",
+      "etichetta": "Campagna 24+24",
+      "distanze": [],
+      "bersagli": [
+        "campagna"
+      ],
+      "timer": false,
+      "unita": "Piazzola",
+      "prove": [
+        {
+          "frecce": 144,
+          "frecceVolee": 3,
+          "volee": 48,
+          "frecceParziale": 72
+        }
+      ],
+      "frecceTotali": 144,
+      "conteggi": [
+        {
+          "etichetta": "6",
+          "valori": [
+            "6"
+          ]
+        },
+        {
+          "etichetta": "5",
+          "valori": [
+            "5"
+          ]
+        }
+      ]
+    },
+    {
+      "codice": "3d",
+      "etichetta": "3D",
+      "distanze": [],
+      "bersagli": [
+        "3d"
+      ],
+      "timer": false,
+      "unita": "Piazzola",
+      "prove": [
+        {
+          "frecce": 72,
+          "frecceVolee": 3,
+          "volee": 24,
+          "frecceParziale": 36
+        }
+      ],
+      "frecceTotali": 72,
+      "conteggi": [
+        {
+          "etichetta": "11",
+          "valori": [
+            "11"
+          ]
+        },
+        {
+          "etichetta": "10",
+          "valori": [
+            "10"
+          ]
+        }
+      ]
+    }
+  ],
+  "bersagli": {
+    "80": {
+      "etichetta": "80 cm ridotto",
+      "valori": [
+        "X",
+        "10",
+        "9",
+        "8",
+        "7",
+        "6",
+        "5",
+        "M"
+      ]
+    },
+    "122": {
+      "etichetta": "122 cm",
+      "valori": [
+        "X",
+        "10",
+        "9",
+        "8",
+        "7",
+        "6",
+        "5",
+        "4",
+        "3",
+        "2",
+        "1",
+        "M"
+      ]
+    },
+    "singolo": {
+      "etichetta": "Bersaglio singolo",
+      "valori": [
+        "10",
+        "9",
+        "8",
+        "7",
+        "6",
+        "5",
+        "4",
+        "3",
+        "2",
+        "1",
+        "M"
+      ]
+    },
+    "trispot": {
+      "etichetta": "Trispot",
+      "valori": [
+        "10",
+        "9",
+        "8",
+        "7",
+        "6",
+        "M"
+      ]
+    },
+    "campagna": {
+      "etichetta": "Bersagli da campagna",
+      "valori": [
+        "6",
+        "5",
+        "4",
+        "3",
+        "2",
+        "1",
+        "M"
+      ]
+    },
+    "3d": {
+      "etichetta": "Sagome 3D",
+      "valori": [
+        "11",
+        "10",
+        "8",
+        "5",
+        "M"
+      ]
+    }
+  },
+  "punti": {
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5,
+    "6": 6,
+    "7": 7,
+    "8": 8,
+    "9": 9,
+    "10": 10,
+    "11": 11,
+    "M": 0,
+    "X": 10
+  }
+}
