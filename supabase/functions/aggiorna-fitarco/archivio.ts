@@ -25,7 +25,7 @@ function controlla<T>(r: { data: T; error: { message: string } | null }, cosa: s
 }
 
 const COLONNE_GARA =
-  'codice, dal, al, calendario, regione, localita, tipologia, dettaglio, societa_codice, societa_nome, stato, in_calendario_umbria, ha_invito, url_risultati, impronta_risultati'
+  'codice, dal, al, calendario, regione, localita, tipologia, dettaglio, societa_codice, societa_nome, stato, in_calendario_umbria, ha_invito, url_risultati, impronta_risultati, etag_risultati, modificato_risultati'
 
 export function archivioSupabase(db: SupabaseClient): Archivio {
   return {
@@ -252,6 +252,13 @@ export function archivioSupabase(db: SupabaseClient): Archivio {
         'classifica provvisoria',
       )
       return righe.length === 0 ? null : (righe[0]!.provvisoria as boolean)
+    },
+
+    async segnaClassificaProvvisoria(codiceGara, provvisoria) {
+      controlla(
+        await db.from('classifiche').update({ provvisoria }).eq('gara_codice', codiceGara),
+        'segna classifica provvisoria',
+      )
     },
 
     async salvaClassifica(codice, righe, impronta, provvisoria) {

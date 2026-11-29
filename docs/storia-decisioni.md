@@ -724,6 +724,17 @@ sotto `design-system/`. Punti chiave da rispettare:
 - Ambiente di Mattia: Windows, app desktop Claude (scheda Code), Git e Node.js LTS installati; prova l'app sul
   telefono aprendo un link (stessa rete Wi-Fi del PC durante lo sviluppo).
 
+## PDF dei risultati solo se è cambiato (29/11/2026, PR 3 delle ottimizzazioni)
+
+- Verifica (una sola richiesta, curl standard): il sito dei PDF risponde con `ETag` e `Last-Modified`.
+- `scarica(url, condizioni)` manda `If-None-Match` / `If-Modified-Since` (intestazioni di cache standard, niente
+  "da browser"); 304 = `{ ok: true, invariato: true }`. Colonne nuove in `gare`: `etag_risultati`,
+  `modificato_risultati`, scritte dopo `salvaClassifica` (con `aggiornaGara`, non nella funzione del database).
+- `risultati()`: le condizioni si mandano solo se la classifica è già salvata. Con 304 e gara diventata definitiva si
+  cambia solo il segno `provvisoria` (`segnaClassificaProvvisoria`). Un PDF anomalo non salva le condizioni.
+- La cache in memoria di `leggi()` (10 minuti) è stata tolta: il client nasce a ogni chiamata delle funzioni e in un
+  giro ogni lettura ha una richiesta diversa, quindi non serviva mai.
+
 ## Ottimizzazioni, PR 4: notifiche solo quando c'è qualcosa da mandare (29/11/2026)
 
 Prima il Worker chiamava `aggiorna-fitarco` con `{"azione":"notifiche"}` ogni minuto, anche a code vuote (~960

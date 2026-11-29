@@ -167,6 +167,8 @@ export class ArchivioFinto implements Archivio {
         ha_invito: false,
         url_risultati: null,
         impronta_risultati: null,
+        etag_risultati: null,
+        modificato_risultati: null,
         ...prima,
         ...r,
       } as GaraSalvata)
@@ -289,6 +291,11 @@ export class ArchivioFinto implements Archivio {
 
   async classificaProvvisoria(codiceGara: string) {
     return this.classifiche.get(codiceGara)?.provvisoria ?? null
+  }
+
+  async segnaClassificaProvvisoria(codiceGara: string, provvisoria: boolean) {
+    const c = this.classifiche.get(codiceGara)
+    if (c) c.provvisoria = provvisoria
   }
 
   async salvaClassifica(codice: string, righe: unknown[], impronta: string, provvisoria: boolean) {

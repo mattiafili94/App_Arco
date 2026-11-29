@@ -105,6 +105,17 @@ async function inviaModifiche(
   return { inviate, errore }
 }
 
+/**
+ * Solo l'invio delle modifiche fatte sul telefono, senza scaricare le novità (dopo una modifica locale).
+ * Restituisce quante righe sono state inviate; se un invio fallisce lo segnala alla fine, dopo aver provato
+ * le altre. Non tocca "ultimo aggiornamento": quello cambia solo con un giro completo.
+ */
+export async function inviaSoloModifiche(remoto: Remoto, db: ArcoDb): Promise<number> {
+  const { inviate, errore } = await inviaModifiche(remoto, db)
+  if (errore !== null) throw errore
+  return inviate
+}
+
 async function scaricaTabella(
   remoto: Remoto,
   db: ArcoDb,
