@@ -48,7 +48,9 @@ workers/controllo/   Worker Cloudflare con cron: fa partire i giri del server
   `crea-accesso`): utente tecnico `matricola-<n>@accesso.arcieri-eugubini.pages.dev`. Sul telefono restano
   `arco.sessione` e `arco.profilo`.
 - **Sincronizzazione** (`apps/web/src/sync/`): solo righe cambiate (`aggiornato_il`, margine 2 minuti), eliminazioni
-  dal registro `eliminazioni`, primo giro = tutto, fermo da più di 45 giorni = da capo. Tabelle in `sync/tabelle.ts`;
+  dal registro `eliminazioni`, primo giro = tutto, fermo da più di 45 giorni = da capo. Un giro = **una richiesta**
+  (funzione del database `cambiamenti`, `security invoker`): tutte le tabelle ed eliminazioni, pagine per chiave
+  `(aggiornato_il, chiave…)`, mai per posizione; una tabella nuova va anche lì. Tabelle in `sync/tabelle.ts`;
   quelle scrivibili dal telefono in `SCRIVIBILI` (`sync/motore.ts`, campo `da_inviare`). Parte all'apertura, al
   ritorno della rete o in primo piano, ogni 5 minuti e dopo una modifica (`modificato()`).
 - **Motore delle letture** (`supabase/functions/_shared/aggiornamento/`): `pianifica.ts` decide cosa leggere,

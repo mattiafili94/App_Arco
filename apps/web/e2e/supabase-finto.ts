@@ -333,6 +333,8 @@ export async function simulaSupabase(
     aggiornato_il: string
   }[] = []
   const richiesteFunzione: unknown[] = []
+  /** Le richieste di sincronizzazione ricevute (una per giro, se le novità stanno in una pagina). */
+  const richiesteCambiamenti: unknown[] = []
   /** Il sondaggio della gara futura e le risposte (Fase 3.5). */
   const sondaggi: Record<string, unknown>[] = sondaggioAperto
     ? [
@@ -425,7 +427,36 @@ export async function simulaSupabase(
       return json(route, oggetto ? (righe[0] ? conAccesso(righe[0]) : null) : righe.map(conAccesso))
     }
 
-    // Dati condivisi della sincronizzazione (gare, inviti, classifiche…) e registro delle eliminazioni.
+    // La sincronizzazione: le novità di tutte le tabelle in una richiesta (funzione `cambiamenti`).
+    // Il finto restituisce sempre tutto, in una pagina sola, senza eliminazioni.
+    if (url.pathname === '/rest/v1/rpc/cambiamenti') {
+      richiesteCambiamenti.push(richiesta.postDataJSON())
+      // Come il server: degli atleti solo le colonne del telefono (niente `utente_id`).
+      const atletiTelefono = atleti.map(({ utente_id, ...a }) => ({
+        ...a,
+        ha_accesso: utente_id !== null,
+      }))
+      const elenchi: Record<string, Record<string, unknown>[]> = {
+        atleti: atletiTelefono,
+        gare: GARE_PROVA,
+        inviti: [INVITO_PROVA],
+        partecipazioni: PARTECIPAZIONI_PROVA,
+        classifiche: CLASSIFICA_PROVA,
+        allenatori_atleti: allenatoriAtleti,
+        allenamento_giorni: allenamento,
+        simulazioni,
+        sondaggi,
+        risposte_sondaggio: risposte,
+      }
+      const tabelle = Object.fromEntries(
+        Object.entries(elenchi)
+          .filter(([, righe]) => righe.length > 0)
+          .map(([nome, righe]) => [nome, { righe, cursore: { dal: '2000-01-01T00:00:00Z' } }]),
+      )
+      return json(route, { tabelle, eliminazioni: [], ultima_eliminazione: 0, altro: false })
+    }
+
+    // Letture dirette delle tabelle (le app non ancora aggiornate) e registro delle eliminazioni.
     const tabella = /^\/rest\/v1\/(\w+)$/.exec(url.pathname)?.[1]
     if (tabella === 'gare') return json(route, GARE_PROVA)
     if (tabella === 'inviti') return json(route, [INVITO_PROVA])
@@ -613,5 +644,13 @@ export async function simulaSupabase(
     return json(route, { message: `Non simulato: ${url.pathname}` }, 404)
   })
 
-  return { atleti, richiesteFunzione, allenamento, simulazioni, allenatoriAtleti, risposte }
+  return {
+    atleti,
+    richiesteFunzione,
+    richiesteCambiamenti,
+    allenamento,
+    simulazioni,
+    allenatoriAtleti,
+    risposte,
+  }
 }

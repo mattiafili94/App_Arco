@@ -13,9 +13,12 @@ export const servizioPredefinito: ServizioAccesso =
     ? creaServizioSupabase(url, chiave)
     : {
         remoto: {
-          cambiamenti: async () => [],
-          eliminazioni: async () => [],
-          ultimaEliminazione: async () => 0,
+          cambiamenti: async () => ({
+            tabelle: {},
+            eliminazioni: [],
+            ultima_eliminazione: 0,
+            altro: false,
+          }),
           salvaAllenamento: async () => {
             throw new Error('App non collegata al server.')
           },

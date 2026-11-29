@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { RemotoFinto } from '../test/remotoFinto'
 import { ArcoDb, svuotaDb } from './db'
 import {
-  DIMENSIONE_PAGINA,
   GIORNI_MASSIMI_FERMO,
   inviaSoloModifiche,
+  LIMITE_RIGHE,
   MARGINE_MS,
   sincronizza,
   ultimaSincronizzazione,
@@ -71,30 +71,83 @@ describe('primo giro', () => {
     expect(await ultimaSincronizzazione(db)).toBeNull()
   })
 
-  it('se chi l’ha chiesta smette a metà, non scrive nemmeno i segnalibri delle tabelle', async () => {
-    remoto.scrivi('atleti', { id: 'a1', nome: 'Anna', aggiornato_il: quando(100) })
-    // Fermo subito dopo aver scritto la prima pagina degli atleti.
+  it('tutte le tabelle in una richiesta sola', async () => {
+    remoto.scrivi('gare', gara('R1'))
+    remoto.scrivi('atleti', { id: 'a1', nome: 'Anna', aggiornato_il: quando(500) })
+    await sincronizza(remoto, db, adesso)
+    expect(remoto.richieste).toEqual([{ cursori: {}, eliminazione: null, limite: LIMITE_RIGHE }])
+  })
+
+  it('se chi l’ha chiesta smette a metà, non scrive le pagine dopo né l’ultima sincronizzazione', async () => {
+    for (let i = 0; i < LIMITE_RIGHE + 500; i++) {
+      remoto.scrivi('gare', gara(`R${String(i).padStart(5, '0')}`, 3000 - i))
+    }
+    // Fermo subito dopo aver scritto la prima pagina.
     let controlli = 0
     await sincronizza(remoto, db, adesso, () => ++controlli > 1)
-    expect(await db.atleti.count()).toBe(1)
-    expect(await db.meta.get('cursore:atleti')).toBeUndefined()
+    expect(await db.gare.count()).toBe(LIMITE_RIGHE)
+    // La pagina scritta ha il suo segnalibro (righe e segnalibro si scrivono insieme).
+    expect((await db.meta.get('cursore:gare'))?.valore).toBe(
+      Date.parse(quando(3000 - LIMITE_RIGHE + 1)),
+    )
+    expect(await ultimaSincronizzazione(db)).toBeNull()
+
+    // Il giro dopo riprende da lì e arriva in fondo.
+    await sincronizza(remoto, db, adesso)
+    expect(await db.gare.count()).toBe(LIMITE_RIGHE + 500)
   })
 
   it('non applica le vecchie eliminazioni: la copia è vuota, parte dall’ultima', async () => {
     remoto.scrivi('gare', gara('R1'))
     remoto.elimina('gare', { codice: 'R0' })
     await sincronizza(remoto, db, adesso)
-    expect(remoto.richieste).toContain('ultima eliminazione')
-    expect(remoto.richieste.some((r) => r.startsWith('eliminazioni dopo'))).toBe(false)
+    expect(remoto.richieste.map((r) => r.eliminazione)).toEqual([null])
     expect((await db.meta.get('eliminazioni'))?.valore).toBe(1)
+    // Il giro dopo chiede solo le eliminazioni successive.
+    await sincronizza(remoto, db, adesso)
+    expect(remoto.richieste[1]?.eliminazione).toBe(1)
   })
 
-  it('scarica le tabelle a pagine', async () => {
-    for (let i = 0; i < 2 * DIMENSIONE_PAGINA + 500; i++) {
+  it('tante novità: a pagine, finché il server dice che c’è altro', async () => {
+    for (let i = 0; i < 2 * LIMITE_RIGHE + 500; i++) {
       remoto.scrivi('gare', gara(`R${String(i).padStart(5, '0')}`, 600 - (i % 50)))
     }
-    expect((await sincronizza(remoto, db, adesso)).righe).toBe(2 * DIMENSIONE_PAGINA + 500)
-    expect(await db.gare.count()).toBe(2 * DIMENSIONE_PAGINA + 500)
+    expect((await sincronizza(remoto, db, adesso)).righe).toBe(2 * LIMITE_RIGHE + 500)
+    expect(await db.gare.count()).toBe(2 * LIMITE_RIGHE + 500)
+    expect(remoto.richieste).toHaveLength(3)
+    // Dalla seconda pagina si chiede "dopo l'ultima riga ricevuta", con la sua chiave.
+    expect(remoto.richieste[1]?.cursori.gare).toHaveProperty('codice')
+  })
+
+  it('righe con lo stesso aggiornato_il divise tra due pagine: tutte, una volta sola', async () => {
+    for (let i = 0; i < LIMITE_RIGHE + 10; i++) {
+      remoto.scrivi('classifiche', {
+        gara_codice: 'R1',
+        categoria: CATEGORIA,
+        ordine: i + 1,
+        aggiornato_il: quando(100),
+      })
+    }
+    expect((await sincronizza(remoto, db, adesso)).righe).toBe(LIMITE_RIGHE + 10)
+    expect(await db.classifiche.count()).toBe(LIMITE_RIGHE + 10)
+    expect(remoto.richieste).toHaveLength(2)
+  })
+
+  it('non salta righe se il server ne elimina alcune tra una pagina e l’altra', async () => {
+    // 2.500 gare, ognuna un minuto più recente della precedente (più vecchie del margine di 2 minuti).
+    const codice = (i: number) => `R${String(i).padStart(5, '0')}`
+    for (let i = 0; i < 2500; i++) remoto.scrivi('gare', gara(codice(i), 3000 - i))
+    // Dopo la prima pagina di gare il server ne elimina dieci tra le prime (es. una classifica sostituita).
+    let fatto = false
+    remoto.dopoScarico = (righe) => {
+      if (fatto || !righe.some((r) => 'codice' in r)) return
+      fatto = true
+      for (let i = 0; i < 10; i++) remoto.elimina('gare', { codice: codice(i) })
+    }
+    await sincronizza(remoto, db, adesso)
+    await sincronizza(remoto, db, adesso)
+    expect(await db.gare.count()).toBe(2490)
+    for (let i = 10; i < 2500; i++) expect(await db.gare.get(codice(i))).toBeDefined()
   })
 
   it('una tabella vuota non lascia un cursore', async () => {
@@ -111,7 +164,7 @@ describe('giri successivi', () => {
     remoto.richieste = []
   })
 
-  it('senza novità scarica solo l’ultima riga (il margine di sicurezza), dall’ultimo cursore', async () => {
+  it('senza novità: una richiesta, che rilegge solo l’ultima riga (il margine di sicurezza)', async () => {
     // L'ultima riga rientra nel margine dei 2 minuti: si riscrive uguale, senza danni.
     expect(await sincronizza(remoto, db, adesso)).toEqual({
       righe: 1,
@@ -121,7 +174,49 @@ describe('giri successivi', () => {
     })
     expect(await db.gare.count()).toBe(2)
     const dal = new Date(ORA - 300 * 60_000 - MARGINE_MS).toISOString()
-    expect(remoto.richieste).toContain(`gare dal ${dal} da 0`)
+    expect(remoto.richieste).toEqual([
+      { cursori: { gare: { dal } }, eliminazione: 0, limite: LIMITE_RIGHE },
+    ])
+  })
+
+  it('i segnalibri delle versioni vecchie dell’app valgono: si riparte da lì, non da zero', async () => {
+    // Un telefono che scaricava una tabella alla volta: per ogni tabella solo l'istante dell'ultima riga.
+    const vecchio = new ArcoDb(`prova-${contatore++}`)
+    await vecchio.gare.put(gara('R1'))
+    await vecchio.meta.bulkPut([
+      { chiave: 'cursore:gare', valore: Date.parse(quando(600)) },
+      { chiave: 'eliminazioni', valore: 0 },
+      { chiave: 'ultima', valore: ORA - 60_000 },
+    ])
+    remoto.richieste = []
+    const esito = await sincronizza(remoto, vecchio, adesso)
+    expect(esito.daCapo).toBe(false)
+    expect(remoto.richieste).toEqual([
+      {
+        cursori: { gare: { dal: new Date(Date.parse(quando(600)) - MARGINE_MS).toISOString() } },
+        eliminazione: 0,
+        limite: LIMITE_RIGHE,
+      },
+    ])
+    // Arriva solo la novità (R2), più la riga del margine già presente (R1): niente da capo.
+    expect(esito.righe).toBe(2)
+    expect(await vecchio.gare.count()).toBe(2)
+  })
+
+  it('le eliminazioni vengono prima delle righe, anche quando sono più del limite', async () => {
+    // Gli inviti: una tabella senza indici in più, così il database finto del telefono resta veloce.
+    const codice = (i: number) => `R${String(i).padStart(5, '0')}`
+    for (let i = 0; i < LIMITE_RIGHE + 5; i++) {
+      remoto.righe.inviti.push({ gara_codice: codice(i), aggiornato_il: quando(200) })
+    }
+    await sincronizza(remoto, db, adesso)
+    for (let i = 0; i < LIMITE_RIGHE + 5; i++) remoto.elimina('inviti', { gara_codice: codice(i) })
+    // Un invito eliminato e poi riscritto: deve restare.
+    remoto.scrivi('inviti', { gara_codice: codice(0), aggiornato_il: quando(1) })
+    remoto.richieste = []
+    expect(await sincronizza(remoto, db, adesso)).toMatchObject({ eliminate: LIMITE_RIGHE + 5 })
+    expect(remoto.richieste).toHaveLength(2)
+    expect(await db.inviti.toArray()).toEqual([expect.objectContaining({ gara_codice: codice(0) })])
   })
 
   it('scarica solo le righe nuove o cambiate', async () => {
@@ -147,7 +242,7 @@ describe('giri successivi', () => {
     // La stessa eliminazione non si riapplica.
     remoto.richieste = []
     await sincronizza(remoto, db, adesso)
-    expect(remoto.richieste).toContain('eliminazioni dopo 1')
+    expect(remoto.richieste.map((r) => r.eliminazione)).toEqual([1])
   })
 
   it('toglie anche le righe con chiave composta', async () => {
