@@ -36,7 +36,7 @@ async function preparaSimulazione(dati: Partial<Simulazione> = {}): Promise<Simu
     modificato_il: '2026-11-11T08:00:00.000Z',
     ...dati,
   }
-  await dbPredefinito().simulazioni.put(s as unknown as Record<string, unknown>)
+  await dbPredefinito().simulazioni.put(s)
   return s
 }
 

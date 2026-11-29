@@ -8,3 +8,4 @@ playwright-report
 test-results
 packages/shared/src/fitarco/esempi/
 .claude
+packages/shared/src/database.ts

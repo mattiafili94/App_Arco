@@ -65,10 +65,7 @@ describe('scrittura sul telefono', () => {
       new Date('2026-11-09T12:00:00Z'),
     )
     expect(nuovo).toMatchObject({ programma: 'prima', fatto: true })
-    const salvato = (await db.allenamento_giorni.get([ATLETA.id, '2026-11-09'])) as Record<
-      string,
-      unknown
-    >
+    const salvato = (await db.allenamento_giorni.get([ATLETA.id, '2026-11-09']))!
     expect(salvato.da_inviare).toBe(1)
     expect(salvato.aggiornato_il).toBe('2026-11-01T10:00:00+00:00')
     expect(salvato.modificato_il).toBe('2026-11-09T12:00:00.000Z')

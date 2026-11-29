@@ -184,7 +184,7 @@ describe('giri successivi', () => {
   it('i segnalibri delle versioni vecchie dell’app valgono: si riparte da lì, non da zero', async () => {
     // Un telefono che scaricava una tabella alla volta: per ogni tabella solo l'istante dell'ultima riga.
     const vecchio = new ArcoDb(`prova-${contatore++}`)
-    await vecchio.gare.put(gara('R1'))
+    await vecchio.tabella('gare').put(gara('R1'))
     await vecchio.meta.bulkPut([
       { chiave: 'cursore:gare', valore: Date.parse(quando(600)) },
       { chiave: 'eliminazioni', valore: 0 },
@@ -564,7 +564,7 @@ describe('simulazioni: nei due sensi, come l’allenamento', () => {
     ...dati,
   })
   const locale = (dati: Record<string, unknown> = {}) =>
-    db.simulazioni.put({ ...simulazione(dati), da_inviare: 1 })
+    db.tabella('simulazioni').put({ ...simulazione(dati), da_inviare: 1 })
 
   beforeEach(() => {
     remoto.orologio = () => ORA

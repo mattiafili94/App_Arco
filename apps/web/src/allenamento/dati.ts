@@ -1,12 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import {
-  aggiungiGiorni,
-  simulazioniVisibili,
-  type GiornoAllenamento,
-  type Simulazione,
-} from '@arco/shared'
+import { aggiungiGiorni, simulazioniVisibili, type Simulazione } from '@arco/shared'
 import { useAtletaCorrente } from '../accesso/contesto'
 import { useSincronizzazione } from '../sync/contesto'
+import type { GiornoSalvato } from '../sync/righe'
 
 /** L'atleta di cui si guarda l'allenamento: quello collegato, o un atleta seguito (allenatore). */
 function useAtletaScelto(atletaId?: string): string {
@@ -18,7 +14,7 @@ function useAtletaScelto(atletaId?: string): string {
 export function useSettimanaAllenamento(
   inizio: string,
   atletaId?: string,
-): GiornoAllenamento[] | undefined {
+): GiornoSalvato[] | undefined {
   const { db } = useSincronizzazione()
   const id = useAtletaScelto(atletaId)
   return useLiveQuery(
@@ -26,7 +22,7 @@ export function useSettimanaAllenamento(
       db.allenamento_giorni
         .where('[atleta_id+giorno]')
         .between([id, inizio], [id, aggiungiGiorni(inizio, 6)], true, true)
-        .toArray() as Promise<unknown> as Promise<GiornoAllenamento[]>,
+        .toArray(),
     [db, id, inizio],
   )
 }
@@ -35,13 +31,11 @@ export function useSettimanaAllenamento(
 export function useGiornoAllenamento(
   giorno: string,
   atletaId?: string,
-): GiornoAllenamento | null | undefined {
+): GiornoSalvato | null | undefined {
   const { db } = useSincronizzazione()
   const id = useAtletaScelto(atletaId)
   return useLiveQuery(
-    async () =>
-      ((await db.allenamento_giorni.get([id, giorno])) as unknown as
-        GiornoAllenamento | undefined) ?? null,
+    async () => (await db.allenamento_giorni.get([id, giorno])) ?? null,
     [db, id, giorno],
   )
 }
@@ -58,9 +52,9 @@ export function useSimulazioniGiorno(giorno: string, atletaId?: string): Simulaz
   const id = useAtletaScelto(atletaId)
   return useLiveQuery(
     async () =>
-      simulazioniVisibili(
-        (await db.simulazioni.where('giorno').equals(giorno).toArray()) as unknown as Simulazione[],
-      ).filter((s) => s.atleta_id === id),
+      simulazioniVisibili(await db.simulazioni.where('giorno').equals(giorno).toArray()).filter(
+        (s) => s.atleta_id === id,
+      ),
     [db, id, giorno],
   )
 }
@@ -75,10 +69,10 @@ export function useSimulazioniSettimana(
   return useLiveQuery(
     async () =>
       simulazioniVisibili(
-        (await db.simulazioni
+        await db.simulazioni
           .where('giorno')
           .between(inizio, aggiungiGiorni(inizio, 6), true, true)
-          .toArray()) as unknown as Simulazione[],
+          .toArray(),
       ).filter((s) => s.atleta_id === id),
     [db, id, inizio],
   )
@@ -92,7 +86,7 @@ export function useSimulazione(
   const { db } = useSincronizzazione()
   const id = useAtletaScelto(atletaId)
   return useLiveQuery(async () => {
-    const s = (await db.simulazioni.get(idSimulazione)) as unknown as Simulazione | undefined
+    const s = await db.simulazioni.get(idSimulazione)
     return s && !s.eliminata && s.atleta_id === id ? s : null
   }, [db, id, idSimulazione])
 }
@@ -102,10 +96,7 @@ export function useSimulazioniAtleta(): Simulazione[] | undefined {
   const { db } = useSincronizzazione()
   const { id } = useAtletaCorrente()
   return useLiveQuery(
-    async () =>
-      simulazioniVisibili(
-        (await db.simulazioni.where('atleta_id').equals(id).toArray()) as unknown as Simulazione[],
-      ),
+    async () => simulazioniVisibili(await db.simulazioni.where('atleta_id').equals(id).toArray()),
     [db, id],
   )
 }

@@ -1,4 +1,20 @@
 import Dexie, { type Table } from 'dexie'
+import type {
+  ClassificaRanking,
+  Gara,
+  MiaPosizione,
+  Partecipazione,
+  RigaClassifica,
+  Sondaggio,
+} from '@arco/shared'
+import type {
+  AtletaSalvato,
+  GiornoSalvato,
+  Invito,
+  RispostaSalvata,
+  Seguito,
+  SimulazioneSalvata,
+} from './righe'
 import { TABELLE, type NomeTabella, type Riga } from './tabelle'
 
 /** Quando e fino a dove ci si è sincronizzati: `ultima`, `eliminazioni`, `cursore:<tabella>`. */
@@ -12,25 +28,25 @@ export interface Meta {
  * Gli indici servono alle schermate (le gare per data, le classifiche per gara e per atleta…).
  */
 export class ArcoDb extends Dexie {
-  atleti!: Table<Riga>
-  gare!: Table<Riga>
-  inviti!: Table<Riga>
-  partecipazioni!: Table<Riga>
-  classifiche!: Table<Riga>
+  atleti!: Table<AtletaSalvato>
+  gare!: Table<Gara>
+  inviti!: Table<Invito>
+  partecipazioni!: Table<Partecipazione>
+  classifiche!: Table<RigaClassifica>
   /** Allenamento dell'atleta (privato). Le righe con `da_inviare: 1` hanno modifiche non ancora sul server. */
   /** Chi segue chi (allenatori e atleti seguiti). */
-  allenatori_atleti!: Table<Riga>
-  allenamento_giorni!: Table<Riga>
+  allenatori_atleti!: Table<Seguito>
+  allenamento_giorni!: Table<GiornoSalvato>
   /** Simulazioni di gara (privato, come l'allenamento): `da_inviare: 1` segna le modifiche da mandare. */
-  simulazioni!: Table<Riga>
+  simulazioni!: Table<SimulazioneSalvata>
   /** Le classifiche (ranking) complete già aperte: restano disponibili offline. */
-  classifiche_ranking!: Table<Riga>
+  classifiche_ranking!: Table<ClassificaRanking>
   /** I sondaggi "Partecipo / Non partecipo" delle gare. */
-  sondaggi!: Table<Riga>
+  sondaggi!: Table<Sondaggio>
   /** Le risposte ai sondaggi: `da_inviare: 1` segna la propria risposta non ancora sul server. */
-  risposte_sondaggio!: Table<Riga>
+  risposte_sondaggio!: Table<RispostaSalvata>
   /** La tua riga di ogni classifica in cui compari ("La tua posizione"). */
-  mie_posizioni!: Table<Riga>
+  mie_posizioni!: Table<MiaPosizione>
   meta!: Table<Meta, string>
 
   constructor(nome = 'arco') {
@@ -70,8 +86,12 @@ export class ArcoDb extends Dexie {
     })
   }
 
+  /**
+   * Una tabella sincronizzata vista come righe generiche: la usa solo il motore della sincronizzazione, che tratta
+   * tutte le tabelle allo stesso modo (l'unico punto in cui il tipo delle righe si mette da parte).
+   */
   tabella(nome: NomeTabella): Table<Riga> {
-    return this[nome]
+    return this[nome] as unknown as Table<Riga>
   }
 }
 

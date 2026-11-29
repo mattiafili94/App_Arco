@@ -280,9 +280,7 @@ describe('classifica completa', () => {
 
   it('offline: si vede la copia salvata sul telefono, con l’avviso', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
-    await dbPredefinito().classifiche_ranking.put(
-      classificaIndoor() as unknown as Record<string, unknown>,
-    )
+    await dbPredefinito().classifiche_ranking.put(classificaIndoor())
     const finto = servizioFinto()
     finto.classifica.rete = false
     await apri('/classifica/I/OL/S/M', finto)
