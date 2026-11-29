@@ -734,3 +734,13 @@ sotto `design-system/`. Punti chiave da rispettare:
   cambia solo il segno `provvisoria` (`segnaClassificaProvvisoria`). Un PDF anomalo non salva le condizioni.
 - La cache in memoria di `leggi()` (10 minuti) è stata tolta: il client nasce a ogni chiamata delle funzioni e in un
   giro ogni lettura ha una richiesta diversa, quindi non serviva mai.
+
+## Ottimizzazioni, PR 4: notifiche solo quando c'è qualcosa da mandare (29/11/2026)
+
+Prima il Worker chiamava `aggiorna-fitarco` con `{"azione":"notifiche"}` ogni minuto, anche a code vuote (~960
+chiamate al giorno). Ora tra un giro e l'altro chiede prima al database `avvisi_pronti()` (risponde solo sì/no,
+con la chiave pubblica: segreto `CHIAVE_PUBBLICA` del Worker) e chiama la funzione solo se c'è un invito o un avviso
+di sondaggio in coda, o un avviso del programma fermo da almeno 10 minuti. Se la domanda non riesce (chiave mancante,
+errore, rete) chiama la funzione come prima: nessun avviso può arrivare più tardi. Scartato pg_cron + pg_net: due
+estensioni in più e la chiave della funzione da salvare a mano in Vault, per lo stesso risultato. La regola dei 10
+minuti è scritta due volte (`ATTESA_AVVISO_PROGRAMMA_MS` e `avvisi_pronti()`): se cambia, cambiarla in tutti e due.

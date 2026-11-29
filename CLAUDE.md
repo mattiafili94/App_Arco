@@ -56,7 +56,8 @@ workers/controllo/   Worker Cloudflare con cron: fa partire i giri del server
   dati anomali (`ErroreFormatoFitarco`), `notifiche.ts` manda gli avvisi push (Web Push, chiavi VAPID).
 - **Controllo automatico** (Worker, cron `* 5-22 * * *` UTC, ora italiana nel codice): giro completo ogni 15 minuti
   dalle 7:00 alle 22:45, **il lunedì ogni 5**; negli altri minuti solo `{"azione":"notifiche"}` (nessuna richiesta a
-  Fitarco). Pubblicazione dalla cartella del Worker: `npx wrangler@4.152.0 deploy`.
+  Fitarco), e solo se `avvisi_pronti()` nel database dice che c'è un avviso pronto (segreto `CHIAVE_PUBBLICA`).
+  Pubblicazione dalla cartella del Worker: `npx wrangler@4.152.0 deploy`.
 
 ## Fitarco: regole
 

@@ -135,6 +135,7 @@ export async function inviaNotifiche(
  * L'avviso parte quando l'allenatore ha finito di scrivere: dall'ultima modifica deve passare almeno questo tempo
  * (tante modifiche di fila diventano un avviso solo).
  */
+// Stessa attesa in `avvisi_pronti()` (migrazione 20261129140000): se cambia, cambiarla anche lì.
 export const ATTESA_AVVISO_PROGRAMMA_MS = 10 * 60_000
 
 /** Un avviso in coda (tabella `avvisi_programma`), con il nome dell'allenatore. */
