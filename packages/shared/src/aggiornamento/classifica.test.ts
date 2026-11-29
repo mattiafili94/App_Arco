@@ -67,6 +67,10 @@ describe('data e ora in Italia', () => {
       ora: 0,
     })
   })
+  it('il giorno cambia a mezzanotte italiana', () => {
+    expect(dataItaliana(new Date('2026-11-07T23:30:00Z')).giorno).toBe('2026-11-08')
+    expect(dataItaliana(new Date('2026-07-01T21:59:00Z')).giorno).toBe('2026-07-01')
+  })
   it('domenica è il 7', () => {
     expect(dataItaliana(new Date('2026-11-08T12:00:00Z')).settimana).toBe(7)
   })

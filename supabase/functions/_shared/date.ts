@@ -37,3 +37,26 @@ export function formattaDate(dal: string, al: string, annoCorrente?: number): st
   }
   return `${a.giorno} ${MESI[a.mese - 1]}${anno(a.anno)} – ${b.giorno} ${MESI[b.mese - 1]}${anno(b.anno)}`
 }
+
+const FORMATO_ITALIA = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Rome',
+  weekday: 'short',
+  hour: '2-digit',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+/** Giorno ("AAAA-MM-GG"), giorno della settimana (1 = lunedì … 7 = domenica) e ora in Italia. */
+export function dataItaliana(istante: Date): { giorno: string; settimana: number; ora: number } {
+  const parti = Object.fromEntries(
+    FORMATO_ITALIA.formatToParts(istante).map((p) => [p.type, p.value]),
+  )
+  const settimana = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(parti.weekday!) + 1
+  return {
+    giorno: `${parti.year}-${parti.month}-${parti.day}`,
+    settimana,
+    ora: Number(parti.hour),
+  }
+}

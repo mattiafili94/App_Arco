@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   accodaRanking,
-  giornoItaliano,
   giro,
   ritardoNuovoTentativo,
   statoPianificazione,
@@ -109,11 +108,6 @@ const esegui = async (
 }
 
 describe('strumenti del motore', () => {
-  it('data italiana di oggi', () => {
-    expect(giornoItaliano(new Date('2026-11-07T23:30:00Z'))).toBe('2026-11-08')
-    expect(giornoItaliano(new Date('2026-07-01T21:59:00Z'))).toBe('2026-07-01')
-  })
-
   it('riprova dopo 2, 4, 8… ore, al massimo dopo un giorno', () => {
     expect(ritardoNuovoTentativo(1)).toBe(2 * 3_600_000)
     expect(ritardoNuovoTentativo(3)).toBe(8 * 3_600_000)

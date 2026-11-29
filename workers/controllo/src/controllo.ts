@@ -14,6 +14,8 @@
  * chiamate a code vuote, avvisi puntuali come prima. Se la domanda non riesce, chiama la funzione come prima.
  */
 
+import { dataItaliana } from '../../../supabase/functions/_shared/date.ts'
+
 export interface Ambiente {
   /** Indirizzo della funzione aggiorna-fitarco (in wrangler.toml). */
   URL_FUNZIONE: string
@@ -32,12 +34,7 @@ export const ORA_FINE = 23
 
 /** L'ora (0–23) in Italia, con l'ora legale. */
 export function oraItaliana(istante: Date): number {
-  const ora = new Intl.DateTimeFormat('it-IT', {
-    timeZone: 'Europe/Rome',
-    hour: 'numeric',
-    hourCycle: 'h23',
-  }).format(istante)
-  return Number(ora)
+  return dataItaliana(istante).ora
 }
 
 export function inOrario(istante: Date): boolean {
@@ -47,11 +44,7 @@ export function inOrario(istante: Date): boolean {
 
 /** È lunedì in Italia? */
 export function eLunedi(istante: Date): boolean {
-  return (
-    new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', weekday: 'short' }).format(
-      istante,
-    ) === 'Mon'
-  )
+  return dataItaliana(istante).settimana === 1
 }
 
 /** Minuti tra due chiamate: 5 il lunedì, 15 gli altri giorni. */

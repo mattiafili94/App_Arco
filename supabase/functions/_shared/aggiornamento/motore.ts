@@ -221,11 +221,6 @@ export class FitarcoNonRisponde extends Error {
   }
 }
 
-/** "AAAA-MM-GG" del giorno italiano corrispondente a un istante. */
-export function giornoItaliano(istante: Date): string {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(istante)
-}
-
 /**
  * Giorno del primo accesso dell'amministratore: l'app "parte" qui (Mattia, 9/11/2026).
  * - Gare finite prima: si leggono (scheda gara e PDF) solo quelle fatte dai nostri atleti (storico).
