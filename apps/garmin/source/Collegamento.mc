@@ -73,6 +73,13 @@ class Collegamento {
         }
     }
 
+    //! Il server non ha riconosciuto l'orologio durante un invio: si chiede se è ancora collegato.
+    function verifica() as Void {
+        if (fase == FASE_COLLEGATO && _attesa == null) {
+            chiediStato();
+        }
+    }
+
     //! Voce di menu "Scollega" (dopo la conferma): si riparte con un segreto nuovo.
     function scollega() as Void {
         _archivio.dimentica();

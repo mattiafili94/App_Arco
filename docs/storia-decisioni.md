@@ -837,3 +837,13 @@ senza `distanza` usano quella scelta (outdoor) o non ne hanno (campagna e 3D); n
   `orologio_stato`: se l'atleta l'ha scollegato dall'app, l'orologio riparte da solo con un segreto nuovo.
 - `orologio_nuovo` risponde con una stringa JSON da sola, che Connect IQ rifiuta: si legge come testo.
 - Niente build in CI: SDK e dispositivi richiedono l'account Garmin e la chiave sviluppatore.
+
+## Orologio, PR 6: segnapunti sull'orologio (29/11/2026)
+
+- BACK cancella l'ultima freccia (con domanda) perché è l'unico tasto libero; si esce tenendo premuto UP.
+- Il valore parte da quello della freccia prima; la volée finita resta in vista fino alla freccia dopo.
+- La copia in `Application.Storage` è la sola: app e servizio in background non si sovrascrivono.
+- Una richiesta con errore del database mette da parte la simulazione (niente tentativi a vuoto); "presa dal
+  telefono" o "conclusa" la tolgono dall'orologio. Scollegando, le frecce non inviate si perdono (con avviso).
+- In background l'app andava in "Out Of Memory": frecce salvate come numeri, 6 per richiesta, stato dell'invio
+  in una chiave piccola. Non si manda `conclusa`: "Fine" e riepilogo sono la PR 7.

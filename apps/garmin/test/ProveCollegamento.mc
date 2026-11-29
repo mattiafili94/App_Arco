@@ -5,44 +5,6 @@ import Toybox.WatchUi;
 // Test della logica (si compilano solo con --unit-test). Server e memoria sono finti: niente rete.
 
 (:test)
-class ServerFinto extends Server {
-    var chiamate as Array<String> = [] as Array<String>;
-    var ultimo as String = "";
-
-    function initialize() {
-        Server.initialize();
-    }
-
-    function nuovo(impronta as String, risposta as Risposta) as Void {
-        chiamate.add("nuovo");
-        ultimo = impronta;
-    }
-
-    function stato(segreto as String, risposta as Risposta) as Void {
-        chiamate.add("stato");
-        ultimo = segreto;
-    }
-}
-
-(:test)
-class ArchivioFinto extends Archivio {
-    var _segreto as String or Null;
-    var _nome as String or Null;
-
-    function initialize(segreto as String or Null, nome as String or Null) {
-        Archivio.initialize();
-        _segreto = segreto;
-        _nome = nome;
-    }
-
-    function segreto() as String or Null { return _segreto; }
-    function salvaSegreto(segreto as String) as Void { _segreto = segreto; }
-    function nome() as String or Null { return _nome; }
-    function salvaNome(nome as String) as Void { _nome = nome; }
-    function dimentica() as Void { _segreto = null; _nome = null; }
-}
-
-(:test)
 function improntaComeIlServer(logger as Logger) as Boolean {
     // Gli stessi valori di sha256 di Node: byte UTF-8, esadecimale minuscolo.
     Verifica.uguali(Segreto.impronta("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
@@ -219,13 +181,4 @@ function formatiDentroLApp(logger as Logger) as Boolean {
     Test.assert(formati.size() > 0);
     Verifica.uguali((formati[0] as Dictionary)["codice"] as String, "18m");
     return true;
-}
-
-//! Come Test.assertEqual, ma accetta anche null.
-(:test)
-module Verifica {
-    function uguali(trovato as Object or Null, atteso as Object or Null) as Void {
-        var ok = trovato == null ? atteso == null : (trovato as Object).equals(atteso);
-        Test.assertMessage(ok, "atteso " + atteso + ", trovato " + trovato);
-    }
 }
