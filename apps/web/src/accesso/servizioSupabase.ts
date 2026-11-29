@@ -3,6 +3,7 @@ import { emailTecnica } from '@arco/shared'
 import { dbPredefinito, svuotaDb } from '../sync/db'
 import { creaServizioClassifica } from '../classifica/servizioSupabase'
 import { creaRemotoSupabase } from '../sync/remotoSupabase'
+import { azioneConRete } from './azioneServizio'
 import type { Atleta, ServizioAccesso } from './servizio'
 
 interface RigaAtleta {
@@ -151,45 +152,38 @@ export function creaServizioSupabase(url: string, chiavePubblica: string): Servi
     },
 
     async apriSondaggio(garaCodice, turni) {
-      if (senzaRete()) throw new Error('Serve la rete. Riprova quando sei connesso.')
-      const { error } = await supabase.rpc('apri_sondaggio', { p_gara: garaCodice, p_turni: turni })
-      if (error) throw new Error('Non riuscito. Riprova tra poco.')
+      await azioneConRete(() =>
+        supabase.rpc('apri_sondaggio', { p_gara: garaCodice, p_turni: turni }),
+      )
     },
 
     async chiudiSondaggio(garaCodice) {
-      if (senzaRete()) throw new Error('Serve la rete. Riprova quando sei connesso.')
-      const { error } = await supabase.rpc('chiudi_sondaggio', { p_gara: garaCodice })
-      if (error) throw new Error('Non riuscito. Riprova tra poco.')
+      await azioneConRete(() => supabase.rpc('chiudi_sondaggio', { p_gara: garaCodice }))
     },
 
     async modificaTurniSondaggio(garaCodice, turni) {
-      if (senzaRete()) throw new Error('Serve la rete. Riprova quando sei connesso.')
-      const { error } = await supabase.rpc('modifica_turni_sondaggio', {
-        p_gara: garaCodice,
-        p_turni: turni,
-      })
-      if (error) throw new Error('Non riuscito. Riprova tra poco.')
+      await azioneConRete(() =>
+        supabase.rpc('modifica_turni_sondaggio', {
+          p_gara: garaCodice,
+          p_turni: turni,
+        }),
+      )
     },
 
     async seguiAtleta(atletaId, segui) {
-      if (senzaRete()) throw new Error('Serve la rete. Riprova quando sei connesso.')
-      const { error } = await supabase.rpc('segui_atleta', { p_atleta: atletaId, p_segui: segui })
-      if (error) throw new Error('Non riuscito. Riprova tra poco.')
+      await azioneConRete(() =>
+        supabase.rpc('segui_atleta', { p_atleta: atletaId, p_segui: segui }),
+      )
     },
 
     async impostaAllenatore(atletaId, allenatore) {
-      if (senzaRete()) throw new Error('Serve la rete. Riprova quando sei connesso.')
-      const { error } = await supabase.from('atleti').update({ allenatore }).eq('id', atletaId)
-      if (error) throw new Error('Non riuscito. Riprova tra poco.')
+      await azioneConRete(() => supabase.from('atleti').update({ allenatore }).eq('id', atletaId))
     },
 
     async impostaTecnicoRegionale(atletaId, tecnico) {
-      if (senzaRete()) throw new Error('Serve la rete. Riprova quando sei connesso.')
-      const { error } = await supabase
-        .from('atleti')
-        .update({ tecnico_regionale: tecnico })
-        .eq('id', atletaId)
-      if (error) throw new Error('Non riuscito. Riprova tra poco.')
+      await azioneConRete(() =>
+        supabase.from('atleti').update({ tecnico_regionale: tecnico }).eq('id', atletaId),
+      )
     },
 
     async rimuoviPush(endpoint) {

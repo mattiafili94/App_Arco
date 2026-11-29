@@ -78,11 +78,6 @@ export const etichettaGiorno = (giorno: string, annoCorrente?: number) =>
 export const descriviSettimana = (inizio: string, annoCorrente?: number) =>
   formattaDate(inizio, aggiungiGiorni(inizio, 6), annoCorrente)
 
-/** Un giorno senza niente dentro (nessun programma, nota, frecce, spunta). */
-export const giornoVuoto = (
-  g: Pick<GiornoAllenamento, 'programma' | 'fatto' | 'frecce_libere' | 'nota'>,
-) => g.programma === '' && g.nota === '' && !g.fatto && g.frecce_libere === 0
-
 /** Frecce di una simulazione di gara fatta in un giorno (le conterà il segnapunti, Fase 6.3). */
 export interface FrecceSimulazione {
   giorno: string

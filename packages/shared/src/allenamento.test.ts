@@ -7,7 +7,6 @@ import {
   etichettaGiorno,
   frecceDelGiorno,
   giornoDellaSettimana,
-  giornoVuoto,
   giorniDellaSettimana,
   inizioSettimana,
   leggiFrecce,
@@ -77,14 +76,6 @@ describe('giorni e settimane', () => {
 })
 
 describe('giorno vuoto e frecce', () => {
-  it('un giorno è vuoto se non ha niente dentro', () => {
-    expect(giornoVuoto(g('2026-11-09'))).toBe(true)
-    expect(giornoVuoto(g('2026-11-09', { programma: 'x' }))).toBe(false)
-    expect(giornoVuoto(g('2026-11-09', { nota: 'x' }))).toBe(false)
-    expect(giornoVuoto(g('2026-11-09', { fatto: true }))).toBe(false)
-    expect(giornoVuoto(g('2026-11-09', { frecce_libere: 10 }))).toBe(false)
-  })
-
   it('le frecce del giorno: libere più simulazioni, anche senza giorno scritto', () => {
     expect(frecceDelGiorno(g('2026-11-09', { frecce_libere: 100 }), 100)).toBe(200)
     expect(frecceDelGiorno(g('2026-11-09', { frecce_libere: 60 }))).toBe(60)
