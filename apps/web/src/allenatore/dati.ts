@@ -3,18 +3,14 @@ import { useAtletaCorrente } from '../accesso/contesto'
 import { nomeAtleta, type AtletaSalvato } from '../atleti/dati'
 import { useSincronizzazione } from '../sync/contesto'
 
-/** Una riga di "chi segue chi" com'è sul telefono (tabella `allenatori_atleti`). */
-export interface Seguito {
-  allenatore_id: string
-  atleta_id: string
-}
+export type { Seguito } from '../sync/righe'
 
 /** L'atleta collegato ha il ruolo di allenatore? `undefined` finché si legge (dai dati sincronizzati). */
 export function useSonoAllenatore(): boolean | undefined {
   const { db } = useSincronizzazione()
   const { id } = useAtletaCorrente()
   return useLiveQuery(async () => {
-    const io = (await db.atleti.get(id)) as unknown as { allenatore?: boolean } | undefined
+    const io = await db.atleti.get(id)
     return io?.allenatore === true
   }, [db, id])
 }
@@ -27,13 +23,8 @@ export function useAtletiSeguiti(): AtletaSalvato[] | undefined {
   const { db } = useSincronizzazione()
   const { id } = useAtletaCorrente()
   return useLiveQuery(async () => {
-    const righe = (await db.allenatori_atleti
-      .where('allenatore_id')
-      .equals(id)
-      .toArray()) as unknown as Seguito[]
-    const atleti = (await db.atleti.bulkGet(righe.map((r) => r.atleta_id))) as unknown as (
-      AtletaSalvato | undefined
-    )[]
+    const righe = await db.allenatori_atleti.where('allenatore_id').equals(id).toArray()
+    const atleti = await db.atleti.bulkGet(righe.map((r) => r.atleta_id))
     return atleti.filter((a): a is AtletaSalvato => a !== undefined && a.attivo).sort(perCognome)
   }, [db, id])
 }
@@ -43,13 +34,8 @@ export function useChiMiSegue(): string[] | undefined {
   const { db } = useSincronizzazione()
   const { id } = useAtletaCorrente()
   return useLiveQuery(async () => {
-    const righe = (await db.allenatori_atleti
-      .where('atleta_id')
-      .equals(id)
-      .toArray()) as unknown as Seguito[]
-    const allenatori = (await db.atleti.bulkGet(righe.map((r) => r.allenatore_id))) as unknown as (
-      AtletaSalvato | undefined
-    )[]
+    const righe = await db.allenatori_atleti.where('atleta_id').equals(id).toArray()
+    const allenatori = await db.atleti.bulkGet(righe.map((r) => r.allenatore_id))
     return allenatori
       .filter((a): a is AtletaSalvato => a !== undefined && a.attivo)
       .sort(perCognome)
@@ -68,7 +54,7 @@ export function useAtletaSeguito(atletaId: string): AtletaSalvato | null | undef
 export function useNomiAtleti(): Map<string, string> | undefined {
   const { db } = useSincronizzazione()
   return useLiveQuery(async () => {
-    const atleti = (await db.atleti.toArray()) as unknown as AtletaSalvato[]
+    const atleti = await db.atleti.toArray()
     return new Map(atleti.map((a) => [a.id, nomeAtleta(a)]))
   }, [db])
 }

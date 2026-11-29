@@ -28,6 +28,7 @@ import { Textarea } from '../componenti/Textarea'
 import { oggi as oggiIn } from '../gare/dati'
 import { useSincronizzazione } from '../sync/contesto'
 import styles from './Allenamento.module.css'
+import type { GiornoSalvato } from '../sync/righe'
 
 const RE_GIORNO = /^\d{4}-\d{2}-\d{2}$/
 
@@ -82,7 +83,7 @@ function ElencoSimulazioni({
 
 /** "Ultima modifica: tu", "… dall'atleta", "… da Mattia Rossi (allenatore)". */
 function descriviAutore(
-  riga: GiornoAllenamento | null,
+  riga: GiornoSalvato | null,
   io: string,
   nomi: ReadonlyMap<string, string> | undefined,
 ): string | null {
@@ -107,7 +108,7 @@ function Modulo({
 }: {
   atletaId: string
   giorno: string
-  riga: GiornoAllenamento | null
+  riga: GiornoSalvato | null
   base: string
   allenatore: boolean
   indietro: string
@@ -119,7 +120,7 @@ function Modulo({
   const [nota, setNota] = useState(riga?.nota ?? '')
   const [fatto, setFatto] = useState(riga?.fatto ?? false)
   const [frecce, setFrecce] = useState(riga ? String(riga.frecce_libere) : '')
-  const daInviare = (riga as unknown as { da_inviare?: number } | null)?.da_inviare === 1
+  const daInviare = riga?.da_inviare === 1
   // Quando i dati arrivano (o cambiano) dal server e sul telefono non ci sono modifiche in sospeso, il modulo
   // li adotta: si aggiorna per esempio se la pagina si apre prima della sincronizzazione, o se l'altro (atleta o
   // allenatore) ha cambiato qualcosa.

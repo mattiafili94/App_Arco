@@ -38,7 +38,7 @@ async function preparaSimulazione(dati: Partial<Simulazione> = {}): Promise<Simu
     modificato_il: '2026-11-15T08:00:00.000Z',
     ...dati,
   }
-  await dbPredefinito().simulazioni.put(s as unknown as Record<string, unknown>)
+  await dbPredefinito().simulazioni.put(s)
   return s
 }
 
@@ -255,7 +255,7 @@ describe('confronto con le gare', () => {
     dettaglio: null,
     societa_codice: '11003',
     societa_nome: 'Arcieri Eugubini',
-    stato: 'omologata',
+    stato: 'omologata' as const,
     in_calendario_umbria: true,
     ha_invito: false,
     url_risultati: null,

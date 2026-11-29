@@ -25,7 +25,8 @@ export default defineConfig({
         'supabase/functions/_shared/**/*.ts',
         'workers/*/src/**/*.ts',
       ],
-      exclude: ['**/*.test.ts', '**/index.ts'],
+      // database.ts: tipi generati dal database (npm run tipi:db), niente logica da provare.
+      exclude: ['**/*.test.ts', '**/index.ts', '**/database.ts'],
       reporter: ['text', 'html'],
       // Regola di CLAUDE.md: la logica condivisa deve essere coperta almeno al 90%.
       thresholds: {

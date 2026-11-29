@@ -100,7 +100,11 @@ workers/controllo/   Worker Cloudflare con cron: fa partire i giri del server
 - Aggiornamento parziale di una gara: `update` (`aggiornaGara`), non "inserisci o aggiorna".
 - CI `supabase db lint --fail-on warning`: una funzione con conversioni di date è `stable`, non `immutable`.
 - Le funzioni del database cambiate tengono la **versione vecchia** (con meno parametri) per le app non aggiornate.
-- Ogni tabella nuova del telefono = nuova versione Dexie in `sync/db.ts`; all'uscita la copia si svuota.
+- Ogni tabella nuova del telefono = nuova versione Dexie in `sync/db.ts` (con il suo tipo); all'uscita la copia si
+  svuota.
+- Dopo ogni migrazione: `npm run tipi:db` (rigenera `packages/shared/src/database.ts`; la CI controlla che sia
+  aggiornato). I tipi dell'app sono confrontati con le colonne vere in `controllo-database.ts` e `sync/righe.ts`:
+  una colonna rinominata ferma `npm run check`.
 - Test nel browser: date delle gare relative a oggi; pagine lunghe con viewport alto (la barra dei tab coprirebbe un
   pezzo e axe lo segnala).
 - Categorie nuove nei PDF fermano la lettura: aggiungerle a `DIVISIONI_PDF` dopo aver visto il PDF.

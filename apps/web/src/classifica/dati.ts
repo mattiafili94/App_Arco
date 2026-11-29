@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import type {
-  ClassificaRanking,
-  FiltroClassifica,
-  MiaPosizione,
-  RispostaAggiorna,
-} from '@arco/shared'
+import type { ClassificaRanking, FiltroClassifica, RispostaAggiorna } from '@arco/shared'
 import { useAccesso, useAtletaCorrente } from '../accesso/contesto'
 import { useOnline } from '../stato/useOnline'
 import { useSincronizzazione } from '../sync/contesto'
@@ -15,7 +10,7 @@ export function useSonoTecnicoRegionale(): boolean | undefined {
   const { db } = useSincronizzazione()
   const { id } = useAtletaCorrente()
   return useLiveQuery(async () => {
-    const io = (await db.atleti.get(id)) as unknown as { tecnico_regionale?: boolean } | undefined
+    const io = await db.atleti.get(id)
     return io?.tecnico_regionale === true
   }, [db, id])
 }
@@ -28,10 +23,7 @@ export function useMiePosizioni(matricola: string) {
   const { db } = useSincronizzazione()
   const { servizio } = useAccesso()
   const online = useOnline()
-  const posizioni = useLiveQuery(
-    () => db.mie_posizioni.toArray() as Promise<unknown> as Promise<MiaPosizione[]>,
-    [db],
-  )
+  const posizioni = useLiveQuery(() => db.mie_posizioni.toArray(), [db])
 
   useEffect(() => {
     if (!online) return
@@ -42,7 +34,7 @@ export function useMiePosizioni(matricola: string) {
         if (!attivo) return
         await db.transaction('rw', db.mie_posizioni, async () => {
           await db.mie_posizioni.clear()
-          await db.mie_posizioni.bulkPut(nuove as unknown as Record<string, unknown>[])
+          await db.mie_posizioni.bulkPut(nuove)
         })
       })
       .catch(() => {
@@ -80,14 +72,13 @@ export function useClassificaCompleta({ tipo, divisione, classe, genere }: Filtr
   /** Controlla il nostro database e aggiorna la copia sul telefono. Restituisce `true` se non ci riesce. */
   const carica = useCallback(async (): Promise<boolean> => {
     try {
-      const copia = (await db.classifiche_ranking.get([tipo, divisione, classe, genere])) as
-        ClassificaRanking | undefined
+      const copia = await db.classifiche_ranking.get([tipo, divisione, classe, genere])
       const r = await servizio.classifica.leggi(
         { tipo, divisione, classe, genere },
         copia?.aggiornato_il ?? null,
       )
       if (r && r !== 'invariata') {
-        await db.classifiche_ranking.put(r as unknown as Record<string, unknown>)
+        await db.classifiche_ranking.put(r)
       }
       return false
     } catch {

@@ -27,7 +27,8 @@
     "check:design": "node packages/tokens/scripts/controlla-stili.ts",
     "test:e2e": "npm run test:e2e -w @arco/web",
     "test:db": "supabase test db",
-    "genera-codice": "node scripts/genera-codice.ts"
+    "genera-codice": "node scripts/genera-codice.ts",
+    "tipi:db": "supabase gen types typescript --linked --schema public > packages/shared/src/database.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",

@@ -72,3 +72,10 @@ jobs:
         run: npx supabase test db
       - name: Controllo dello schema (avvisi di sicurezza e prestazioni)
         run: npx supabase db lint --level warning --fail-on warning
+      # I tipi in packages/shared/src/database.ts devono essere quelli delle migrazioni: dopo una migrazione si
+      # rigenerano con `npm run tipi:db` (la versione di PostgREST può cambiare tra locale e progetto vero).
+      - name: Tipi del database aggiornati
+        run: |
+          npx supabase gen types typescript --local --schema public > "$RUNNER_TEMP/database.ts"
+          diff <(grep -v PostgrestVersion "$RUNNER_TEMP/database.ts") \
+               <(grep -v PostgrestVersion packages/shared/src/database.ts)

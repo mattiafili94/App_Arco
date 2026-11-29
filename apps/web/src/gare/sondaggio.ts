@@ -3,32 +3,26 @@
  * della propria risposta (anche offline: la invia la sincronizzazione).
  */
 import { useLiveQuery } from 'dexie-react-hooks'
-import type { RispostaSondaggio, Sondaggio } from '@arco/shared'
+import type { Sondaggio } from '@arco/shared'
 import { useAtletaCorrente } from '../accesso/contesto'
 import type { ArcoDb } from '../sync/db'
 import { useSincronizzazione } from '../sync/contesto'
 
 /** Una risposta sul telefono: `da_inviare` (1) finché non è arrivata al server. */
-export type RispostaSalvata = RispostaSondaggio & { da_inviare?: number }
+import type { RispostaSalvata } from '../sync/righe'
+export type { RispostaSalvata } from '../sync/righe'
 
 /** Il sondaggio di una gara: `undefined` finché si legge, `null` se non c'è. */
 export function useSondaggio(codice: string): Sondaggio | null | undefined {
   const { db } = useSincronizzazione()
-  return useLiveQuery(
-    async () => ((await db.sondaggi.get(codice)) as unknown as Sondaggio | undefined) ?? null,
-    [db, codice],
-  )
+  return useLiveQuery(async () => (await db.sondaggi.get(codice)) ?? null, [db, codice])
 }
 
 /** Le risposte al sondaggio di una gara (di tutti); `undefined` finché si leggono. */
 export function useRisposte(codice: string): RispostaSalvata[] | undefined {
   const { db } = useSincronizzazione()
   return useLiveQuery(
-    () =>
-      db.risposte_sondaggio
-        .where('gara_codice')
-        .equals(codice)
-        .toArray() as Promise<unknown> as Promise<RispostaSalvata[]>,
+    () => db.risposte_sondaggio.where('gara_codice').equals(codice).toArray(),
     [db, codice],
   )
 }
@@ -52,11 +46,8 @@ export function useSondaggiPerMe(): ReadonlyMap<string, SondaggioPerMe> {
   const { id } = useAtletaCorrente()
   return (
     useLiveQuery(async () => {
-      const sondaggi = (await db.sondaggi.toArray()) as unknown as Sondaggio[]
-      const mie = (await db.risposte_sondaggio
-        .where('atleta_id')
-        .equals(id)
-        .toArray()) as unknown as RispostaSondaggio[]
+      const sondaggi = await db.sondaggi.toArray()
+      const mie = await db.risposte_sondaggio.where('atleta_id').equals(id).toArray()
       const mappa = new Map<string, SondaggioPerMe>(
         sondaggi.map((x) => [x.gara_codice, { aperto: x.aperto, turni: x.turni ?? [] }]),
       )
@@ -83,8 +74,7 @@ export async function salvaRisposta(
   adesso: Date = new Date(),
 ): Promise<RispostaSalvata> {
   return db.transaction('rw', db.risposte_sondaggio, async () => {
-    const attuale = (await db.risposte_sondaggio.get([garaCodice, atletaId])) as unknown as
-      RispostaSalvata | undefined
+    const attuale = await db.risposte_sondaggio.get([garaCodice, atletaId])
     const prima = attuale ? Date.parse(attuale.modificato_il) : 0
     const nuova: RispostaSalvata = {
       ...attuale,
@@ -95,7 +85,7 @@ export async function salvaRisposta(
       modificato_il: new Date(Math.max(adesso.getTime(), prima + 1)).toISOString(),
       da_inviare: 1,
     }
-    await db.risposte_sondaggio.put(nuova as unknown as Record<string, unknown>)
+    await db.risposte_sondaggio.put(nuova)
     return nuova
   })
 }
