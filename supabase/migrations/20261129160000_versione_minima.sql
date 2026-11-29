@@ -21,7 +21,7 @@ comment on table public.configurazione is 'Valori di configurazione letti dall''
 alter table public.configurazione enable row level security;
 create policy "i membri leggono la configurazione" on public.configurazione
   for select to authenticated using (true);
-revoke all on public.configurazione from public, anon;
+revoke all on public.configurazione from public, anon, authenticated;
 grant select on public.configurazione to authenticated;
 
 insert into public.configurazione (chiave, valore) values ('versione_minima', '0.0.0');
