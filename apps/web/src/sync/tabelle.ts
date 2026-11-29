@@ -15,6 +15,7 @@ export type NomeTabella =
   | 'simulazioni'
   | 'sondaggi'
   | 'risposte_sondaggio'
+  | 'sessioni_frecce'
 
 export interface DefinizioneTabella {
   nome: NomeTabella
@@ -47,6 +48,9 @@ export const TABELLE: readonly DefinizioneTabella[] = [
   { nome: 'sondaggi', chiave: ['gara_codice'], colonne: '*' },
   // Le risposte si scrivono anche dal telefono (ognuno la sua), come l'allenamento.
   { nome: 'risposte_sondaggio', chiave: ['gara_codice', 'atleta_id'], colonne: '*' },
+  // Il contafrecce dell'orologio: privato come l'allenamento, lo scrive solo l'orologio. In fondo, come nella
+  // funzione `cambiamenti`.
+  { nome: 'sessioni_frecce', chiave: ['id'], colonne: '*' },
 ]
 
 export type Riga = Record<string, unknown>

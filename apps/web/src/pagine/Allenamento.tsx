@@ -3,10 +3,12 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import {
   aggiungiGiorni,
+  descriviFrecceLibere,
   descriviSettimana,
   etichettaGiorno,
   frecceDelGiorno,
   frecceDelleSimulazioni,
+  frecceDellOrologio,
   giorniDellaSettimana,
   inizioSettimana,
   riepilogoSettimana,
@@ -16,7 +18,11 @@ import { useAtletaCorrente } from '../accesso/contesto'
 import { autoreDelProgramma } from '../allenatore/autore'
 import { useAtletiSeguiti, useNomiAtleti } from '../allenatore/dati'
 import { copiaProgrammaSuAtleti, copiaSettimanaScorsa } from '../allenamento/scrittura'
-import { useSettimanaAllenamento, useSimulazioniSettimana } from '../allenamento/dati'
+import {
+  useSessioniFrecceSettimana,
+  useSettimanaAllenamento,
+  useSimulazioniSettimana,
+} from '../allenamento/dati'
 import { nomeAtleta } from '../atleti/dati'
 import { Button } from '../componenti/Button'
 import { Checkbox } from '../componenti/Checkbox'
@@ -153,6 +159,7 @@ export function SettimanaAllenamento({
   const questaSettimana = inizioSettimana(oggi)
   const giorni = useSettimanaAllenamento(inizio, atletaId)
   const simulazioni = useSimulazioniSettimana(inizio, atletaId)
+  const sessioni = useSessioniFrecceSettimana(inizio, atletaId)
   const annoCorrente = Number(oggi.slice(0, 4))
 
   const verso = (settimana: string) => `${base}?settimana=${settimana}`
@@ -177,9 +184,11 @@ export function SettimanaAllenamento({
 
   const perGiorno = new Map((giorni ?? []).map((g) => [g.giorno, g]))
   const frecceSimulazioni = frecceDelleSimulazioni(simulazioni ?? [])
-  const riepilogo = riepilogoSettimana(giorni ?? [], frecceSimulazioni)
+  const riepilogo = riepilogoSettimana(giorni ?? [], frecceSimulazioni, sessioni ?? [])
   const frecceSimulazioniDelGiorno = (g: string) =>
     frecceSimulazioni.filter((x) => x.giorno === g).reduce((t, x) => t + x.frecce, 0)
+  const frecceOrologioDelGiorno = (g: string) =>
+    frecceDellOrologio((sessioni ?? []).filter((x) => x.giorno === g))
 
   return intestazione(
     <div className={styles.gruppi}>
@@ -206,13 +215,13 @@ export function SettimanaAllenamento({
         </div>
       )}
 
-      {giorni !== undefined && simulazioni !== undefined && (
+      {giorni !== undefined && simulazioni !== undefined && sessioni !== undefined && (
         <>
           <ListGroup title="Riepilogo della settimana">
             <ListRow
               label="Frecce"
               value={String(riepilogo.frecceTotali)}
-              description={`libere ${riepilogo.frecceLibere} · in gara ${riepilogo.frecceSimulazioni}`}
+              description={`libere ${descriviFrecceLibere(riepilogo.frecceLibere, riepilogo.frecceOrologio)} · in gara ${riepilogo.frecceSimulazioni}`}
             />
             <ListRow label="Giorni allenati" value={`${riepilogo.giorniAllenati} su 7`} />
           </ListGroup>
@@ -220,7 +229,11 @@ export function SettimanaAllenamento({
           <ListGroup title="Giorni">
             {giorniDellaSettimana(inizio).map((g) => {
               const riga = perGiorno.get(g)
-              const frecce = frecceDelGiorno(riga, frecceSimulazioniDelGiorno(g))
+              const frecce = frecceDelGiorno(
+                riga,
+                frecceSimulazioniDelGiorno(g),
+                frecceOrologioDelGiorno(g),
+              )
               return (
                 <ListRow
                   key={g}

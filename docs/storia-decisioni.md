@@ -817,3 +817,12 @@ senza `distanza` usano quella scelta (outdoor) o non ne hanno (campagna e 3D); n
 - Il giro ogni 30 secondi vale anche per l'allenatore che guarda; "Continua sul telefono" è solo dell'atleta.
 - Dopo `prendi_simulazione` il telefono tiene subito la riga restituita (padrone e frecce insieme), poi sincronizza:
   non si sblocca mai con frecce vecchie, che sovrascriverebbero quelle arrivate dall'orologio.
+
+## Orologio, PR 9: sessioni del contafrecce (29/11/2026)
+
+- `sessioni_frecce` a parte da `frecce_libere`: orologio e telefono non si sovrascrivono mai. La scrive solo
+  `orologio_invia_sessioni` (funzione nuova: `orologio_invia` resta com'è), il telefono la legge soltanto.
+- Per `id` vince tutta la riga con `modificato_il` più recente, `eliminata` compresa; date future e id di un altro
+  atleta sono rifiutati, valori non ammessi fanno fallire la richiesta (come nella PR 1).
+- La tabella è in fondo a `cambiamenti_dati` (la funzione con l'elenco): le app vecchie la ignorano.
+- In app: "40 + 120 dall'orologio" nel giorno e nel riepilogo; totali e giorni allenati le contano.

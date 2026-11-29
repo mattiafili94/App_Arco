@@ -49,6 +49,7 @@ export class RemotoFinto implements Remoto {
     simulazioni: [],
     sondaggi: [],
     risposte_sondaggio: [],
+    sessioni_frecce: [],
   }
   registro: Eliminazione[] = []
   /** Le richieste di novità ricevute, per controllare che non si scarichi più del necessario. */

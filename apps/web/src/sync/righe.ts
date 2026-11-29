@@ -8,6 +8,7 @@ import type {
   DeveEssereVuoto,
   GiornoAllenamento,
   RispostaSondaggio,
+  SessioneFrecce,
   Simulazione,
 } from '@arco/shared'
 
@@ -32,6 +33,8 @@ export interface PadroneSimulazione {
 
 export type SimulazioneSalvata = Simulazione & PadroneSimulazione & DaInviare & DalServer
 export type RispostaSalvata = RispostaSondaggio & DaInviare & DalServer
+/** Una sessione del contafrecce dell'orologio: sul telefono è di sola lettura. */
+export type SessioneSalvata = SessioneFrecce & DalServer
 
 /** Un atleta com'è salvato sul telefono (tabella `atleti`). */
 export interface AtletaSalvato {

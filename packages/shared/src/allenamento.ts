@@ -84,17 +84,52 @@ export interface FrecceSimulazione {
   frecce: number
 }
 
-/** Le frecce di un giorno: quelle libere più quelle delle simulazioni (senza contarle due volte). */
+/**
+ * Una sessione del contafrecce dell'orologio (tabella `sessioni_frecce`): la scrive solo l'orologio, il telefono
+ * la legge. Sono frecce libere in più rispetto a `frecce_libere`, che scrive il telefono.
+ */
+export interface SessioneFrecce {
+  id: string
+  atleta_id: string
+  /** "AAAA-MM-GG". */
+  giorno: string
+  frecce: number
+  /** Il tipo d'arco (codici di `DIVISIONI`). */
+  arco: string
+  iniziata_il: string
+  modificato_il: string
+  /** Annullata sull'orologio: non conta. */
+  eliminata: boolean
+}
+
+type SessioneContata = Pick<SessioneFrecce, 'giorno' | 'frecce' | 'eliminata'>
+
+/** Le frecce contate dall'orologio nelle sessioni date (quelle annullate no). */
+export const frecceDellOrologio = (sessioni: readonly SessioneContata[]) =>
+  sessioni.reduce((somma, s) => (s.eliminata ? somma : somma + s.frecce), 0)
+
+/** "40", o "40 + 120 dall’orologio" se ci sono anche frecce contate dall'orologio. */
+export const descriviFrecceLibere = (libere: number, orologio: number) =>
+  orologio > 0 ? `${libere} + ${orologio} dall’orologio` : String(libere)
+
+/**
+ * Le frecce di un giorno: quelle libere (scritte sul telefono e contate dall'orologio) più quelle delle
+ * simulazioni (senza contarle due volte).
+ */
 export const frecceDelGiorno = (
   g: Pick<GiornoAllenamento, 'frecce_libere'> | undefined,
   frecceSimulazioni = 0,
-) => (g?.frecce_libere ?? 0) + frecceSimulazioni
+  frecceOrologio = 0,
+) => (g?.frecce_libere ?? 0) + frecceSimulazioni + frecceOrologio
 
 export interface RiepilogoSettimana {
+  /** Scritte sul telefono. */
   frecceLibere: number
+  /** Contate dall'orologio (in più rispetto a quelle scritte). */
+  frecceOrologio: number
   frecceSimulazioni: number
   frecceTotali: number
-  /** Giorni in cui c'è stato allenamento: spunta, frecce libere o una simulazione. */
+  /** Giorni in cui c'è stato allenamento: spunta, frecce libere, orologio o una simulazione. */
   giorniAllenati: number
 }
 
@@ -102,16 +137,20 @@ export interface RiepilogoSettimana {
 export function riepilogoSettimana(
   giorni: readonly GiornoAllenamento[],
   simulazioni: readonly FrecceSimulazione[] = [],
+  sessioni: readonly SessioneContata[] = [],
 ): RiepilogoSettimana {
   const frecceLibere = giorni.reduce((somma, g) => somma + g.frecce_libere, 0)
   const frecceSimulazioni = simulazioni.reduce((somma, s) => somma + s.frecce, 0)
+  const frecceOrologio = frecceDellOrologio(sessioni)
   const allenati = new Set<string>()
   for (const g of giorni) if (g.fatto || g.frecce_libere > 0) allenati.add(g.giorno)
   for (const s of simulazioni) if (s.frecce > 0) allenati.add(s.giorno)
+  for (const s of sessioni) if (!s.eliminata && s.frecce > 0) allenati.add(s.giorno)
   return {
     frecceLibere,
+    frecceOrologio,
     frecceSimulazioni,
-    frecceTotali: frecceLibere + frecceSimulazioni,
+    frecceTotali: frecceLibere + frecceOrologio + frecceSimulazioni,
     giorniAllenati: allenati.size,
   }
 }

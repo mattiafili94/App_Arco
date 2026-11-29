@@ -58,6 +58,41 @@ test.describe('tab Allenamento', () => {
     ).toContainText('100 frecce')
   })
 
+  test('le frecce contate dall’orologio si vedono nel giorno e nella settimana', async ({
+    page,
+  }) => {
+    const { sessioniFrecce } = await simulaSupabase(page)
+    sessioniFrecce.push({
+      id: '30000000-0000-0000-0000-000000000001',
+      atleta_id: '10000000-0000-0000-0000-00000000000b',
+      giorno: oggi(),
+      frecce: 120,
+      arco: 'OL',
+      iniziata_il: `${oggi()}T09:00:00.000Z`,
+      modificato_il: `${oggi()}T10:00:00.000Z`,
+      eliminata: false,
+      aggiornato_il: `${oggi()}T10:00:00+00:00`,
+    })
+    // Senza la dissolvenza di entrata, che falserebbe il controllo del contrasto.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 320, height: 1400 })
+    await page.goto('/allenamento')
+    await expect(page.getByRole('region', { name: 'Riepilogo della settimana' })).toContainText(
+      'libere 0 + 120 dall’orologio',
+    )
+    await controllaAccessibilita(page)
+
+    await page
+      .getByRole('region', { name: 'Giorni' })
+      .getByRole('link', { name: /· Oggi/ })
+      .click()
+    await expect(page.getByText('Frecce libere: 0 + 120 dall’orologio')).toBeVisible()
+    await page.getByLabel('Frecce tirate').fill('40')
+    await expect(page.getByText('Frecce libere: 40 + 120 dall’orologio')).toBeVisible()
+    await expect(page.getByText('160 frecce in tutto')).toBeVisible()
+    await controllaAccessibilita(page)
+  })
+
   test('senza rete si scrive lo stesso; al ritorno della rete le modifiche partono', async ({
     page,
     context,
