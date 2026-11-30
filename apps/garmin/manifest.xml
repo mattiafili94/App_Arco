@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!-- Prodotti: orologi da polso con API Connect IQ 3.4 o più nuova (criterio in apps/garmin/CLAUDE.md). -->
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
-    <iq:application id="4f25810dbb0d411980a8b12f01972f6f" type="watch-app" name="@Strings.NomeApp" entry="ArcoApp" launcherIcon="@Drawables.Icona" minApiLevel="3.4.0">
+    <iq:application id="4f25810dbb0d411980a8b12f01972f6f" type="watch-app" name="@Strings.NomeApp" entry="ArcoApp" launcherIcon="@Drawables.Icona" minApiLevel="3.4.0" version="1.0.0">
         <iq:products>
             <iq:product id="approachs50"/>
             <iq:product id="approachs7042mm"/>
