@@ -19,9 +19,13 @@ insert into public.allenatori_atleti (allenatore_id, atleta_id) values
 insert into public.orologi (atleta_id, impronta, nome, piattaforma, collegato_il) values
   ('10000000-0000-0000-0000-0000000000ca', encode(sha256(convert_to('segreto-carla', 'UTF8')), 'hex'), 'Instinct', 'garmin', now());
 
+-- La data italiana, come `oggi_italia` (che l'orologio, `anon`, non può chiamare).
+create function pg_temp.oggi() returns date language sql stable as
+$$ select (now() at time zone 'Europe/Rome')::date $$;
+
 -- Una sessione come la manda l'orologio. `chiusa` null = orologio non aggiornato (il campo manca).
 create function pg_temp.sessione(
-  p_id text, p_frecce integer, p_ora timestamptz, p_chiusa boolean default null, p_giorno date default current_date
+  p_id text, p_frecce integer, p_ora timestamptz, p_chiusa boolean default null, p_giorno date default pg_temp.oggi()
 ) returns jsonb language sql as
 $$
   select jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
@@ -36,7 +40,7 @@ select public.orologio_invia_sessioni('segreto-carla',
 select public.orologio_invia_sessioni('segreto-carla',
   pg_temp.sessione('31000000-0000-0000-0000-000000000002', 50, now() - interval '2 hours', true));
 select public.orologio_invia_sessioni('segreto-carla',
-  pg_temp.sessione('31000000-0000-0000-0000-000000000003', 60, now() - interval '3 days', null, current_date - 3));
+  pg_temp.sessione('31000000-0000-0000-0000-000000000003', 60, now() - interval '3 days', null, pg_temp.oggi() - 3));
 reset role;
 select results_eq(
   $$ select chiusa, padrone from public.sessioni_frecce order by id $$,
@@ -134,7 +138,7 @@ select is(
   'il nuovo invio di una sessione corretta è accettato'
 );
 select public.orologio_invia_sessioni('segreto-carla',
-  pg_temp.sessione('31000000-0000-0000-0000-000000000003', 99, now() + interval '1 hour', true, current_date - 3));
+  pg_temp.sessione('31000000-0000-0000-0000-000000000003', 99, now() + interval '1 hour', true, pg_temp.oggi() - 3));
 reset role;
 select is(
   (select frecce || '|' || padrone from public.sessioni_frecce where id = '31000000-0000-0000-0000-000000000002'),
