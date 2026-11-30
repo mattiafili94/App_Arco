@@ -49,6 +49,7 @@ nella tabella. Le regole comuni sono quelle di `docs/piani/README.md` (test prim
 | 9 | 1.0 | fatta | Sonnet 5.5 alto; revisione Opus | PR 1 unita |
 | 10 | 1.0 | fatta | Sonnet 5.5 alto | PR 6 e 9 unite |
 | 10b | 1.0 | fatta | Sonnet 5.5 alto | PR 10 unita |
+| 10c | 1.0 | fatta | Sonnet 5.5; revisione Opus | PR 10b unita |
 | — | 1.1 | [versione-1-1-wear-os.md](versione-1-1-wear-os.md) | Opus per la base, poi Sonnet | 1.0 finita, un atleta con Wear OS |
 | 11–12 | 1.2 | [versione-1-2-conteggio-automatico.md](versione-1-2-conteggio-automatico.md) | **Opus 5.5 alto** | 1.0 finita |
 

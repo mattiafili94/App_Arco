@@ -10,21 +10,13 @@ module Risposte {
         ERRORE_SERVER = 4, // qualunque altra risposta
     }
 
-    //! Il codice di 6 caratteri di `orologio_nuovo`, o null se la risposta non va bene.
+    //! Il codice di 6 caratteri di `orologio_nuovo_codice`, o null se la risposta non va bene.
     function codice(stato as Number, dati as Dictionary or String or Null) as String or Null {
-        if (stato != 200 || !(dati instanceof String)) {
+        if (stato != 200 || !(dati instanceof Dictionary)) {
             return null;
         }
-        // Arriva come testo (vedi `Server.nuovo`): via virgolette, barre e spazi del JSON.
-        var testo = "";
-        var caratteri = (dati as String).toUpper().toCharArray();
-        for (var i = 0; i < caratteri.size(); i++) {
-            var c = caratteri[i].toString();
-            if ("\"\\ \n\r\t".find(c) == null) {
-                testo += c;
-            }
-        }
-        return valido(testo) ? testo : null;
+        var testo = (dati as Dictionary)["codice"];
+        return testo instanceof String && valido(testo as String) ? testo as String : null;
     }
 
     //! `{"collegato", "nome"}` dalla risposta di `orologio_stato`, o null se la risposta non va bene.

@@ -885,3 +885,12 @@ senza `distanza` usano quella scelta (outdoor) o non ne hanno (campagna e 3D); n
 - `correggi_sessione_frecce` non dà errore se la sessione non si può correggere: restituisce la riga che vale, così
   il telefono non resta con un invio che fallisce per sempre. Solo l'atleta: l'allenatore le vede soltanto.
 - Le sessioni restano separate, in una pagina del giorno (`/allenamento/:giorno/orologio`).
+
+## Orologio, PR 10c: il codice sull'orologio vero (01/12/2026)
+
+- Sull'Instinct 2X vero il codice non arrivava: `orologio_nuovo` risponde con una stringa sola, letta come testo;
+  il simulatore l'accettava, Garmin Connect no. Funzione nuova `orologio_nuovo_codice` (`{"codice": …}`) che
+  chiama la vecchia (stessi controlli); la vecchia resta.
+- Con "Internet non raggiungibile" ed "Errore del server" si vede il numero dell'errore.
+- Per farlo stare sull'Instinct: sotto la finestrella il testo usa più larghezza, il messaggio di rete è più corto
+  e, con un avviso, la schermata del codice non ha il titolo.

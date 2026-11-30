@@ -32,17 +32,35 @@ class VistaPrincipale extends WatchUi.View {
         return s.nome + " · " + s.frecce.size() + "/" + s.frecceTotali();
     }
 
-    hidden function righe() as Array<Disegno.Riga> {
-        var c = _orologio.collegamento;
+    //! Le schermate di quando non si è ancora collegati: preparo, codice, errore.
+    static function righeCollegamento(c as Collegamento) as Array<Disegno.Riga> {
         if (c.fase == FASE_CODICE) {
-            return [
-                new Disegno.Riga(Testi.di(Rez.Strings.CodicePer), Graphics.FONT_XTINY, false),
+            var righe = [
                 new Disegno.Riga(c.codice as String, Graphics.FONT_LARGE, true),
                 new Disegno.Riga(
-                    c.errore != null ? Testi.errore(c.errore) : Testi.di(Rez.Strings.DoveScriverlo),
+                    c.errore != null ? Testi.errore(c.errore, c.numero) : Testi.di(Rez.Strings.DoveScriverlo),
+                    Graphics.FONT_XTINY, false),
+            ] as Array<Disegno.Riga>;
+            // Con un avviso il titolo non ci sta (Instinct): restano il codice e l'avviso.
+            if (c.errore == null) {
+                righe = [new Disegno.Riga(Testi.di(Rez.Strings.CodicePer), Graphics.FONT_XTINY, false),
+                    righe[0], righe[1]] as Array<Disegno.Riga>;
+            }
+            return righe;
+        }
+        if (c.fase == FASE_ERRORE) {
+            // Piccolo: con il numero in fondo ci deve stare anche sull'Instinct.
+            return [
+                new Disegno.Riga(Testi.errore(c.errore, c.numero), Graphics.FONT_XTINY, false),
+                new Disegno.Riga(Testi.di(Disegno.touch() ? Rez.Strings.ToccaRiprova : Rez.Strings.PremiRiprova),
                     Graphics.FONT_XTINY, false),
             ] as Array<Disegno.Riga>;
         }
+        return [new Disegno.Riga(Testi.di(Rez.Strings.Preparo), Graphics.FONT_SMALL, false)] as Array<Disegno.Riga>;
+    }
+
+    hidden function righe() as Array<Disegno.Riga> {
+        var c = _orologio.collegamento;
         if (c.fase == FASE_COLLEGATO) {
             var stato = statoInvio();
             var oggi = Giornata.frecce(_orologio.archivio, Tempo.giorno(Time.now().value()));
@@ -55,14 +73,7 @@ class VistaPrincipale extends WatchUi.View {
                     Graphics.FONT_XTINY, false),
             ] as Array<Disegno.Riga>;
         }
-        if (c.fase == FASE_ERRORE) {
-            return [
-                new Disegno.Riga(Testi.errore(c.errore), Graphics.FONT_SMALL, false),
-                new Disegno.Riga(Testi.di(Disegno.touch() ? Rez.Strings.ToccaRiprova : Rez.Strings.PremiRiprova),
-                    Graphics.FONT_XTINY, false),
-            ] as Array<Disegno.Riga>;
-        }
-        return [new Disegno.Riga(Testi.di(Rez.Strings.Preparo), Graphics.FONT_SMALL, false)] as Array<Disegno.Riga>;
+        return righeCollegamento(c);
     }
 
     //! La cosa da sapere su simulazioni e contafrecce, o null.

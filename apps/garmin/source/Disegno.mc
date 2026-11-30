@@ -33,19 +33,25 @@ module Disegno {
                 var sotto = (finestrella.y as Number) + (finestrella.height as Number);
                 if (sotto > sopra) {
                     sopra = sotto;
+                    // Sotto la finestrella lo schermo è largo quasi tutto: serve spazio per i testi lunghi.
+                    margine = larghezza * 8 / 100;
                 }
             }
         }
         return [margine, sopra, larghezza - 2 * margine, altezza - sopra - margine];
     }
 
-    //! Righe centrate, una sotto l'altra, nel mezzo dell'area. Un testo lungo va a capo.
-    function righe(dc as Graphics.Dc, righe as Array<Riga>) as Void {
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        dc.clear();
+    //! Le righe già andate a capo, con i caratteri, dove cominciano (`y`) e dove finiscono (`fine`).
+    class Pagina {
+        var testi as Array<String> = [] as Array<String>;
+        var fonts as Array<Graphics.FontDefinition> = [] as Array<Graphics.FontDefinition>;
+        var y as Number = 0;
+        var fine as Number = 0;
+    }
+
+    function impagina(dc as Graphics.Dc, righe as Array<Riga>) as Pagina {
+        var pagina = new Pagina();
         var a = area(dc);
-        var testi = [] as Array<String>;
-        var fonts = [] as Array<Graphics.FontDefinition>;
         var totale = 0;
         for (var i = 0; i < righe.size(); i++) {
             var font = righe[i].grande ? fontGrande(dc, righe[i].testo, a[2]) : righe[i].font;
@@ -53,18 +59,30 @@ module Disegno {
             if (testo == null) {
                 testo = righe[i].testo;
             }
-            testi.add(testo);
-            fonts.add(font);
+            pagina.testi.add(testo);
+            pagina.fonts.add(font);
             totale += dc.getTextDimensions(testo, font)[1];
         }
         var y = a[1] + (a[3] - totale) / 2;
         if (y < a[1]) {
             y = a[1];
         }
+        pagina.y = y;
+        pagina.fine = y + totale;
+        return pagina;
+    }
+
+    //! Righe centrate, una sotto l'altra, nel mezzo dell'area. Un testo lungo va a capo.
+    function righe(dc as Graphics.Dc, righe as Array<Riga>) as Void {
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.clear();
+        var pagina = impagina(dc, righe);
+        var a = area(dc);
         var centro = a[0] + a[2] / 2;
-        for (var i = 0; i < testi.size(); i++) {
-            dc.drawText(centro, y, fonts[i], testi[i], Graphics.TEXT_JUSTIFY_CENTER);
-            y += dc.getTextDimensions(testi[i], fonts[i])[1];
+        var y = pagina.y;
+        for (var i = 0; i < pagina.testi.size(); i++) {
+            dc.drawText(centro, y, pagina.fonts[i], pagina.testi[i], Graphics.TEXT_JUSTIFY_CENTER);
+            y += dc.getTextDimensions(pagina.testi[i], pagina.fonts[i])[1];
         }
     }
 

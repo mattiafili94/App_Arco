@@ -1,3 +1,4 @@
+import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.Test;
 
@@ -62,6 +63,23 @@ class ServerFinto extends Server {
             }
         }
         return n;
+    }
+}
+
+//! Il server vero, ma invece di chiamare la rete annota cosa avrebbe chiesto.
+(:test)
+class ServerSpia extends Server {
+    var funzioni as Array<String> = [] as Array<String>;
+    var tipi as Array<Communications.HttpResponseContentType> = [] as Array<Communications.HttpResponseContentType>;
+
+    function initialize() {
+        Server.initialize();
+    }
+
+    hidden function chiama(funzione as String, parametri as Dictionary<Object, Object>,
+            tipo as Communications.HttpResponseContentType, risposta as Risposta) as Void {
+        funzioni.add(funzione);
+        tipi.add(tipo);
     }
 }
 

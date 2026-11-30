@@ -70,9 +70,9 @@ Schermate (bianco su nero): `Disegno.righe` (testi), `Tabellone` (segnapunti), `
 
 ## Trappole trovate
 
-- Una risposta JSON che è **solo una stringa** (`"A7KM2P"`, da `orologio_nuovo`) Connect IQ la rifiuta (-400):
-  chiederla come `HTTP_RESPONSE_CONTENT_TYPE_TEXT_PLAIN` e togliere le virgolette (`Risposte.codice`).
-  PostgREST non dà `text/plain` per queste funzioni (406). Le funzioni nuove per l'orologio restituiscano `jsonb`.
+- Il simulatore accetta risposte che l'orologio vero (via Garmin Connect) rifiuta, per esempio il testo semplice di
+  una stringa JSON: le funzioni per l'orologio restituiscono **solo oggetti** (`jsonb`), chiesti come
+  `HTTP_RESPONSE_CONTENT_TYPE_JSON`. Sull'orologio il numero accanto a "Errore del server" dice il codice.
 - Simulatore: la memoria dell'app resta tra un avvio e l'altro (File → Reset app data); dopo un errore può
   bloccarsi: chiudere i processi `shell.exe` dell'SDK.
 - `Test.assertEqual` non accetta null: usare `Verifica.uguali` (in `test/`). Un `(:test)` su una funzione la rende

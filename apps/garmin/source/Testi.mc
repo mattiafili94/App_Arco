@@ -7,17 +7,18 @@ module Testi {
         return WatchUi.loadResource(id) as String;
     }
 
-    function errore(errore as Risposte.Errore or Null) as String {
+    //! Con rete e server in fondo c'è il numero, per esempio "(-400)".
+    function errore(errore as Risposte.Errore or Null, numero as Number) as String {
         if (errore == Risposte.ERRORE_TELEFONO) {
             return di(Rez.Strings.ErroreTelefono);
         }
         if (errore == Risposte.ERRORE_RETE) {
-            return di(Rez.Strings.ErroreRete);
+            return di(Rez.Strings.ErroreRete) + "\n(" + numero + ")";
         }
         if (errore == Risposte.ERRORE_OCCUPATO) {
             return di(Rez.Strings.ErroreOccupato);
         }
-        return di(Rez.Strings.ErroreServer);
+        return di(Rez.Strings.ErroreServer) + "\n(" + numero + ")";
     }
 
     //! Perché una simulazione è stata messa da parte.
