@@ -1,6 +1,7 @@
 import Toybox.Lang;
 
-//! Manda la coda con `orologio_invia`: una simulazione per richiesta, una richiesta alla volta.
+//! Manda la coda con `orologio_invia` (simulazioni) e `orologio_invia_sessioni` (contafrecce): una per richiesta,
+//! una richiesta alla volta, prima le simulazioni.
 //! Una freccia esce dalla coda solo quando il server ha risposto. Senza rete si riprova più tardi; se invece il
 //! database rifiuta la richiesta, la simulazione si mette da parte (non si ripete all'infinito).
 (:background)
@@ -18,7 +19,7 @@ class Invio {
     //! Da chiamare se il server non riconosce più l'orologio.
     var verifica as Method() as Void or Null;
 
-    //! La simulazione della richiesta in corso (null = nessuna).
+    //! La simulazione (o sessione) della richiesta in corso (null = nessuna).
     hidden var _inVolo as String or Null;
     //! I numeri delle frecce che ci sono dentro.
     hidden var _buone as Array<Number> = [] as Array<Number>;
@@ -26,6 +27,10 @@ class Invio {
     //! Nella richiesta c'è anche "conclusa".
     hidden var _fine as Boolean = false;
     hidden var _segreto as String or Null;
+    //! Se in viaggio c'è una sessione del contafrecce, il suo `modificato_il`; null = una simulazione.
+    hidden var _sessione as String or Null;
+    //! Qualcuno ha chiesto di mandare anche la sessione che si sta contando.
+    hidden var _contando as Boolean = false;
     //! Qualcuno ha chiesto di mandare anche la volée non finita.
     hidden var _tutto as Boolean = false;
     hidden var _fallitoAlle as Number or Null;
@@ -46,6 +51,7 @@ class Invio {
     function spedisci(tutto as Boolean) as Void {
         if (tutto) {
             _tutto = true;
+            _contando = true;
         }
         var segreto = _archivio.segreto();
         if (_inVolo != null || segreto == null || _archivio.nome() == null) {
@@ -68,6 +74,7 @@ class Invio {
                 _tutto = false;
             }
             _inVolo = s.id;
+            _sessione = null;
             _buone = pacco.buone;
             _cancellate = pacco.cancellate;
             _segreto = segreto;
@@ -83,7 +90,40 @@ class Invio {
             return;
         }
         _tutto = false;
-        daRiprovare = false;
+        if (!spedisciSessione(segreto)) {
+            daRiprovare = false;
+        }
+    }
+
+    //! La prossima sessione del contafrecce da mandare (in `Contatore` c'è com'è fatta); falso se non ce n'è.
+    hidden function spedisciSessione(segreto as String) as Boolean {
+        var ids = _archivio.leggi("sfs") as Array<String> or Null;
+        var quante = ids == null ? 0 : ids.size();
+        for (var i = 0; i < quante; i++) {
+            var id = (ids as Array<String>)[i];
+            var eAperta = id.equals(_archivio.leggi("sessione"));
+            if (eAperta && !sempreTutto && !_contando) {
+                continue;
+            }
+            var riga = _archivio.leggi("sf:" + id) as Dictionary<String, Object>;
+            if (eAperta) {
+                _contando = false;
+            }
+            _inVolo = id;
+            _sessione = riga["modificato_il"] as String;
+            _segreto = segreto;
+            _server.inviaSessioni(segreto, [riga] as Array<Dictionary<String, Object> >, method(:suInvio));
+            return true;
+        }
+        _contando = false;
+        return false;
+    }
+
+    //! La sessione non è più da mandare.
+    hidden function fuoriCoda(id as String) as Void {
+        var ids = _archivio.leggi("sfs") as Array<String>;
+        ids.remove(id);
+        _archivio.scrivi("sfs", ids);
     }
 
     function suInvio(stato as Number, dati as Dictionary or String or Null) as Void {
@@ -145,6 +185,17 @@ class Invio {
 
     //! La simulazione si carica solo qui dentro: in background la memoria basta per una sola copia.
     hidden function arrivata(id as String) as Void {
+        if (_sessione != null) {
+            // Cambiata mentre era in viaggio: resta da mandare.
+            var riga = _archivio.leggi("sf:" + id) as Dictionary;
+            if ((_sessione as String).equals(riga["modificato_il"] as String)) {
+                fuoriCoda(id);
+                if (!id.equals(_archivio.leggi("sessione"))) {
+                    _archivio.togli("sf:" + id);
+                }
+            }
+            return;
+        }
         var s = _archivio.simulazione(id);
         if (s == null) {
             return;
@@ -171,6 +222,16 @@ class Invio {
     }
 
     hidden function daParte(id as String, problema as String) as Void {
+        if (_sessione != null) {
+            fuoriCoda(id);
+            var messe = _archivio.leggi("sfp") as Dictionary or Null;
+            if (messe == null) {
+                messe = {};
+            }
+            messe[id] = problema;
+            _archivio.scrivi("sfp", messe);
+            return;
+        }
         var s = _archivio.simulazione(id);
         if (s != null) {
             s.problema = problema;

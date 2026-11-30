@@ -33,6 +33,13 @@ class Server {
             Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON, risposta);
     }
 
+    //! Le sessioni del contafrecce. Risposta come `invia`.
+    function inviaSessioni(segreto as String, sessioni as Array<Dictionary<String, Object> >,
+            risposta as Risposta) as Void {
+        chiama("orologio_invia_sessioni", { "p_segreto" => segreto, "p_sessioni" => sessioni },
+            Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON, risposta);
+    }
+
     hidden function chiama(funzione as String, parametri as Dictionary<Object, Object>,
             tipo as Communications.HttpResponseContentType, risposta as Risposta) as Void {
         Communications.makeWebRequest(Configurazione.INDIRIZZO + funzione, parametri, {

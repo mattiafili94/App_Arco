@@ -14,11 +14,13 @@ module Tempo {
     }
 
     //! "2026-11-29": il giorno dove si trova l'atleta.
+    (:background, :glance)
     function giorno(epoca as Number) as String {
         var d = Gregorian.info(new Time.Moment(epoca), Time.FORMAT_SHORT);
         return Lang.format("$1$-$2$-$3$", [d.year, due(d.month as Number), due(d.day)]);
     }
 
+    (:background, :glance)
     function due(numero as Number) as String {
         return numero.format("%02d");
     }

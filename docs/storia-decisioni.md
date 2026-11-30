@@ -858,3 +858,12 @@ senza `distanza` usano quella scelta (outdoor) o non ne hanno (campagna e 3D); n
 - "Da inviare" sul segnapunti conta solo le volée finite; il riepilogo di fine volée dura 2,5 s e non segna frecce.
 - I conteggi si leggono dal JSON dei formati solo al momento di "Fine"; i test usano gli esempi della web app.
 - In background cancellare una simulazione tenendone la copia dava "Out Of Memory": prima si lascia la copia.
+
+## Orologio, PR 10: contafrecce e riquadro rapido (30/11/2026)
+
+- Contafrecce: la sessione si riprende nello stesso giorno (il giorno dopo si chiude); parte ogni 10 tocchi,
+  uscendo e chiudendo. Su un touch il tocco apre la pausa (come "conferma"), si conta scorrendo.
+- "Oggi N frecce" viene da un conto a parte sull'orologio (le frecce già mandate escono dalla memoria).
+- Riquadro: glance dell'app dove c'è. Sull'Instinct 2X (API 3.4) servirebbe un'altra app che non potrebbe leggere
+  i dati di questa: niente riquadro, il numero sta nella schermata principale.
+- La prima versione dava "Out Of Memory" in background: sessione salvata già come riga del server, coda = lista di id.

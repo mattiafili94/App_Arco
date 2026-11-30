@@ -90,6 +90,7 @@ class Segnapunti {
             return;
         }
         _archivio.salva(s);
+        contaOggi(s, adesso);
         if (s.fineVolee()) {
             pausa = Conti.volee(s);
             vibrazione.vibra();
@@ -106,6 +107,7 @@ class Segnapunti {
         var s = simulazione();
         if (s != null && s.annulla(adesso)) {
             _archivio.salva(s);
+            contaOggi(s, adesso);
             riparti(s);
         }
     }
@@ -146,6 +148,11 @@ class Segnapunti {
 
     function adesso() as Number {
         return Time.now().value();
+    }
+
+    //! Per "Oggi N frecce".
+    hidden function contaOggi(s as Simulazione, adesso as Number) as Void {
+        Giornata.segna(_archivio, s.id, s.giorno, s.frecce.size(), Tempo.giorno(adesso));
     }
 
     //! Il valore parte da quello della freccia prima.

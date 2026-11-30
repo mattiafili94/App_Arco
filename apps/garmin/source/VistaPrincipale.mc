@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Time;
 import Toybox.WatchUi;
 
 //! La schermata di partenza: cambia secondo la fase del collegamento.
@@ -44,8 +45,10 @@ class VistaPrincipale extends WatchUi.View {
         }
         if (c.fase == FASE_COLLEGATO) {
             var stato = statoInvio();
+            var oggi = Giornata.frecce(_orologio.archivio, Tempo.giorno(Time.now().value()));
+            var saluto = oggi > 0 ? Lang.format(Testi.di(Rez.Strings.OggiFrecce), [oggi]) : Testi.di(Rez.Strings.Ciao);
             return [
-                new Disegno.Riga(stato != null ? stato : Testi.di(Rez.Strings.Ciao),
+                new Disegno.Riga(stato != null ? stato : saluto,
                     stato != null ? Graphics.FONT_XTINY : Graphics.FONT_SMALL, false),
                 new Disegno.Riga(c.nome, Graphics.FONT_LARGE, true),
                 new Disegno.Riga(Testi.di(Disegno.touch() ? Rez.Strings.ToccaMenu : Rez.Strings.PremiMenu),
@@ -62,10 +65,10 @@ class VistaPrincipale extends WatchUi.View {
         return [new Disegno.Riga(Testi.di(Rez.Strings.Preparo), Graphics.FONT_SMALL, false)] as Array<Disegno.Riga>;
     }
 
-    //! La cosa da sapere sulle simulazioni, o null.
+    //! La cosa da sapere su simulazioni e contafrecce, o null.
     hidden function statoInvio() as String or Null {
         var archivio = _orologio.archivio;
-        var problema = archivio.problema();
+        var problema = Contatore.problemaDi(archivio);
         if (problema != null) {
             return Testi.problema(problema);
         }
@@ -76,7 +79,10 @@ class VistaPrincipale extends WatchUi.View {
         if (attesa > 0) {
             return Testi.di(Rez.Strings.DaInviare) + " " + attesa;
         }
-        return Chiusura.fineInAttesa(archivio) ? Testi.di(Rez.Strings.FineDaInviare) : null;
+        if (Chiusura.fineInAttesa(archivio)) {
+            return Testi.di(Rez.Strings.FineDaInviare);
+        }
+        return Contatore.inAttesa(archivio) ? Testi.di(Rez.Strings.ContaDaInviare) : null;
     }
 }
 
@@ -129,8 +135,9 @@ class ComandiPrincipale extends WatchUi.BehaviorDelegate {
         if (s != null) {
             menu.addItem(new WatchUi.MenuItem(Rez.Strings.Continua, VistaPrincipale.descrizione(s), :continua, null));
         }
+        menu.addItem(new WatchUi.MenuItem(Rez.Strings.Contafrecce, null, :conta, null));
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.NuovaSimulazione, null, :nuova, null));
-        if (archivio.problema() != null) {
+        if (Contatore.problemaDi(archivio) != null) {
             menu.addItem(new WatchUi.MenuItem(Rez.Strings.RiprovaInvio, null, :riprova, null));
         }
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.Scollega, null, :scollega, null));
@@ -152,16 +159,20 @@ class ComandiMenu extends WatchUi.Menu2InputDelegate {
         var id = voce.getId();
         if (id == :nuova) {
             NuovaSimulazione.avvia(_orologio);
+        } else if (id == :conta) {
+            Contafrecce.avvia(_orologio);
         } else if (id == :continua) {
             NuovaSimulazione.apri(_orologio);
         } else if (id == :riprova) {
             _orologio.archivio.riprovaTutte();
+            Contatore.riprova(_orologio.archivio);
             _orologio.invio.spedisci(true);
             WatchUi.popView(WatchUi.SLIDE_DOWN);
         } else if (id == :scollega) {
             // Via il menu, poi la domanda: dopo la risposta si torna alla schermata principale.
             WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
-            var daMandare = _orologio.archivio.inAttesa() > 0 || Chiusura.fineInAttesa(_orologio.archivio);
+            var daMandare = _orologio.archivio.inAttesa() > 0 || Chiusura.fineInAttesa(_orologio.archivio)
+                || Contatore.inAttesa(_orologio.archivio);
             var domanda = daMandare ? Rez.Strings.ScollegaConFrecce : Rez.Strings.ScollegaDomanda;
             WatchUi.pushView(new WatchUi.Confirmation(Testi.di(domanda)),
                 new ConfermaScollega(_orologio.collegamento), WatchUi.SLIDE_IMMEDIATE);

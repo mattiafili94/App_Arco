@@ -35,6 +35,13 @@ class ServerFinto extends Server {
         risposta = r;
     }
 
+    function inviaSessioni(segreto as String, s as Array<Dictionary<String, Object> >, r as Risposta) as Void {
+        chiamate.add("sessioni");
+        ultimo = segreto;
+        simulazioni = s;
+        risposta = r;
+    }
+
     function rispondi(stato as Number, dati as Dictionary or String or Null) as Void {
         (risposta as Risposta).invoke(stato, dati);
     }

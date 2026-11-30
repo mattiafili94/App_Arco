@@ -13,8 +13,7 @@ App Connect IQ (linguaggio Monkey C) per gli orologi Garmin. Piano: `docs/piani/
 - Compila sempre con `-l 3` (un avviso di tipo è un errore). `bin/` è ignorata; `monkeyc` a mano: con `cmd /c`.
 - **Sull'orologio** (cavo USB): copiare `bin\arco-instinct2x.prg` in `GARMIN\APPS` dell'orologio, staccare il
   cavo; l'app è nell'elenco delle app. La rete passa dall'app Garmin Connect del telefono.
-- **Niente CI**: SDK e dispositivi si scaricano solo con l'account Garmin (SDK Manager) e la build vuole la chiave
-  sviluppatore. Si compila e si prova sul PC di Mattia; `npm run check` non tocca questa cartella.
+- **Niente CI**: SDK, dispositivi e chiave stanno solo sul PC di Mattia; `npm run check` non tocca questa cartella.
 
 ## Prodotti
 
@@ -47,12 +46,15 @@ Schermate (bianco su nero): `Disegno.righe` (testi), `Tabellone` (segnapunti), `
   solo con le ultime frecce o dopo. Totali e conteggi = quelli di `riepilogoSimulazione` della web app.
 - `Invio`: una simulazione per richiesta (24 frecce, 6 in background), a fine volée, uscendo, riaprendo, al ritorno
   della rete. Errore del database (400, 409) = messa da parte, solo "Riprova invio" la rimanda.
+- Contafrecce (`Contatore`): su = +1, giù = −1 con `onKey`/`onSwipe` ("pagina prima/dopo" sui touch è al contrario);
+  conferma = pausa. `sf:<id>` è già la riga del server, `sfs` = da mandare, `sfp` = da parte, `oggi` = conto del giorno.
+- Riquadro: glance solo dove un'app la può avere (non Instinct 2X, API 3.4: il compilatore avvisa, va bene).
 
 ## Memoria (Instinct 2X, il più stretto)
 
-- Watch-app 96 KB (il minimo tra tutti i prodotti): ~49 KB all'avvio, ~72 al massimo ("Fine" su una 24+24 mai
-  inviata). Widget 64 KB: con API 3.4 niente "glance", il riquadro rapido della PR 10 sarà un **widget** a parte.
-- Background 32 KB (28,5 veri, ~19 solo di codice, 24 al massimo): tutto quello che usa è `(:background)`; mai due
+- Watch-app 96 KB (il minimo tra tutti i prodotti): ~59 KB all'avvio, ~82 al massimo ("Fine" su una 24+24 mai
+  inviata).
+- Background 32 KB (28,5 veri, ~20 solo di codice, 25 al massimo): tutto quello che usa è `(:background)`; mai due
   copie di una simulazione, né riscriverla o cancellarla con la copia in mano (`s = null` prima): Out Of Memory.
 - `Rez.JsonData.Formati` (regole dei formati, da `packages/shared/generati/formati-orologio.json` via
   `resources/dati/dati.xml`) costa ~12 KB quando si carica: caricarlo solo quando serve.
@@ -61,8 +63,7 @@ Schermate (bianco su nero): `Disegno.righe` (testi), `Tabellone` (segnapunti), `
 
 - `Communications.makeWebRequest` POST JSON su `…/rest/v1/rpc/<funzione>` con l'header `apikey` (chiave
   publishable, in `source/Configurazione.mc`: pubblica come nella web app). Permesso `Communications` nel manifest.
-- `Cryptography.randomBytes` (segreto: 32 byte in esadecimale), `Cryptography.Hash` SHA-256 + `StringUtil`
-  (impronta: sha256 dei byte UTF-8, esadecimale minuscolo, come il server).
+- `Cryptography`: segreto = 32 byte a caso in esadecimale; impronta = SHA-256 dei byte UTF-8, esadecimale minuscolo.
 - `Timer.Timer` (al massimo 3), `WatchUi.Menu2`, `Confirmation` (si chiude da sola), `Attention.vibrate`.
 - `Background.registerForTemporalEvent` (ogni 5 minuti, ad app chiusa e con frecce da mandare; permesso
   `Background`). `onStart`/`onStop` girano anche nel background: lo schermo si crea solo in `getInitialView`.
@@ -73,7 +74,6 @@ Schermate (bianco su nero): `Disegno.righe` (testi), `Tabellone` (segnapunti), `
   chiederla come `HTTP_RESPONSE_CONTENT_TYPE_TEXT_PLAIN` e togliere le virgolette (`Risposte.codice`).
   PostgREST non dà `text/plain` per queste funzioni (406). Le funzioni nuove per l'orologio restituiscano `jsonb`.
 - Nel simulatore la memoria dell'app resta tra un avvio e l'altro (File → Reset app data per ripartire da zero).
-- `Test.assertEqual` non accetta null: usare `Verifica.uguali` (in `test/`). Un `(:test)` su una funzione la rende
-  un test: le funzioni di aiuto vanno in un `(:test) module`. I finti estendono le classi vere (per i tipi).
+- Test: `Verifica.uguali` accetta null (`Test.assertEqual` no); le funzioni di aiuto in un `(:test) module`.
 - Dopo un errore il simulatore può bloccarsi: chiudere i processi `shell.exe` dell'SDK e riavviarlo.
 - L'icona è 62×62 (Instinct): sugli altri il compilatore la ridimensiona (avviso). Icone per taglia: PR 8.
