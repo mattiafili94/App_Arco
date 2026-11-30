@@ -3,9 +3,12 @@
 #   .\garmin.ps1 test instinct2x      compila con i test e li lancia nel simulatore
 #   .\garmin.ps1 compila instinct2x   crea solo bin\arco-instinct2x.prg (da copiare sull'orologio)
 #   .\garmin.ps1 tutti                compila per i dispositivi di prova (controllo veloce)
+#   .\garmin.ps1 pacchetto            il file .iq per lo store (tutti i prodotti), firmato con la chiave
+#   .\garmin.ps1 pacchetto -Beta      lo stesso, ma per la prova in beta (identificativo diverso)
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('prova', 'test', 'compila', 'tutti')][string]$Azione,
-    [string]$Dispositivo = 'instinct2x'
+    [Parameter(Mandatory = $true)][ValidateSet('prova', 'test', 'compila', 'tutti', 'pacchetto')][string]$Azione,
+    [string]$Dispositivo = 'instinct2x',
+    [switch]$Beta
 )
 # 'Continue': gli avvisi del compilatore (su stderr) non devono fermare lo script; gli errori li controlla
 # $LASTEXITCODE.
@@ -30,6 +33,35 @@ function Compila([string]$dispositivo, [switch]$ConTest) {
     return $uscita
 }
 
+# Per il Connect IQ Store la beta è un'altra app, con un identificativo suo: resta sempre questo, così la beta
+# si può aggiornare. Quello vero sta in manifest.xml e non si cambia mai.
+$idBeta = 'e451e4e5431a48a6aec1cad4d2a01c28'
+
+function Pacchetto {
+    New-Item -ItemType Directory -Force bin | Out-Null
+    $manifest = Get-Content manifest.xml -Raw -Encoding UTF8
+    $versione = ([xml]$manifest).manifest.application.version
+    if (-not $versione) { throw 'Manca version="…" in manifest.xml' }
+    $progetto = 'monkey.jungle'
+    $uscita = "bin\arco-$versione.iq"
+    try {
+        if ($Beta) {
+            # Copie temporanee di manifest e progetto, con l'identificativo della beta (cancellate alla fine).
+            $manifest -replace '(<iq:application id=")[0-9a-f]+', ('${1}' + $idBeta) |
+                Set-Content manifest-beta.xml -Encoding UTF8
+            (Get-Content monkey.jungle -Encoding UTF8) -replace '^(project\.manifest\s*=).*', '$1 manifest-beta.xml' |
+                Set-Content beta.jungle -Encoding ASCII
+            $progetto = 'beta.jungle'
+            $uscita = "bin\arco-$versione-beta.iq"
+        }
+        & (Join-Path $bin 'monkeyc.bat') -e -r -f $progetto -o $uscita -y $chiave -l 3 | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw 'Pacchetto non riuscito' }
+    } finally {
+        if ($Beta) { Remove-Item manifest-beta.xml, beta.jungle -ErrorAction SilentlyContinue }
+    }
+    Write-Host "Pacchetto per lo store, versione ${versione}: $(Join-Path $PSScriptRoot $uscita)"
+}
+
 function AvviaSimulatore {
     if (-not (Get-Process simulator -ErrorAction SilentlyContinue)) {
         Start-Process (Join-Path $bin 'simulator.exe')
@@ -38,6 +70,7 @@ function AvviaSimulatore {
 }
 
 switch ($Azione) {
+    'pacchetto' { Pacchetto }
     'compila' { Compila $Dispositivo | Out-Null }
     'prova' {
         $prg = Compila $Dispositivo
