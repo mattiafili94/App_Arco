@@ -9,11 +9,13 @@ import {
 import { useAccesso } from '../accesso/contesto'
 import { Button } from '../componenti/Button'
 import { Field } from '../componenti/Field'
+import { ListRow } from '../componenti/List'
 import { Notice } from '../componenti/Notice'
 import { PageHeader } from '../componenti/PageHeader'
 import { useAzione } from '../stato/useAzione'
 import { useOnline } from '../stato/useOnline'
 import styles from './Orologio.module.css'
+import { LINK_STORE_GARMIN } from './storeGarmin'
 
 const CODICE_INCOMPLETO = `Il codice ha ${LUNGHEZZA_CODICE_OROLOGIO} caratteri.`
 const CODICE_RIFIUTATO = 'Codice sbagliato o scaduto. Sull’orologio chiedi un codice nuovo.'
@@ -99,10 +101,22 @@ export function OrologioPagina() {
         back={{ label: 'Impostazioni', href: '/impostazioni', state: stato }}
       />
       <div className={styles.pagina}>
-        <div className={styles.aiuto}>
-          <p>Sul telefono serve l’app Garmin Connect.</p>
-          <p>App per l’orologio: in arrivo sul Connect IQ Store.</p>
-        </div>
+        <section className={styles.sezione} aria-labelledby="titolo-installare">
+          <h2 id="titolo-installare" className="type-section-heading">
+            Come installare
+          </h2>
+          {!LINK_STORE_GARMIN && (
+            <p className={styles.aiuto}>App per l’orologio: in arrivo sul Connect IQ Store.</p>
+          )}
+          <ol className={styles.passi}>
+            <li>Sul telefono apri Garmin Connect, poi Connect IQ Store.</li>
+            <li>Cerca “Arcieri Eugubini” e premi Installa.</li>
+            <li>Apri l’app sull’orologio e scrivi qui sotto il codice che mostra.</li>
+          </ol>
+          {LINK_STORE_GARMIN && (
+            <ListRow label="Apri la pagina nello store" href={LINK_STORE_GARMIN} esterno />
+          )}
+        </section>
 
         {!online && (
           <Notice status="info">

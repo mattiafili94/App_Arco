@@ -5,7 +5,20 @@ import type { Orologio } from '@arco/shared'
 import { renderApp } from '../test/render'
 import { CODICE_OROLOGIO, servizioFinto } from '../test/servizioFinto'
 
-afterEach(() => vi.restoreAllMocks())
+// L'indirizzo dello store si può cambiare da un test all'altro.
+const store = vi.hoisted(() => ({ link: null as string | null }))
+vi.mock('./storeGarmin', () => ({
+  get LINK_STORE_GARMIN() {
+    return store.link
+  },
+}))
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  store.link = null
+})
+
+const comeInstallare = () => within(screen.getByRole('region', { name: 'Come installare' }))
 
 const VECCHIO: Orologio = {
   id: 'orologio-1',
@@ -43,10 +56,29 @@ describe('Impostazioni → Orologio', () => {
     await renderApp('/impostazioni')
     await userEvent.click(screen.getByRole('link', { name: 'Orologio' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Orologio' })).toBeInTheDocument()
-    expect(screen.getByText(/Garmin Connect/)).toBeInTheDocument()
-    expect(screen.getByText(/in arrivo/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: 'Impostazioni' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Impostazioni' })).toBeInTheDocument()
+  })
+
+  it('come installare: tre passi, e finché non c’è l’indirizzo dice "in arrivo"', async () => {
+    await apri()
+    const passi = comeInstallare().getAllByRole('listitem')
+    expect(passi).toHaveLength(3)
+    expect(passi[0]).toHaveTextContent(/Garmin Connect.*Connect IQ Store/)
+    expect(passi[1]).toHaveTextContent(/Cerca “Arcieri Eugubini”.*Installa/)
+    expect(passi[2]).toHaveTextContent(/Apri l’app sull’orologio.*codice/)
+    expect(comeInstallare().getByText(/in arrivo sul Connect IQ Store/)).toBeInTheDocument()
+    expect(comeInstallare().queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('con l’indirizzo dello store: collegamento che si apre fuori, niente "in arrivo"', async () => {
+    store.link = 'https://apps.garmin.com/apps/esempio'
+    await apri()
+    const link = comeInstallare().getByRole('link', { name: /Apri la pagina nello store/ })
+    expect(link).toHaveAttribute('href', store.link)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(comeInstallare().getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.queryByText(/in arrivo/)).not.toBeInTheDocument()
   })
 
   it('senza orologi lo dice', async () => {
