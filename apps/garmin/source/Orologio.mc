@@ -8,6 +8,10 @@ class Orologio {
     var archivio as Archivio;
     var collegamento as Collegamento;
     var invio as Invio;
+    //! All'apertura, con una simulazione rimasta a metà: la schermata principale chiede se continuarla.
+    var proponiRipresa as Boolean = false;
+    //! Scelto "Fine e nuova": quella aperta si chiude quando nasce la nuova (non se si torna indietro).
+    var chiudiPrima as Boolean = false;
     hidden var _timer as Timer.Timer or Null;
 
     function initialize() {
@@ -20,6 +24,7 @@ class Orologio {
 
     function avvia() as Void {
         collegamento.avvia();
+        proponiRipresa = Chiusura.aperta(archivio) != null;
         // Quello rimasto dall'ultima volta.
         invio.spedisci(true);
         var timer = new Timer.Timer();

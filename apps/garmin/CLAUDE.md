@@ -10,8 +10,7 @@ App Connect IQ (linguaggio Monkey C) per gli orologi Garmin. Piano: `docs/piani/
 - Pacchetto per lo store (tutti i prodotti, meno di un minuto): `monkeyc -e -r -f monkey.jungle -o bin\arco.iq -y <chiave>`.
 - Lo script prende l'SDK più nuovo in `%APPDATA%\Garmin\ConnectIQ\Sdks` e la chiave da `GARMIN_CHIAVE` o
   `%USERPROFILE%\garmin\developer_key`. **La chiave non entra mai nella repo** (senza, non si aggiorna più l'app).
-- Compila sempre con `-l 3` (controllo dei tipi severo): un avviso di tipo è un errore da sistemare.
-- `bin/` è ignorata da git. Dentro PowerShell l'uscita di `monkeyc` a volte non si vede: lanciarlo con `cmd /c`.
+- Compila sempre con `-l 3` (un avviso di tipo è un errore). `bin/` è ignorata; `monkeyc` a mano: con `cmd /c`.
 - **Sull'orologio** (cavo USB): copiare `bin\arco-instinct2x.prg` in `GARMIN\APPS` dell'orologio, staccare il
   cavo; l'app è nell'elenco delle app. La rete passa dall'app Garmin Connect del telefono.
 - **Niente CI**: SDK e dispositivi si scaricano solo con l'account Garmin (SDK Manager) e la build vuole la chiave
@@ -23,21 +22,20 @@ App Connect IQ (linguaggio Monkey C) per gli orologi Garmin. Piano: `docs/piani/
   `%APPDATA%\Garmin\ConnectIQ\Devices` con `deviceGroup` "API level 3.4" o più (`compiler.json`); esclusi
   ciclocomputer Edge e GPS portatili (gpsmap, etrex, montana, oregon, rino). Un dispositivo nuovo nell'SDK con
   queste regole va aggiunto.
-- Dispositivi di prova: `instinct2x` (tasti, 176×176, 2 colori, finestrella in alto a destra), `fr255` (colori,
-  tasti), `venu3` (touch e 2 tasti), `fenix7` (tasti e touch), `venusq2` (rettangolare), `fr55` (16 colori).
+- Di prova: `instinct2x` (tasti, 2 colori, finestrella), `fr255`, `venu3` (touch), `fenix7`, `venusq2`, `fr55`.
 
 ## Comandi dell'app (BehaviorDelegate: tasti e touch insieme)
 
 | Comando | Tasti (Instinct 2X) | Touch | Collegamento e menu | Segnapunti |
 |---|---|---|---|---|
-| conferma (`onSelect`) | GPS | tocco | menu; errore: riprova | segna la freccia |
-| menu (`onMenu`) | tenere premuto UP | tenere premuto un tasto | menu | "Esci", "Cancella ultima freccia" |
+| conferma (`onSelect`) | GPS | tocco | menu; errore: riprova | segna la freccia; a gara completa "Fine" |
+| menu (`onMenu`) | tenere premuto UP | tenere premuto un tasto | menu | "Esci", "Fine", "Cancella ultima freccia" |
 | su/giù (`onPreviousPage`/`onNextPage`) | UP / DOWN | scorrere | nei menu (Menu2) | valore più alto / più basso |
 | indietro (`onBack`) | BACK | scorrere a destra | esce / chiude il menu | cancella l'ultima (con domanda); senza frecce esce |
 
-Schermate: `Disegno.righe` (testo bianco su nero, va a capo da solo, si tiene lontano da bordi rotondi e finestrella
-dell'Instinct); il segnapunti è `Tabellone` (con la finestrella il valore scelto sta lì dentro). Mai solo il colore
-per dire una cosa. "Premi"/"Tocca" secondo `isTouchScreen`. Una schermata nuova ha il test che ci stia.
+Schermate (bianco su nero): `Disegno.righe` (testi), `Tabellone` (segnapunti), `Riepiloghi` (fine volée, "Fine",
+"Continua la simulazione?": lì conferma = sì, indietro = no). Mai solo il colore o un'icona per dire una cosa.
+"Premi"/"Tocca" secondo `isTouchScreen`. Una schermata nuova ha il test che ci stia (finestrella e bordi tondi).
 
 ## Simulazioni e invio
 
@@ -45,17 +43,19 @@ per dire una cosa. "Premi"/"Tocca" secondo `isTouchScreen`. Una schermata nuova 
   `sim:<id>` = la simulazione, `coda:<id>` = [arrivate, cancellate, problema] (la sola cosa che scrive l'invio).
 - Regole del formato copiate nella simulazione; frecce = numeri (posizione nei `valori`); id freccia = prefisso
   della simulazione + numero che non si riusa.
+- "Fine" (`Chiusura`): la simulazione esce da `corrente` e resta finché il server riceve `conclusa: true`, mandata
+  solo con le ultime frecce o dopo. Totali e conteggi = quelli di `riepilogoSimulazione` della web app.
 - `Invio`: una simulazione per richiesta (24 frecce, 6 in background), a fine volée, uscendo, riaprendo, al ritorno
   della rete. Errore del database (400, 409) = messa da parte, solo "Riprova invio" la rimanda.
 
 ## Memoria (Instinct 2X, il più stretto)
 
-- Watch-app 96 KB: ~39 KB all'avvio, ~56 KB al massimo segnando. Widget 64 KB.
-- Background 32 KB (28,5 veri, ~18 solo di codice): tutto quello che usa è `(:background)`; mai due copie di una
-  simulazione insieme né riscriverla intera (Out Of Memory). Ogni classe o dato in più lì si misura.
+- Watch-app 96 KB (il minimo tra tutti i prodotti): ~49 KB all'avvio, ~72 al massimo ("Fine" su una 24+24 mai
+  inviata). Widget 64 KB: con API 3.4 niente "glance", il riquadro rapido della PR 10 sarà un **widget** a parte.
+- Background 32 KB (28,5 veri, ~19 solo di codice, 24 al massimo): tutto quello che usa è `(:background)`; mai due
+  copie di una simulazione, né riscriverla o cancellarla con la copia in mano (`s = null` prima): Out Of Memory.
 - `Rez.JsonData.Formati` (regole dei formati, da `packages/shared/generati/formati-orologio.json` via
   `resources/dati/dati.xml`) costa ~12 KB quando si carica: caricarlo solo quando serve.
-- Con API 3.4 niente "glance": il riquadro rapido della PR 10 sarà un **widget** a parte.
 
 ## API usate
 
@@ -63,7 +63,7 @@ per dire una cosa. "Premi"/"Tocca" secondo `isTouchScreen`. Una schermata nuova 
   publishable, in `source/Configurazione.mc`: pubblica come nella web app). Permesso `Communications` nel manifest.
 - `Cryptography.randomBytes` (segreto: 32 byte in esadecimale), `Cryptography.Hash` SHA-256 + `StringUtil`
   (impronta: sha256 dei byte UTF-8, esadecimale minuscolo, come il server).
-- `Timer.Timer` (ogni 5 s: codice e nuovi tentativi), `WatchUi.Menu2`, `WatchUi.Confirmation`.
+- `Timer.Timer` (al massimo 3), `WatchUi.Menu2`, `Confirmation` (si chiude da sola), `Attention.vibrate`.
 - `Background.registerForTemporalEvent` (ogni 5 minuti, ad app chiusa e con frecce da mandare; permesso
   `Background`). `onStart`/`onStop` girano anche nel background: lo schermo si crea solo in `getInitialView`.
 

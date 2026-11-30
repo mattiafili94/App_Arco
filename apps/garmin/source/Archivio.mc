@@ -175,7 +175,7 @@ class Archivio {
         var ids = elenco();
         for (var i = 0; i < ids.size(); i++) {
             var s = simulazione(ids[i]);
-            if (s != null && s.problema == null && s.inAttesa() > 0) {
+            if (s != null && s.problema == null && (s.inAttesa() > 0 || s.conclusa)) {
                 return true;
             }
         }

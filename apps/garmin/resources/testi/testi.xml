@@ -23,7 +23,26 @@
     <string id="Bersaglio">Bersaglio</string>
     <string id="Prova">Prova</string>
     <string id="Tot">Tot</string>
-    <string id="Completa">Completa</string>
+    <string id="Fine">Fine</string>
+    <string id="FineDomanda">Finire la simulazione?</string>
+    <string id="FineMancano">Frecce mancanti: $1$. Finire?</string>
+    <string id="PremiFine">Premi per Fine</string>
+    <string id="ToccaFine">Tocca per Fine</string>
+    <string id="Totale">Totale</string>
+    <string id="FineDaInviare">Fine da inviare</string>
+    <string id="SuGiuProve">Su/giù: prove</string>
+    <string id="ScorriProve">Scorri: prove</string>
+    <!-- "Continua la simulazione?" su due righe: su una non sta in nessun orologio. -->
+    <string id="ContinuaDomanda1">Continua la</string>
+    <string id="ContinuaDomanda2">simulazione?</string>
+    <string id="Frecce">Frecce</string>
+    <string id="PremiSi">Premi: sì</string>
+    <string id="ToccaSi">Tocca: sì</string>
+    <string id="IndietroNo">Indietro: no</string>
+    <string id="Aperta">Aperta</string>
+    <string id="FineENuova">Fine e nuova</string>
+    <string id="LasciaAperta">Lascia aperta</string>
+    <string id="FinisciTelefono">Finisci dal telefono</string>
     <string id="Esci">Esci</string>
     <string id="CancellaFreccia">Cancella ultima freccia</string>
     <string id="CancellaDomanda">Cancellare l'ultima freccia?</string>
@@ -34,5 +53,5 @@
     <string id="NonInviata">Invio non riuscito</string>
     <string id="ControllaOra">Controlla data e ora</string>
     <string id="DaInviare">Da inviare:</string>
-    <string id="ScollegaConFrecce">Frecce non inviate. Scollegare?</string>
+    <string id="ScollegaConFrecce">Invio non finito. Scollegare?</string>
 </strings>
