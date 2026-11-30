@@ -47,7 +47,7 @@ Schermate (bianco su nero): `Disegno.righe` (testi), `Tabellone` (segnapunti), `
 - `Invio`: una simulazione per richiesta (24 frecce, 6 in background), a fine volée, uscendo, riaprendo, al ritorno
   della rete. Errore del database (400, 409) = messa da parte, solo "Riprova invio" la rimanda.
 - Contafrecce (`Contatore`): su = +1, giù = −1 con `onKey`/`onSwipe` ("pagina prima/dopo" sui touch è al contrario);
-  conferma = pausa. `sf:<id>` è già la riga del server, `sfs` = da mandare, `sfp` = da parte, `oggi` = conto del giorno.
+  conferma = pausa; alla chiusura la riga va con `chiusa: true`. `sf:<id>` è già la riga del server, `sfs` = da mandare, `sfp` = da parte, `oggi` = conto del giorno.
 - Riquadro: glance solo dove un'app la può avere (non Instinct 2X, API 3.4: il compilatore avvisa, va bene).
 
 ## Memoria (Instinct 2X, il più stretto)
