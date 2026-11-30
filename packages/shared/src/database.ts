@@ -1126,6 +1126,10 @@ export type Database = {
         Args: { p_impronta: string; p_nome: string; p_piattaforma: string }
         Returns: string
       }
+      orologio_nuovo_codice: {
+        Args: { p_impronta: string; p_nome: string; p_piattaforma: string }
+        Returns: Json
+      }
       orologio_stato: { Args: { p_segreto: string }; Returns: Json }
       pota_classifiche: { Args: { p_prima_del: string }; Returns: number }
       pota_gare: { Args: { p_prima_del: string }; Returns: number }
