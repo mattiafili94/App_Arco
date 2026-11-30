@@ -1,8 +1,9 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Timer;
 import Toybox.WatchUi;
 
-//! La schermata dove si segnano le frecce.
+//! La schermata dove si segnano le frecce, con il riepilogo di fine volée e quello dopo "Fine".
 class VistaSegnapunti extends WatchUi.View {
     hidden var _segnapunti as Segnapunti;
     hidden var _archivio as Archivio;
@@ -14,6 +15,12 @@ class VistaSegnapunti extends WatchUi.View {
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
+        var riepilogo = _segnapunti.riepilogo;
+        if (riepilogo != null) {
+            Tabellone.disegnaPezzi(dc, Riepiloghi.fine(dc, riepilogo, _segnapunti.pagina,
+                _segnapunti.statoConclusa(), Tabellone.finestrella()));
+            return;
+        }
         var s = _segnapunti.simulazione();
         if (s == null) {
             Disegno.righe(dc, [
@@ -23,6 +30,11 @@ class VistaSegnapunti extends WatchUi.View {
                 new Disegno.Riga(Testi.di(Disegno.touch() ? Rez.Strings.ToccaUscire : Rez.Strings.PremiUscire),
                     Graphics.FONT_XTINY, false),
             ] as Array<Disegno.Riga>);
+            return;
+        }
+        var pausa = _segnapunti.pausa;
+        if (pausa != null) {
+            Tabellone.disegnaPezzi(dc, Riepiloghi.volee(dc, s, pausa, Tabellone.finestrella()));
             return;
         }
         Tabellone.disegna(dc, dati(s, _segnapunti.scelta));
@@ -41,19 +53,26 @@ class VistaSegnapunti extends WatchUi.View {
         }
         d.scelta = s.completa() ? null : s.valori[scelta];
         d.totale = Testi.di(Rez.Strings.Tot) + " " + Conti.totale(s);
+        // Le frecce delle volée finite che il server non ha ancora: se è partito tutto non si dice niente.
+        var indietro = s.confine() - s.confermate;
         if (s.problema != null) {
             d.stato = Testi.problema(s.problema as String);
         } else if (s.completa()) {
-            d.stato = Testi.di(Rez.Strings.Completa);
+            d.stato = Testi.di(Disegno.touch() ? Rez.Strings.ToccaFine : Rez.Strings.PremiFine);
+        } else if (indietro > 0) {
+            d.stato = Testi.di(Rez.Strings.DaInviare) + " " + indietro;
         }
         return d;
     }
 }
 
-//! Su/giù scelgono il valore, conferma lo segna, indietro cancella l'ultima (con domanda). Si esce con
-//! indietro quando non ci sono frecce, o dal menu (tenere premuto).
+//! Su/giù scelgono il valore, conferma lo segna, indietro cancella l'ultima (con domanda). A simulazione completa
+//! conferma chiede "Fine". Si esce con indietro quando non ci sono frecce, o dal menu (tenere premuto), dove c'è
+//! anche "Fine".
 class ComandiSegnapunti extends WatchUi.BehaviorDelegate {
     hidden var _segnapunti as Segnapunti;
+    //! Fa sparire il riepilogo di fine volée.
+    hidden var _timer as Timer.Timer or Null;
 
     function initialize(segnapunti as Segnapunti) {
         BehaviorDelegate.initialize();
@@ -61,12 +80,18 @@ class ComandiSegnapunti extends WatchUi.BehaviorDelegate {
     }
 
     function onSelect() as Boolean {
-        if (_segnapunti.simulazione() == null) {
+        var prima = _segnapunti.pausa;
+        var azione = _segnapunti.premi(_segnapunti.adesso());
+        if (azione == AZIONE_ESCI) {
             esci();
-        } else {
-            _segnapunti.conferma(_segnapunti.adesso());
-            WatchUi.requestUpdate();
+            return true;
         }
+        if (azione == AZIONE_CHIEDI_FINE) {
+            chiediFine(_segnapunti);
+        } else if (prima == null && _segnapunti.pausa != null) {
+            avviaTimer();
+        }
+        WatchUi.requestUpdate();
         return true;
     }
 
@@ -83,10 +108,11 @@ class ComandiSegnapunti extends WatchUi.BehaviorDelegate {
     }
 
     function onBack() as Boolean {
+        var azione = _segnapunti.indietro();
         var s = _segnapunti.simulazione();
-        if (s == null || s.frecce.size() == 0) {
+        if (azione == AZIONE_ESCI) {
             esci();
-        } else {
+        } else if (s != null) {
             chiediCancella(_segnapunti, s);
         }
         return true;
@@ -94,16 +120,32 @@ class ComandiSegnapunti extends WatchUi.BehaviorDelegate {
 
     function onMenu() as Boolean {
         var s = _segnapunti.simulazione();
-        if (s == null) {
+        if (s == null || _segnapunti.riepilogo != null) {
             return false;
         }
+        _segnapunti.chiudiPausa();
         var menu = new WatchUi.Menu2({ :title => Rez.Strings.Menu });
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.Esci, null, :esci, null));
         if (s.frecce.size() > 0) {
+            menu.addItem(new WatchUi.MenuItem(Rez.Strings.Fine, null, :fine, null));
             menu.addItem(new WatchUi.MenuItem(Rez.Strings.CancellaFreccia, null, :cancella, null));
         }
         WatchUi.pushView(menu, new ComandiMenuSegnapunti(_segnapunti), WatchUi.SLIDE_UP);
         return true;
+    }
+
+    function finePausa() as Void {
+        _segnapunti.chiudiPausa();
+        WatchUi.requestUpdate();
+    }
+
+    hidden function avviaTimer() as Void {
+        if (_timer != null) {
+            (_timer as Timer.Timer).stop();
+        }
+        var timer = new Timer.Timer();
+        timer.start(method(:finePausa), Segnapunti.PAUSA_MS, false);
+        _timer = timer;
     }
 
     hidden function esci() as Void {
@@ -115,6 +157,22 @@ class ComandiSegnapunti extends WatchUi.BehaviorDelegate {
         var domanda = Testi.di(Rez.Strings.CancellaDomanda) + " (" + s.valore(s.frecce.size() - 1) + ")";
         WatchUi.pushView(new WatchUi.Confirmation(domanda), new ConfermaCancella(segnapunti),
             WatchUi.SLIDE_IMMEDIATE);
+    }
+
+    //! La domanda di "Fine": se mancano frecce lo dice.
+    static function domandaFine(s as Simulazione) as String {
+        var mancano = s.frecceTotali() - s.frecce.size();
+        return mancano > 0
+            ? Lang.format(Testi.di(Rez.Strings.FineMancano), [mancano])
+            : Testi.di(Rez.Strings.FineDomanda);
+    }
+
+    static function chiediFine(segnapunti as Segnapunti) as Void {
+        var s = segnapunti.simulazione();
+        if (s != null) {
+            WatchUi.pushView(new WatchUi.Confirmation(domandaFine(s)), new ConfermaFine(segnapunti),
+                WatchUi.SLIDE_IMMEDIATE);
+        }
     }
 }
 
@@ -133,6 +191,8 @@ class ComandiMenuSegnapunti extends WatchUi.Menu2InputDelegate {
         if (voce.getId() == :esci) {
             _segnapunti.esci();
             WatchUi.popView(WatchUi.SLIDE_RIGHT);
+        } else if (voce.getId() == :fine) {
+            ComandiSegnapunti.chiediFine(_segnapunti);
         } else if (s != null) {
             ComandiSegnapunti.chiediCancella(_segnapunti, s);
         }
@@ -150,6 +210,23 @@ class ConfermaCancella extends WatchUi.ConfirmationDelegate {
     function onResponse(risposta as WatchUi.Confirm) as Boolean {
         if (risposta == WatchUi.CONFIRM_YES) {
             _segnapunti.annulla(_segnapunti.adesso());
+        }
+        return true;
+    }
+}
+
+//! Dopo il sì la stessa schermata del segnapunti mostra il riepilogo.
+class ConfermaFine extends WatchUi.ConfirmationDelegate {
+    hidden var _segnapunti as Segnapunti;
+
+    function initialize(segnapunti as Segnapunti) {
+        ConfirmationDelegate.initialize();
+        _segnapunti = segnapunti;
+    }
+
+    function onResponse(risposta as WatchUi.Confirm) as Boolean {
+        if (risposta == WatchUi.CONFIRM_YES) {
+            _segnapunti.concludi(_segnapunti.adesso());
         }
         return true;
     }

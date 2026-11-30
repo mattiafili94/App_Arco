@@ -23,6 +23,8 @@ class Invio {
     //! I numeri delle frecce che ci sono dentro.
     hidden var _buone as Array<Number> = [] as Array<Number>;
     hidden var _cancellate as Array<Number> = [] as Array<Number>;
+    //! Nella richiesta c'è anche "conclusa".
+    hidden var _fine as Boolean = false;
     hidden var _segreto as String or Null;
     //! Qualcuno ha chiesto di mandare anche la volée non finita.
     hidden var _tutto as Boolean = false;
@@ -70,6 +72,11 @@ class Invio {
             _cancellate = pacco.cancellate;
             _segreto = segreto;
             var testata = s.testata();
+            // Dopo "conclusa" il server non accetta altro: va con le ultime frecce, mai prima.
+            _fine = s.conclusa && !pacco.troncato;
+            if (_fine) {
+                testata["conclusa"] = true;
+            }
             // In background la memoria è poca: la simulazione intera non serve più.
             s = null;
             _server.invia(segreto, [testata] as Array<Dictionary<String, Object> >, pacco.frecce, method(:suInvio));
@@ -143,8 +150,11 @@ class Invio {
             return;
         }
         s.conferma(_buone, _cancellate);
-        // Quella che non si segna più, una volta mandata tutta, non serve.
-        if (!id.equals(_archivio.idCorrente()) && s.inAttesa() == 0) {
+        // Quella che non si segna più, una volta mandata tutta, non serve. Se "Fine" è stato premuto mentre la
+        // richiesta era in viaggio, resta da dirlo al server.
+        if (!id.equals(_archivio.idCorrente()) && s.inAttesa() == 0 && (!s.conclusa || _fine)) {
+            // Via la copia prima di cancellare: in background, con tutte e due, la memoria non basta.
+            s = null;
             _archivio.rimuovi(id);
         } else {
             _archivio.salvaCoda(s);

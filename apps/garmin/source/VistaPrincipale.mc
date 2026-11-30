@@ -12,35 +12,54 @@ class VistaPrincipale extends WatchUi.View {
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
+        var aperta = daContinuare(_orologio);
+        if (aperta != null) {
+            Tabellone.disegnaPezzi(dc, Riepiloghi.ripresa(dc, aperta, Tabellone.finestrella()));
+        } else {
+            Disegno.righe(dc, righe());
+        }
+    }
+
+    //! "Continua la simulazione?" si chiede a orologio collegato, finché non si risponde.
+    static function daContinuare(orologio as Orologio) as Simulazione or Null {
+        return orologio.proponiRipresa && orologio.collegamento.fase == FASE_COLLEGATO
+            ? Chiusura.aperta(orologio.archivio) : null;
+    }
+
+    //! Come si riconosce una simulazione: "18 m · 12/60".
+    static function descrizione(s as Simulazione) as String {
+        return s.nome + " · " + s.frecce.size() + "/" + s.frecceTotali();
+    }
+
+    hidden function righe() as Array<Disegno.Riga> {
         var c = _orologio.collegamento;
-        var righe;
         if (c.fase == FASE_CODICE) {
-            righe = [
+            return [
                 new Disegno.Riga(Testi.di(Rez.Strings.CodicePer), Graphics.FONT_XTINY, false),
                 new Disegno.Riga(c.codice as String, Graphics.FONT_LARGE, true),
                 new Disegno.Riga(
                     c.errore != null ? Testi.errore(c.errore) : Testi.di(Rez.Strings.DoveScriverlo),
                     Graphics.FONT_XTINY, false),
-            ];
-        } else if (c.fase == FASE_COLLEGATO) {
+            ] as Array<Disegno.Riga>;
+        }
+        if (c.fase == FASE_COLLEGATO) {
             var stato = statoInvio();
-            righe = [
+            return [
                 new Disegno.Riga(stato != null ? stato : Testi.di(Rez.Strings.Ciao),
                     stato != null ? Graphics.FONT_XTINY : Graphics.FONT_SMALL, false),
                 new Disegno.Riga(c.nome, Graphics.FONT_LARGE, true),
                 new Disegno.Riga(Testi.di(Disegno.touch() ? Rez.Strings.ToccaMenu : Rez.Strings.PremiMenu),
                     Graphics.FONT_XTINY, false),
-            ];
-        } else if (c.fase == FASE_ERRORE) {
-            righe = [
+            ] as Array<Disegno.Riga>;
+        }
+        if (c.fase == FASE_ERRORE) {
+            return [
                 new Disegno.Riga(Testi.errore(c.errore), Graphics.FONT_SMALL, false),
                 new Disegno.Riga(Testi.di(Disegno.touch() ? Rez.Strings.ToccaRiprova : Rez.Strings.PremiRiprova),
                     Graphics.FONT_XTINY, false),
-            ];
-        } else {
-            righe = [new Disegno.Riga(Testi.di(Rez.Strings.Preparo), Graphics.FONT_SMALL, false)];
+            ] as Array<Disegno.Riga>;
         }
-        Disegno.righe(dc, righe as Array<Disegno.Riga>);
+        return [new Disegno.Riga(Testi.di(Rez.Strings.Preparo), Graphics.FONT_SMALL, false)] as Array<Disegno.Riga>;
     }
 
     //! La cosa da sapere sulle simulazioni, o null.
@@ -54,12 +73,16 @@ class VistaPrincipale extends WatchUi.View {
             return Testi.di(Rez.Strings.ContinuataTelefono);
         }
         var attesa = archivio.inAttesa();
-        return attesa > 0 ? Testi.di(Rez.Strings.DaInviare) + " " + attesa : null;
+        if (attesa > 0) {
+            return Testi.di(Rez.Strings.DaInviare) + " " + attesa;
+        }
+        return Chiusura.fineInAttesa(archivio) ? Testi.di(Rez.Strings.FineDaInviare) : null;
     }
 }
 
 //! I comandi: vanno sia con i tasti sia col touch (BehaviorDelegate).
-//! Conferma (tasto o tocco) = menu o "riprova"; tasto menu = menu; indietro = esce dall'app.
+//! Conferma (tasto o tocco) = menu o "riprova"; tasto menu = menu; indietro = esce dall'app. Quando chiede se
+//! continuare: conferma = sì, indietro = no.
 class ComandiPrincipale extends WatchUi.BehaviorDelegate {
     hidden var _orologio as Orologio;
 
@@ -69,12 +92,24 @@ class ComandiPrincipale extends WatchUi.BehaviorDelegate {
     }
 
     function onSelect() as Boolean {
-        if (_orologio.collegamento.fase == FASE_COLLEGATO) {
+        if (VistaPrincipale.daContinuare(_orologio) != null) {
+            _orologio.proponiRipresa = false;
+            NuovaSimulazione.continua(_orologio);
+        } else if (_orologio.collegamento.fase == FASE_COLLEGATO) {
             apriMenu();
         } else {
             _orologio.collegamento.riprova();
         }
         return true;
+    }
+
+    function onBack() as Boolean {
+        if (VistaPrincipale.daContinuare(_orologio) != null) {
+            _orologio.proponiRipresa = false;
+            WatchUi.requestUpdate();
+            return true;
+        }
+        return false;
     }
 
     function onMenu() as Boolean {
@@ -86,12 +121,13 @@ class ComandiPrincipale extends WatchUi.BehaviorDelegate {
     }
 
     hidden function apriMenu() as Void {
+        // Aperto il menu, la domanda è superata ("Continua" è la prima voce).
+        _orologio.proponiRipresa = false;
         var archivio = _orologio.archivio;
         var menu = new WatchUi.Menu2({ :title => Rez.Strings.Menu });
         var s = archivio.corrente();
         if (s != null) {
-            menu.addItem(new WatchUi.MenuItem(Rez.Strings.Continua,
-                s.nome + " · " + s.frecce.size() + "/" + s.frecceTotali(), :continua, null));
+            menu.addItem(new WatchUi.MenuItem(Rez.Strings.Continua, VistaPrincipale.descrizione(s), :continua, null));
         }
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.NuovaSimulazione, null, :nuova, null));
         if (archivio.problema() != null) {
@@ -115,7 +151,7 @@ class ComandiMenu extends WatchUi.Menu2InputDelegate {
     function onSelect(voce as WatchUi.MenuItem) as Void {
         var id = voce.getId();
         if (id == :nuova) {
-            NuovaSimulazione.menuFormati(_orologio);
+            NuovaSimulazione.avvia(_orologio);
         } else if (id == :continua) {
             NuovaSimulazione.apri(_orologio);
         } else if (id == :riprova) {
@@ -125,8 +161,8 @@ class ComandiMenu extends WatchUi.Menu2InputDelegate {
         } else if (id == :scollega) {
             // Via il menu, poi la domanda: dopo la risposta si torna alla schermata principale.
             WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
-            var domanda = _orologio.archivio.inAttesa() > 0
-                ? Rez.Strings.ScollegaConFrecce : Rez.Strings.ScollegaDomanda;
+            var daMandare = _orologio.archivio.inAttesa() > 0 || Chiusura.fineInAttesa(_orologio.archivio);
+            var domanda = daMandare ? Rez.Strings.ScollegaConFrecce : Rez.Strings.ScollegaDomanda;
             WatchUi.pushView(new WatchUi.Confirmation(Testi.di(domanda)),
                 new ConfermaScollega(_orologio.collegamento), WatchUi.SLIDE_IMMEDIATE);
         }

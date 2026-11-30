@@ -5,6 +5,21 @@ import Toybox.WatchUi;
 //! "Nuova simulazione": formato, poi la distanza (outdoor) e il bersaglio, quando c'è da scegliere. In ogni menu
 //! la scelta dell'ultima volta è in cima. Ogni menu prende il posto del precedente.
 module NuovaSimulazione {
+    //! La voce "Nuova simulazione". Se ce n'è una aperta con delle frecce, prima si chiede se chiuderla: lasciata
+    //! aperta, sull'orologio non si riprende più (si finisce dal telefono).
+    function avvia(orologio as Orologio) as Void {
+        orologio.chiudiPrima = false;
+        var aperta = Chiusura.aperta(orologio.archivio);
+        if (aperta == null) {
+            menuFormati(orologio);
+            return;
+        }
+        var menu = new WatchUi.Menu2({ :title => Rez.Strings.Aperta });
+        menu.addItem(new WatchUi.MenuItem(Rez.Strings.FineENuova, VistaPrincipale.descrizione(aperta), :chiudi, null));
+        menu.addItem(new WatchUi.MenuItem(Rez.Strings.LasciaAperta, Rez.Strings.FinisciTelefono, :lascia, null));
+        WatchUi.switchToView(menu, new SceltaAperta(orologio), WatchUi.SLIDE_LEFT);
+    }
+
     function menuFormati(orologio as Orologio) as Void {
         var ultima = orologio.archivio.ultimaScelta();
         var formati = Formati.elenco(Formati.carica(), ultima == null ? null : ultima[0] as String);
@@ -63,10 +78,22 @@ module NuovaSimulazione {
             as Void {
         var s = Formati.nuova(Formati.carica(), formato, metri, bersaglio, Time.now().value());
         orologio.archivio.salvaScelta(formato, metri, bersaglio);
-        orologio.archivio.nuovaCorrente(s);
-        // Quella di prima, se aveva frecce a metà volée, parte adesso.
-        orologio.invio.spedisci(false);
+        passaA(orologio, s, Time.now().value());
         apri(orologio);
+    }
+
+    //! La nuova prende il posto di quella di prima, chiudendola se si è scelto "Fine e nuova".
+    function passaA(orologio as Orologio, s as Simulazione, adesso as Number) as Void {
+        var prima = Chiusura.aperta(orologio.archivio);
+        if (orologio.chiudiPrima && prima != null) {
+            Chiusura.concludi(orologio.archivio, prima, adesso);
+        }
+        // L'invio ne legge un'altra copia: questa non serve più.
+        prima = null;
+        orologio.chiudiPrima = false;
+        orologio.archivio.nuovaCorrente(s);
+        // Quella di prima, se aveva frecce a metà volée o "Fine", parte adesso.
+        orologio.invio.spedisci(false);
     }
 
     //! Il segnapunti della simulazione in corso, al posto del menu.
@@ -74,6 +101,27 @@ module NuovaSimulazione {
         var segnapunti = new Segnapunti(orologio.archivio, orologio.invio);
         WatchUi.switchToView(new VistaSegnapunti(segnapunti, orologio.archivio),
             new ComandiSegnapunti(segnapunti), WatchUi.SLIDE_LEFT);
+    }
+
+    //! Il segnapunti sopra la schermata principale ("Continua la simulazione?").
+    function continua(orologio as Orologio) as Void {
+        var segnapunti = new Segnapunti(orologio.archivio, orologio.invio);
+        WatchUi.pushView(new VistaSegnapunti(segnapunti, orologio.archivio),
+            new ComandiSegnapunti(segnapunti), WatchUi.SLIDE_LEFT);
+    }
+}
+
+class SceltaAperta extends WatchUi.Menu2InputDelegate {
+    hidden var _orologio as Orologio;
+
+    function initialize(orologio as Orologio) {
+        Menu2InputDelegate.initialize();
+        _orologio = orologio;
+    }
+
+    function onSelect(voce as WatchUi.MenuItem) as Void {
+        _orologio.chiudiPrima = voce.getId() == :chiudi;
+        NuovaSimulazione.menuFormati(_orologio);
     }
 }
 

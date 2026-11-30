@@ -847,3 +847,14 @@ senza `distanza` usano quella scelta (outdoor) o non ne hanno (campagna e 3D); n
   telefono" o "conclusa" la tolgono dall'orologio. Scollegando, le frecce non inviate si perdono (con avviso).
 - In background l'app andava in "Out Of Memory": frecce salvate come numeri, 6 per richiesta, stato dell'invio
   in una chiave piccola. Non si manda `conclusa`: "Fine" e riepilogo sono la PR 7.
+
+## Orologio, PR 7: riepiloghi, vibrazioni e "Fine" (30/11/2026)
+
+- "Fine" (menu del segnapunti, o conferma a gara completa) vale anche con frecce mancanti, con domanda che lo dice.
+  `conclusa: true` parte con le ultime frecce o dopo; la simulazione resta sull'orologio finché il server non l'ha.
+- "Nuova simulazione" con una aperta chiede "Fine e nuova" o "Lascia aperta" (scelta nostra: lasciata aperta
+  sull'orologio non si riprende più). La chiusura avviene solo quando la nuova nasce, non tornando indietro.
+- "Continua la simulazione?" sta nella schermata principale, non in una finestra di sistema: conferma = sì.
+- "Da inviare" sul segnapunti conta solo le volée finite; il riepilogo di fine volée dura 2,5 s e non segna frecce.
+- I conteggi si leggono dal JSON dei formati solo al momento di "Fine"; i test usano gli esempi della web app.
+- In background cancellare una simulazione tenendone la copia dava "Out Of Memory": prima si lascia la copia.

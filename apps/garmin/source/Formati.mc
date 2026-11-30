@@ -36,6 +36,11 @@ module Formati {
         throw new Lang.InvalidValueException("Formato sconosciuto: " + codice);
     }
 
+    //! I due conteggi in fondo al punteggio: [{"etichetta", "valori"}].
+    function conteggi(dati as Dictionary, codice as String) as Array<Dictionary> {
+        return formato(dati, codice)["conteggi"] as Array<Dictionary>;
+    }
+
     function etichettaBersaglio(dati as Dictionary, bersaglio as String) as String {
         return ((dati["bersagli"] as Dictionary)[bersaglio] as Dictionary)["etichetta"] as String;
     }

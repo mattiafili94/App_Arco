@@ -47,6 +47,8 @@ class Simulazione {
     //! Cancellate ancora da dire al server: [numero, indice, valore (come in `frecce`), orario].
     var cancellate as Array<Array<Number> > = [] as Array<Array<Number> >;
     var prossimo as Number = 0;
+    //! "Fine": non si segna più. Resta sull'orologio finché il server non l'ha saputo.
+    var conclusa as Boolean = false;
     //! Perché è stata messa da parte ("errore" o "data"); null = si manda normalmente.
     var problema as String or Null;
 
@@ -72,15 +74,21 @@ class Simulazione {
         s.numeri = d["n"] as Array<Number>;
         s.orari = d["t"] as Array<Number>;
         s.prossimo = d["s"] as Number;
+        // Quelle non concluse (e quelle salvate prima di "Fine") non ce l'hanno.
+        s.conclusa = d.hasKey("fine");
         return s;
     }
 
     function dizionario() as Dictionary<String, Object or Null> {
-        return {
+        var d = {
             "id" => id, "p" => prefisso, "f" => formato, "d" => distanza, "b" => bersaglio, "g" => giorno,
             "c" => creata, "m" => modificata, "nome" => nome, "u" => unita, "pr" => prove, "val" => valori,
             "pt" => punti, "v" => frecce, "n" => numeri, "t" => orari, "s" => prossimo,
-        };
+        } as Dictionary<String, Object or Null>;
+        if (conclusa) {
+            d["fine"] = true;
+        }
+        return d;
     }
 
     //! Lo stato dell'invio si salva a parte, in piccolo: [confermate, cancellate, problema]. In background non c'è
@@ -171,7 +179,7 @@ class Simulazione {
 
     //! C'è qualcosa da mandare adesso? `tutto` = anche le frecce della volée non finita.
     function daInviare(tutto as Boolean) as Boolean {
-        return cancellate.size() > 0 || confermate < (tutto ? frecce.size() : confine());
+        return conclusa || cancellate.size() > 0 || confermate < (tutto ? frecce.size() : confine());
     }
 
     //! Le prossime frecce da mandare, al massimo `massimo`. Prima le cancellate: liberano il posto alle nuove
@@ -213,7 +221,7 @@ class Simulazione {
         cancellate = restano;
     }
 
-    //! La riga per `p_simulazioni`. In questa versione non si manda mai "conclusa".
+    //! La riga per `p_simulazioni`. "conclusa" la aggiunge `Invio`, quando partono anche le ultime frecce.
     function testata() as Dictionary<String, Object> {
         var riga = {
             "id" => id,
