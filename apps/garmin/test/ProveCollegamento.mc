@@ -1,3 +1,4 @@
+import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.Test;
 import Toybox.WatchUi;
@@ -23,17 +24,77 @@ function segretoLungoECasuale(logger as Logger) as Boolean {
 
 (:test)
 function letturaDelCodice(logger as Logger) as Boolean {
-    Verifica.uguali(Risposte.codice(200, "A7KM2P"), "A7KM2P");
-    Verifica.uguali(Risposte.codice(200, "a7km2p"), "A7KM2P");
-    // Così arriva davvero dal server (testo con le virgolette del JSON).
-    Verifica.uguali(Risposte.codice(200, "\"A7KM2P\""), "A7KM2P");
-    Verifica.uguali(Risposte.codice(200, "\\\"A7KM2P\\\"\n"), "A7KM2P");
-    Test.assert(Risposte.codice(200, "A7KM2") == null);
-    Test.assert(Risposte.codice(200, "\"A7KM2PP\"") == null);
-    Test.assert(Risposte.codice(200, "A7KM0P") == null);
-    Test.assert(Risposte.codice(200, { "codice" => "A7KM2P" }) == null);
-    Test.assert(Risposte.codice(409, "A7KM2P") == null);
+    // Così arriva dal server (`orologio_nuovo_codice`): un oggetto JSON.
+    Verifica.uguali(Risposte.codice(200, { "codice" => "A7KM2P" }), "A7KM2P");
+    Test.assert(Risposte.codice(200, { "codice" => "A7KM2" }) == null);
+    Test.assert(Risposte.codice(200, { "codice" => "A7KM2PP" }) == null);
+    Test.assert(Risposte.codice(200, { "codice" => "A7KM0P" }) == null);
+    Test.assert(Risposte.codice(200, { "codice" => 234567 }) == null);
+    Test.assert(Risposte.codice(200, {}) == null);
+    // Una stringa da sola l'orologio vero non la riceve: non si legge più.
+    Test.assert(Risposte.codice(200, "A7KM2P") == null);
+    Test.assert(Risposte.codice(409, { "codice" => "A7KM2P" }) == null);
     Test.assert(Risposte.codice(200, null) == null);
+    return true;
+}
+
+//! Il simulatore accetta risposte che l'orologio vero rifiuta: tutto si chiede e si riceve come oggetto JSON.
+(:test)
+function tutteLeRichiesteVoglionoJson(logger as Logger) as Boolean {
+    var server = new ServerSpia();
+    var risposta = new Collegamento(server, new ArchivioFinto(null, null), null).method(:suCodice);
+    server.nuovo("impronta", risposta);
+    server.stato("segreto", risposta);
+    server.invia("segreto", [] as Array<Dictionary<String, Object> >, [] as Array<Dictionary<String, Object> >,
+        risposta);
+    server.inviaSessioni("segreto", [] as Array<Dictionary<String, Object> >, risposta);
+    Verifica.uguali(server.funzioni.toString(),
+        ["orologio_nuovo_codice", "orologio_stato", "orologio_invia", "orologio_invia_sessioni"].toString());
+    for (var i = 0; i < server.tipi.size(); i++) {
+        Verifica.uguali(server.tipi[i], Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON);
+    }
+    return true;
+}
+
+//! Il numero dell'errore si vede dove serve per capire: rete e server.
+(:test)
+function numeroDellErrore(logger as Logger) as Boolean {
+    Verifica.uguali(Testi.errore(Risposte.ERRORE_RETE, -400), Testi.di(Rez.Strings.ErroreRete) + "\n(-400)");
+    Verifica.uguali(Testi.errore(Risposte.ERRORE_SERVER, 404), Testi.di(Rez.Strings.ErroreServer) + "\n(404)");
+    Verifica.uguali(Testi.errore(Risposte.ERRORE_TELEFONO, -104), Testi.di(Rez.Strings.ErroreTelefono));
+    Verifica.uguali(Testi.errore(Risposte.ERRORE_OCCUPATO, 503), Testi.di(Rez.Strings.ErroreOccupato));
+
+    var c = new Collegamento(new ServerFinto(), new ArchivioFinto(null, null), null);
+    c.avvia();
+    c.suCodice(-400, null);
+    Verifica.uguali(c.numero, -400);
+    c.riprova();
+    c.suCodice(200, { "codice" => "ABC234" });
+    c.ogniTanto(0);
+    c.suStato(404, null);
+    Verifica.uguali(c.numero, 404);
+    return true;
+}
+
+//! Con il numero in fondo, la schermata sta ancora tutta sullo schermo e il numero non viene tagliato.
+(:test)
+function schermateDiErroreCiStanno(logger as Logger) as Boolean {
+    var dc = Schermo.tela();
+    var c = new Collegamento(new ServerFinto(), new ArchivioFinto(null, null), null);
+    c.codice = "ABC234";
+    c.numero = -1001;
+    var fasi = [FASE_ERRORE, FASE_CODICE] as Array<Fase>;
+    var errori = [Risposte.ERRORE_RETE, Risposte.ERRORE_SERVER] as Array<Risposte.Errore>;
+    for (var f = 0; f < fasi.size(); f++) {
+        for (var e = 0; e < errori.size(); e++) {
+            c.fase = fasi[f];
+            c.errore = errori[e];
+            var pagina = Disegno.impagina(dc, VistaPrincipale.righeCollegamento(c));
+            logger.debug(pagina.testi.toString() + " fino a " + pagina.fine + " su " + dc.getHeight());
+            Test.assertMessage(pagina.fine <= dc.getHeight(), "esce sotto");
+            Test.assertMessage(pagina.testi.toString().find("(-1001)") != null, "il numero non si vede");
+        }
+    }
     return true;
 }
 
@@ -70,7 +131,7 @@ function primoAvvioFinoAlCollegamento(logger as Logger) as Boolean {
     Verifica.uguali(server.ultimo, Segreto.impronta(segreto));
     Verifica.uguali(c.fase, FASE_PREPARO);
 
-    c.suCodice(200, "ABC234");
+    c.suCodice(200, { "codice" => "ABC234" });
     Verifica.uguali(c.fase, FASE_CODICE);
     Verifica.uguali(c.codice, "ABC234");
 
@@ -101,7 +162,7 @@ function codiceScadutoNeChiedeUnoNuovo(logger as Logger) as Boolean {
     var c = new Collegamento(server, archivio, null);
     c.avvia();
     var segreto = archivio.segreto();
-    c.suCodice(200, "ABC234");
+    c.suCodice(200, { "codice" => "ABC234" });
     c.ogniTanto(0);
     c.suStato(-104, null);
     Verifica.uguali(c.errore, Risposte.ERRORE_TELEFONO);

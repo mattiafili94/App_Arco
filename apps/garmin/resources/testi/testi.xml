@@ -9,7 +9,7 @@
     <string id="PremiRiprova">Premi per riprovare</string>
     <string id="ToccaRiprova">Tocca per riprovare</string>
     <string id="ErroreTelefono">Telefono non raggiungibile. Apri Garmin Connect.</string>
-    <string id="ErroreRete">Internet non raggiungibile sul telefono.</string>
+    <string id="ErroreRete">Internet non raggiungibile.</string>
     <string id="ErroreOccupato">Server occupato. Riprova tra qualche minuto.</string>
     <string id="ErroreServer">Errore del server.</string>
     <string id="Menu">Menu</string>

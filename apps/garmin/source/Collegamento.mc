@@ -15,6 +15,8 @@ class Collegamento {
     var nome as String = "";
     //! L'errore della fase errore, o un avviso mentre si mostra il codice (null = nessuno).
     var errore as Risposte.Errore or Null;
+    //! Il codice HTTP o Garmin dell'ultimo errore: si mostra per capire cosa succede sull'orologio vero.
+    var numero as Number = 0;
 
     hidden var _server as Server;
     hidden var _archivio as Archivio;
@@ -104,6 +106,7 @@ class Collegamento {
         } else {
             fase = FASE_ERRORE;
             errore = Risposte.errore(stato);
+            numero = stato;
         }
         avvisa();
     }
@@ -118,6 +121,7 @@ class Collegamento {
             // Mentre si mostra il codice si riprova da soli; da collegato si resta collegati (niente rete).
             if (fase == FASE_CODICE) {
                 errore = Risposte.errore(stato);
+                numero = stato;
                 avvisa();
             }
             return;

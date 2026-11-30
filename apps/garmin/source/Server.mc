@@ -10,14 +10,14 @@ typedef Risposta as Method(stato as Number, dati as Dictionary or String or Null
 class Server {
     function initialize() {}
 
-    //! Chiede un codice nuovo per l'impronta. Il server risponde `"A7KM2P"` (una stringa JSON da sola):
-    //! Connect IQ come JSON la rifiuta (-400), quindi si legge come testo, virgolette comprese.
+    //! Chiede un codice nuovo per l'impronta. Risposta: `{"codice": "A7KM2P"}`.
+    //! Tutte le risposte devono essere oggetti JSON: l'orologio vero non legge altro.
     function nuovo(impronta as String, risposta as Risposta) as Void {
-        chiama("orologio_nuovo", {
+        chiama("orologio_nuovo_codice", {
             "p_impronta" => impronta,
             "p_nome" => Configurazione.NOME_OROLOGIO,
             "p_piattaforma" => Configurazione.PIATTAFORMA,
-        }, Communications.HTTP_RESPONSE_CONTENT_TYPE_TEXT_PLAIN, risposta);
+        }, Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON, risposta);
     }
 
     //! Collegato o no, e il nome dell'atleta. Risposta: `{"collegato", "nome_atleta"}`.
