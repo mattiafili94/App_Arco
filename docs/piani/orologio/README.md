@@ -23,7 +23,8 @@ nella tabella. Le regole comuni sono quelle di `docs/piani/README.md` (test prim
   arrivate si perdono). Finita, si corregge dal telefono come oggi. Iniziare sul telefono e continuare
   sull'orologio: per ora no.
 - **Contafrecce**: sessioni con codice unico e tipo d'arco (`sessioni_frecce`), sommate a parte: nell'app
-  "Frecce libere: 40 + 120 dall'orologio". Così telefono e orologio non si pestano i piedi.
+  "Frecce libere: 40 + 120 dall'orologio". Così telefono e orologio non si pestano i piedi. Le sessioni chiuse si
+  modificano o si eliminano dall'app; da lì l'orologio non le sovrascrive.
 - **Rete**: su Garmin passa dall'app Garmin Connect del telefono (Bluetooth). Senza rete le frecce restano
   sull'orologio e partono dopo. Il Bluetooth diretto con la web app **non si fa** (Garmin non lo permette).
 - **Regole dei formati**: un file JSON generato da `packages/shared/src/segnapunti.ts`, usato da tutti gli
@@ -47,7 +48,7 @@ nella tabella. Le regole comuni sono quelle di `docs/piani/README.md` (test prim
 | 8 | 1.0 | fatta | Sonnet 5.5 medio | PR 7 unita |
 | 9 | 1.0 | fatta | Sonnet 5.5 alto; revisione Opus | PR 1 unita |
 | 10 | 1.0 | fatta | Sonnet 5.5 alto | PR 6 e 9 unite |
-| 10b | 1.0 | [pr-10b-correggere-sessioni-orologio.md](pr-10b-correggere-sessioni-orologio.md) | Sonnet 5.5 alto | PR 10 unita |
+| 10b | 1.0 | fatta | Sonnet 5.5 alto | PR 10 unita |
 | — | 1.1 | [versione-1-1-wear-os.md](versione-1-1-wear-os.md) | Opus per la base, poi Sonnet | 1.0 finita, un atleta con Wear OS |
 | 11–12 | 1.2 | [versione-1-2-conteggio-automatico.md](versione-1-2-conteggio-automatico.md) | **Opus 5.5 alto** | 1.0 finita |
 

@@ -639,6 +639,28 @@ export async function simulaSupabase(
       return json(route, riga)
     }
 
+    // La correzione di una sessione del contafrecce: solo chiuse (o di un giorno passato), poi è del telefono.
+    if (url.pathname === '/rest/v1/rpc/correggi_sessione_frecce') {
+      const p = richiesta.postDataJSON() as {
+        p_id: string
+        p_frecce: number
+        p_eliminata: boolean
+        p_modificato_il: string
+      }
+      const riga = sessioniFrecce.find((r) => r.id === p.p_id)
+      if (!riga) return json(route, { id: null })
+      if (riga.chiusa) {
+        Object.assign(riga, {
+          frecce: p.p_frecce,
+          eliminata: p.p_eliminata,
+          modificato_il: p.p_modificato_il,
+          padrone: 'telefono',
+          aggiornato_il: new Date().toISOString(),
+        })
+      }
+      return json(route, riga)
+    }
+
     // L'orologio: collegare con il codice (che vale una volta sola), elencare e scollegare.
     if (url.pathname === '/rest/v1/rpc/miei_orologi') return json(route, orologi)
     if (url.pathname === '/rest/v1/rpc/conferma_orologio') {
