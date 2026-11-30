@@ -867,3 +867,12 @@ senza `distanza` usano quella scelta (outdoor) o non ne hanno (campagna e 3D); n
 - Un'icona PNG per taglia, disegnata da `icone.mjs` senza dipendenze (un SVG veniva ridimensionato come il PNG).
 - La nota sui dati (richiesta dalle regole Garmin) sta nella descrizione dello store: niente pagina a parte.
 - Nella web app l'indirizzo dello store è `LINK_STORE_GARMIN`: finché è `null` resta "in arrivo".
+
+## Orologio, PR 10: contafrecce e riquadro rapido (30/11/2026)
+
+- Contafrecce: la sessione si riprende nello stesso giorno (il giorno dopo si chiude); parte ogni 10 tocchi,
+  uscendo e chiudendo. Su un touch il tocco apre la pausa (come "conferma"), si conta scorrendo.
+- "Oggi N frecce" viene da un conto a parte sull'orologio (le frecce già mandate escono dalla memoria).
+- Riquadro: glance dell'app dove c'è. Sull'Instinct 2X (API 3.4) servirebbe un'altra app che non potrebbe leggere
+  i dati di questa: niente riquadro, il numero sta nella schermata principale.
+- La prima versione dava "Out Of Memory" in background: sessione salvata già come riga del server, coda = lista di id.

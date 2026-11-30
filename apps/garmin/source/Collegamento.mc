@@ -82,6 +82,7 @@ class Collegamento {
 
     //! Voce di menu "Scollega" (dopo la conferma): si riparte con un segreto nuovo.
     function scollega() as Void {
+        Contatore.dimentica(_archivio);
         _archivio.dimentica();
         codice = null;
         nome = "";

@@ -1,5 +1,5 @@
 <strings>
-    <string id="NomeApp">Arcieri Eugubini</string>
+    <string id="NomeApp" scope="glance">Arcieri Eugubini</string>
     <string id="Preparo">Preparo il codice…</string>
     <string id="CodicePer">Codice per l'app</string>
     <string id="DoveScriverlo">Impostazioni › Orologio</string>
@@ -54,4 +54,20 @@
     <string id="ControllaOra">Controlla data e ora</string>
     <string id="DaInviare">Da inviare:</string>
     <string id="ScollegaConFrecce">Invio non finito. Scollegare?</string>
+    <string id="Contafrecce">Contafrecce</string>
+    <string id="OggiFrecce" scope="glance">Oggi $1$ frecce</string>
+    <string id="Oggi">Oggi</string>
+    <string id="Arco">Arco</string>
+    <string id="ArcoOL">Ricurvo</string>
+    <string id="ArcoCO">Compound</string>
+    <string id="ArcoAN">Nudo</string>
+    <string id="ArcoAI">Istintivo</string>
+    <string id="ArcoLB">Longbow</string>
+    <string id="Pausa">Pausa</string>
+    <string id="ChiudiSessione">Chiudi sessione</string>
+    <string id="SiRiprende">Si riprende dopo</string>
+    <string id="SuGiuConta">Su +1, giù -1</string>
+    <string id="PremiPausa">Premi: pausa</string>
+    <string id="ToccaPausa">Tocca: pausa</string>
+    <string id="ContaDaInviare">Contafrecce da inviare</string>
 </strings>

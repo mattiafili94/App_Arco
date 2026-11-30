@@ -139,5 +139,6 @@ un'informazione.
 ## Stato
 
 Fatte: Base, Lettore Fitarco, tab Gare (con sondaggi e turni), Atleti, Classifica, Allenamento (segnapunti
-completo), ruolo allenatore, ruolo tecnico regionale. In corso: ottimizzazioni (`docs/piani/`). Approvata, da
-fare: app per l'orologio, prima Garmin (`docs/piani/orologio/`). In futuro: soglia di ammissione, foto della volée.
+completo), ruolo allenatore, ruolo tecnico regionale, app Garmin 1.0 (collegamento, segnapunti, contafrecce). In
+corso: ottimizzazioni (`docs/piani/`). Orologio, da fare (`docs/piani/orologio/`): 1.1 Wear OS e 1.2 conteggio
+automatico. In futuro: soglia di ammissione, foto della volée.
