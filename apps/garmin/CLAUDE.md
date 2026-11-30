@@ -7,21 +7,21 @@ App Connect IQ (linguaggio Monkey C) per gli orologi Garmin. Piano: `docs/piani/
 - `.\garmin.ps1 prova instinct2x`: compila e apre l'app nel simulatore (lo avvia se serve).
 - `.\garmin.ps1 test instinct2x`: compila con i test `(:test)` e li lancia nel simulatore (`PASSED (…)`).
 - `.\garmin.ps1 compila instinct2x`: solo `bin\arco-instinct2x.prg`. `.\garmin.ps1 tutti`: i dispositivi di prova.
-- Pacchetto per lo store (tutti i prodotti, meno di un minuto): `monkeyc -e -r -f monkey.jungle -o bin\arco.iq -y <chiave>`.
+- `.\garmin.ps1 pacchetto` (`-Beta` per la beta): `bin\arco-<versione>.iq` firmato, tutti i prodotti.
 - Lo script prende l'SDK più nuovo in `%APPDATA%\Garmin\ConnectIQ\Sdks` e la chiave da `GARMIN_CHIAVE` o
   `%USERPROFILE%\garmin\developer_key`. **La chiave non entra mai nella repo** (senza, non si aggiorna più l'app).
-- Compila sempre con `-l 3` (un avviso di tipo è un errore). `bin/` è ignorata; `monkeyc` a mano: con `cmd /c`.
-- **Sull'orologio** (cavo USB): copiare `bin\arco-instinct2x.prg` in `GARMIN\APPS` dell'orologio, staccare il
-  cavo; l'app è nell'elenco delle app. La rete passa dall'app Garmin Connect del telefono.
-- **Niente CI**: SDK, dispositivi e chiave stanno solo sul PC di Mattia; `npm run check` non tocca questa cartella.
+  Compila con `-l 3` (un avviso di tipo è un errore). `bin/` è ignorata; `monkeyc` a mano: con `cmd /c`.
+- **Sull'orologio** (cavo USB): copiare il `.prg` in `GARMIN\APPS`, staccare; la rete passa da Garmin Connect del telefono.
+- **Niente CI** (SDK con account Garmin, chiave): si compila e si prova sul PC di Mattia.
+- **Store** (carica e pubblica solo Mattia, `store/guida.md`): alzare `version` in `manifest.xml`, test, `pacchetto`, `.iq` sull'app pubblicata (stessa chiave, `id` invariato).
 
 ## Prodotti
 
 - `minApiLevel` 3.4.0. Nel manifest: **tutti gli orologi da polso** della cartella
   `%APPDATA%\Garmin\ConnectIQ\Devices` con `deviceGroup` "API level 3.4" o più (`compiler.json`); esclusi
-  ciclocomputer Edge e GPS portatili (gpsmap, etrex, montana, oregon, rino). Un dispositivo nuovo nell'SDK con
-  queste regole va aggiunto.
-- Di prova: `instinct2x` (tasti, 2 colori, finestrella), `fr255`, `venu3` (touch), `fenix7`, `venusq2`, `fr55`.
+  ciclocomputer Edge e GPS portatili (gpsmap, etrex, montana, oregon, rino). Se se ne aggiungono: `node icone.mjs
+  --taglie` (rifà `icone/` e il fondo di `monkey.jungle`). Di prova: `instinct2x` (tasti, 2 colori, finestrella),
+  `fr255`, `venu3` (touch), `fenix7`, `venusq2`, `fr55`.
 
 ## Comandi dell'app (BehaviorDelegate: tasti e touch insieme)
 
@@ -73,7 +73,7 @@ Schermate (bianco su nero): `Disegno.righe` (testi), `Tabellone` (segnapunti), `
 - Una risposta JSON che è **solo una stringa** (`"A7KM2P"`, da `orologio_nuovo`) Connect IQ la rifiuta (-400):
   chiederla come `HTTP_RESPONSE_CONTENT_TYPE_TEXT_PLAIN` e togliere le virgolette (`Risposte.codice`).
   PostgREST non dà `text/plain` per queste funzioni (406). Le funzioni nuove per l'orologio restituiscano `jsonb`.
-- Nel simulatore la memoria dell'app resta tra un avvio e l'altro (File → Reset app data per ripartire da zero).
-- Test: `Verifica.uguali` accetta null (`Test.assertEqual` no); le funzioni di aiuto in un `(:test) module`.
-- Dopo un errore il simulatore può bloccarsi: chiudere i processi `shell.exe` dell'SDK e riavviarlo.
-- L'icona è 62×62 (Instinct): sugli altri il compilatore la ridimensiona (avviso). Icone per taglia: PR 8.
+- Simulatore: la memoria dell'app resta tra un avvio e l'altro (File → Reset app data); dopo un errore può
+  bloccarsi: chiudere i processi `shell.exe` dell'SDK.
+- `Test.assertEqual` non accetta null: usare `Verifica.uguali` (in `test/`). Un `(:test)` su una funzione la rende
+  un test: le funzioni di aiuto vanno in un `(:test) module`. I finti estendono le classi vere (per i tipi).

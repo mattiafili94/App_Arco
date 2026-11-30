@@ -44,7 +44,7 @@ nella tabella. Le regole comuni sono quelle di `docs/piani/README.md` (test prim
 | 5 | 1.0 | fatta | **Opus 5.5 alto** | Passo 0, PR 1 e 4 unite |
 | 6 | 1.0 | fatta | Sonnet 5.5 alto | PR 5 unita |
 | 7 | 1.0 | fatta | Sonnet 5.5 alto | PR 6 unita |
-| 8 | 1.0 | [pr-08-garmin-pubblicazione.md](pr-08-garmin-pubblicazione.md) | Sonnet 5.5 medio | PR 7 unita |
+| 8 | 1.0 | fatta | Sonnet 5.5 medio | PR 7 unita |
 | 9 | 1.0 | fatta | Sonnet 5.5 alto; revisione Opus | PR 1 unita |
 | 10 | 1.0 | fatta | Sonnet 5.5 alto | PR 6 e 9 unite |
 | — | 1.1 | [versione-1-1-wear-os.md](versione-1-1-wear-os.md) | Opus per la base, poi Sonnet | 1.0 finita, un atleta con Wear OS |
