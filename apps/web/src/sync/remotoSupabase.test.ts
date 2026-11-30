@@ -189,6 +189,40 @@ describe('sincronizzazione con Supabase', () => {
     expect(await remoto.salvaRisposta(risposta)).toBeNull()
   })
 
+  it('la correzione di una sessione del contafrecce: riga vuota = non c’è più', async () => {
+    const chiamate: unknown[] = []
+    let data: unknown = { id: 's1', frecce: 33 }
+    const cliente = {
+      rpc: async (nome: string, argomenti: unknown) => {
+        chiamate.push([nome, argomenti])
+        return { data, error: null }
+      },
+    } as unknown as SupabaseClient
+    const remoto = creaRemotoSupabase(cliente)
+    const sessione = {
+      id: 's1',
+      atleta_id: 'a1',
+      giorno: '2026-11-10',
+      frecce: 33,
+      arco: 'OL',
+      iniziata_il: '2026-11-10T09:00:00.000Z',
+      modificato_il: '2026-11-10T11:00:00.000Z',
+      eliminata: false,
+    }
+    expect(await remoto.correggiSessione(sessione)).toMatchObject({ frecce: 33 })
+    expect(chiamate[0]).toEqual([
+      'correggi_sessione_frecce',
+      {
+        p_id: 's1',
+        p_frecce: 33,
+        p_eliminata: false,
+        p_modificato_il: '2026-11-10T11:00:00.000Z',
+      },
+    ])
+    data = { id: null, frecce: null }
+    expect(await remoto.correggiSessione(sessione)).toBeNull()
+  })
+
   it('un errore del server ferma la sincronizzazione', async () => {
     const { cliente } = clienteFinto({ data: null, error: { message: 'JWT scaduto' } })
     await expect(

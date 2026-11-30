@@ -15,6 +15,10 @@ import {
   nomeGiorno,
   riepilogoSettimana,
   type GiornoAllenamento,
+  FRECCE_SESSIONE_MAX,
+  leggiFrecceSessione,
+  sessioneCorreggibile,
+  sessioniVisibili,
 } from './allenamento'
 
 const g = (giorno: string, dati: Partial<GiornoAllenamento> = {}): GiornoAllenamento => ({
@@ -250,5 +254,42 @@ describe('copia del programma su un altro atleta', () => {
     expect(programmiDaCopiare(sorgente, [g('2026-11-19', 'Simulazione 18 m')], true)).toHaveLength(
       2,
     )
+  })
+})
+
+describe('correggere le sessioni del contafrecce', () => {
+  it('si correggono quelle chiuse e quelle di un giorno passato, non quelle aperte di oggi', () => {
+    const oggi = '2026-11-11'
+    expect(sessioneCorreggibile({ giorno: oggi, chiusa: true }, oggi)).toBe(true)
+    expect(sessioneCorreggibile({ giorno: oggi, chiusa: false }, oggi)).toBe(false)
+    // Copie sincronizzate prima: senza il campo.
+    expect(sessioneCorreggibile({ giorno: oggi }, oggi)).toBe(false)
+    expect(sessioneCorreggibile({ giorno: '2026-11-10' }, oggi)).toBe(true)
+  })
+
+  it('le frecce di una sessione sono un intero da 0 a 2000', () => {
+    expect(leggiFrecceSessione('0')).toBe(0)
+    expect(leggiFrecceSessione(' 95 ')).toBe(95)
+    expect(leggiFrecceSessione('2000')).toBe(FRECCE_SESSIONE_MAX)
+    for (const no of ['', '2001', '-1', '3.5', 'tre', '00001']) {
+      expect(leggiFrecceSessione(no)).toBeNull()
+    }
+  })
+
+  it('si mostrano quelle non eliminate, in ordine di inizio, senza fonderle', () => {
+    const s = (id: string, ora: string, frecce: number, eliminata = false) => ({
+      id,
+      giorno: '2026-11-11',
+      iniziata_il: `2026-11-11T${ora}:00Z`,
+      frecce,
+      eliminata,
+    })
+    const elenco = sessioniVisibili([
+      s('b', '15:00', 55),
+      s('c', '16:00', 9, true),
+      s('a', '09:00', 40),
+    ])
+    expect(elenco.map((x) => x.id)).toEqual(['a', 'b'])
+    expect(frecceDellOrologio(elenco)).toBe(95)
   })
 })

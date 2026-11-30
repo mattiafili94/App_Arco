@@ -31,6 +31,9 @@ export const servizioPredefinito: ServizioAccesso =
           salvaRisposta: async () => {
             throw new Error('App non collegata al server.')
           },
+          correggiSessione: async () => {
+            throw new Error('App non collegata al server.')
+          },
         },
         classifica: {
           miePosizioni: async () => [],

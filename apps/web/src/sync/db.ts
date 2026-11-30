@@ -46,7 +46,7 @@ export class ArcoDb extends Dexie {
   sondaggi!: Table<Sondaggio>
   /** Le risposte ai sondaggi: `da_inviare: 1` segna la propria risposta non ancora sul server. */
   risposte_sondaggio!: Table<RispostaSalvata>
-  /** Le sessioni del contafrecce dell'orologio (privato, sola lettura). */
+  /** Le sessioni del contafrecce dell'orologio (privato): `da_inviare: 1` segna le correzioni da mandare. */
   sessioni_frecce!: Table<SessioneSalvata>
   /** La tua riga di ogni classifica in cui compari ("La tua posizione"). */
   mie_posizioni!: Table<MiaPosizione>
@@ -90,6 +90,10 @@ export class ArcoDb extends Dexie {
     // App per l'orologio: le sessioni del contafrecce.
     this.version(8).stores({
       sessioni_frecce: 'id, [atleta_id+giorno]',
+    })
+    // Le sessioni del contafrecce si correggono dal telefono.
+    this.version(9).stores({
+      sessioni_frecce: 'id, [atleta_id+giorno], da_inviare',
     })
   }
 

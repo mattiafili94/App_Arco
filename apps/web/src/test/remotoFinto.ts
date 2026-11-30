@@ -1,4 +1,10 @@
-import type { GiornoAllenamento, RispostaSondaggio, Simulazione } from '@arco/shared'
+import {
+  sessioneCorreggibile,
+  type GiornoAllenamento,
+  type RispostaSondaggio,
+  type SessioneFrecce,
+  type Simulazione,
+} from '@arco/shared'
 import type { Cambiamenti, Cursore, Remoto, RichiestaCambiamenti } from '../sync/remoto'
 import {
   TABELLE,
@@ -199,6 +205,30 @@ export class RemotoFinto implements Remoto {
       'simulazioni',
       simulazione as unknown as Riga & { modificato_il: string },
     )
+  }
+
+  /** Le correzioni delle sessioni del contafrecce ricevute, nell'ordine. */
+  correzioniSessioni: SessioneFrecce[] = []
+
+  /** Come `correggi_sessione_frecce`: solo chiuse o di un giorno passato; poi la sessione è del telefono. */
+  async correggiSessione(sessione: SessioneFrecce): Promise<Riga | null> {
+    this.controllaRete()
+    this.correzioniSessioni.push({ ...sessione })
+    const riga = this.righe.sessioni_frecce.find((r) => r.id === sessione.id)
+    if (!riga) return null
+    const oggi = new Date(this.orologio()).toISOString().slice(0, 10)
+    if (!sessioneCorreggibile(riga as unknown as SessioneFrecce, oggi)) return riga
+    if (Date.parse(String(riga.modificato_il)) >= Date.parse(sessione.modificato_il)) return riga
+    const nuova: Riga = {
+      ...riga,
+      frecce: sessione.frecce,
+      eliminata: sessione.eliminata,
+      modificato_il: sessione.modificato_il,
+      padrone: 'telefono',
+      aggiornato_il: new Date(this.orologio()).toISOString(),
+    }
+    this.scrivi('sessioni_frecce', nuova)
+    return nuova
   }
 
   /** Le simulazioni prese dal telefono ("Continua sul telefono"), nell'ordine. */

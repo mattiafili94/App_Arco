@@ -33,8 +33,8 @@ export interface PadroneSimulazione {
 
 export type SimulazioneSalvata = Simulazione & PadroneSimulazione & DaInviare & DalServer
 export type RispostaSalvata = RispostaSondaggio & DaInviare & DalServer
-/** Una sessione del contafrecce dell'orologio: sul telefono è di sola lettura. */
-export type SessioneSalvata = SessioneFrecce & DalServer
+/** Una sessione del contafrecce dell'orologio: quelle chiuse si correggono anche dal telefono. */
+export type SessioneSalvata = SessioneFrecce & DaInviare & DalServer
 
 /** Un atleta com'è salvato sul telefono (tabella `atleti`). */
 export interface AtletaSalvato {

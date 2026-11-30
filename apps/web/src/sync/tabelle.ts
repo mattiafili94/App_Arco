@@ -48,8 +48,8 @@ export const TABELLE: readonly DefinizioneTabella[] = [
   { nome: 'sondaggi', chiave: ['gara_codice'], colonne: '*' },
   // Le risposte si scrivono anche dal telefono (ognuno la sua), come l'allenamento.
   { nome: 'risposte_sondaggio', chiave: ['gara_codice', 'atleta_id'], colonne: '*' },
-  // Il contafrecce dell'orologio: privato come l'allenamento, lo scrive solo l'orologio. In fondo, come nella
-  // funzione `cambiamenti`.
+  // Il contafrecce dell'orologio: privato come l'allenamento; lo scrive l'orologio e, per le correzioni, anche il
+  // telefono. In fondo, come nella funzione `cambiamenti`.
   { nome: 'sessioni_frecce', chiave: ['id'], colonne: '*' },
 ]
 

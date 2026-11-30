@@ -359,11 +359,55 @@ describe('contafrecce dell’orologio: dal server al telefono', () => {
     expect(await db.sessioni_frecce.count()).toBe(0)
   })
 
-  it('non si manda mai al server, e all’uscita si toglie dal telefono', async () => {
+  it('senza correzioni non si manda niente, e all’uscita si toglie dal telefono', async () => {
     remoto.scrivi('sessioni_frecce', sessione('s1', 40))
     await sincronizza(remoto, db, adesso)
     expect(await inviaSoloModifiche(remoto, db)).toBe(0)
     await svuotaDb(db)
+    expect(await db.sessioni_frecce.count()).toBe(0)
+  })
+
+  /** La correzione fatta sul telefono, ancora da inviare. */
+  const correggi = async (frecce: number) => {
+    const riga = (await db.sessioni_frecce.get('s1'))!
+    await db.sessioni_frecce.put({ ...riga, frecce, modificato_il: quando(0), da_inviare: 1 })
+  }
+
+  it('la correzione di una sessione chiusa va al server; la copia tiene la riga che vale', async () => {
+    remoto.scrivi('sessioni_frecce', { ...sessione('s1', 40), chiusa: true })
+    await sincronizza(remoto, db, adesso)
+    await correggi(33)
+    // Intanto il server ha la riga di prima: non copre la correzione non ancora inviata.
+    expect(await inviaSoloModifiche(remoto, db)).toBe(1)
+    expect(remoto.correzioniSessioni).toHaveLength(1)
+    expect(remoto.correzioniSessioni[0]).not.toHaveProperty('da_inviare')
+    const salvata = (await db.sessioni_frecce.get('s1'))!
+    expect(salvata).toMatchObject({ frecce: 33, padrone: 'telefono' })
+    expect(salvata.da_inviare).toBeUndefined()
+  })
+
+  it('senza rete la correzione resta sul telefono e parte dopo', async () => {
+    remoto.scrivi('sessioni_frecce', { ...sessione('s1', 40), chiusa: true })
+    await sincronizza(remoto, db, adesso)
+    await correggi(33)
+    remoto.errore = new Error('offline')
+    await expect(sincronizza(remoto, db, adesso)).rejects.toThrow('offline')
+    expect(await db.sessioni_frecce.get('s1')).toMatchObject({ frecce: 33, da_inviare: 1 })
+    remoto.errore = null
+    await sincronizza(remoto, db, adesso)
+    expect(remoto.righe.sessioni_frecce[0]).toMatchObject({ frecce: 33 })
+  })
+
+  it('se il server non la lascia correggere torna la sua riga; se non c’è più si toglie', async () => {
+    remoto.scrivi('sessioni_frecce', { ...sessione('s1', 40), giorno: '2999-01-01' })
+    await sincronizza(remoto, db, adesso)
+    await correggi(33)
+    await inviaSoloModifiche(remoto, db)
+    expect(await db.sessioni_frecce.get('s1')).toMatchObject({ frecce: 40 })
+
+    await correggi(33)
+    remoto.righe.sessioni_frecce.length = 0
+    await inviaSoloModifiche(remoto, db)
     expect(await db.sessioni_frecce.count()).toBe(0)
   })
 })

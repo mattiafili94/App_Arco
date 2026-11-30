@@ -85,8 +85,9 @@ export interface FrecceSimulazione {
 }
 
 /**
- * Una sessione del contafrecce dell'orologio (tabella `sessioni_frecce`): la scrive solo l'orologio, il telefono
- * la legge. Sono frecce libere in più rispetto a `frecce_libere`, che scrive il telefono.
+ * Una sessione del contafrecce dell'orologio (tabella `sessioni_frecce`): la scrive l'orologio; il telefono la
+ * legge e, quando è chiusa, la può correggere o eliminare. Sono frecce libere in più rispetto a `frecce_libere`,
+ * che scrive il telefono.
  */
 export interface SessioneFrecce {
   id: string
@@ -98,9 +99,39 @@ export interface SessioneFrecce {
   arco: string
   iniziata_il: string
   modificato_il: string
-  /** Annullata sull'orologio: non conta. */
+  /** Annullata sull'orologio o eliminata dall'app: non conta. */
   eliminata: boolean
+  /** Chiusa sull'orologio. Manca nelle copie sincronizzate prima: vale come aperta. */
+  chiusa?: boolean
+  /** `telefono` = corretta dall'app: l'orologio non la cambia più. Lo decide il server. */
+  padrone?: 'orologio' | 'telefono'
 }
+
+/** Il massimo di frecce in una sessione del contafrecce (come il vincolo del database). */
+export const FRECCE_SESSIONE_MAX = 2000
+
+/**
+ * Si può correggere dall'app: chiusa sull'orologio, oppure di un giorno passato (stessa regola di
+ * `correggi_sessione_frecce` sul server).
+ */
+export const sessioneCorreggibile = (s: Pick<SessioneFrecce, 'chiusa' | 'giorno'>, oggi: string) =>
+  s.chiusa === true || s.giorno < oggi
+
+/** Le frecce scritte in una sessione: un intero da 0 a 2000, altrimenti `null`. */
+export function leggiFrecceSessione(testo: string): number | null {
+  const t = testo.trim()
+  if (!/^\d{1,4}$/.test(t)) return null
+  const n = Number(t)
+  return n <= FRECCE_SESSIONE_MAX ? n : null
+}
+
+/** Le sessioni da mostrare (non eliminate), dalla prima tirata. */
+export const sessioniVisibili = <T extends Pick<SessioneFrecce, 'eliminata' | 'iniziata_il'>>(
+  sessioni: readonly T[],
+): T[] =>
+  sessioni
+    .filter((s) => !s.eliminata)
+    .sort((a, b) => Date.parse(a.iniziata_il) - Date.parse(b.iniziata_il))
 
 type SessioneContata = Pick<SessioneFrecce, 'giorno' | 'frecce' | 'eliminata'>
 

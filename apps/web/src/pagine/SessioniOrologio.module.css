@@ -1,0 +1,50 @@
+.pagina {
+  composes: pila-16 from '../styles/pila.module.css';
+}
+
+.totale {
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.elenco {
+  composes: pila-12 from '../styles/pila.module.css';
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sessione {
+  composes: pila-8 from '../styles/pila.module.css';
+  padding: var(--space-12) var(--space-16);
+  background: var(--background-surface);
+  border: 1px solid var(--border-group);
+  border-radius: var(--radius-surface);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.titolo {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.frecce,
+.nota {
+  margin: 0;
+}
+
+.nota {
+  color: var(--text-secondary);
+}
+
+.modulo {
+  composes: pila-8 from '../styles/pila.module.css';
+}
+
+.azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
