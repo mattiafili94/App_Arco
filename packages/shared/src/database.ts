@@ -845,34 +845,40 @@ export type Database = {
           aggiornato_il: string
           arco: string
           atleta_id: string
+          chiusa: boolean
           eliminata: boolean
           frecce: number
           giorno: string
           id: string
           iniziata_il: string
           modificato_il: string
+          padrone: string
         }
         Insert: {
           aggiornato_il?: string
           arco: string
           atleta_id: string
+          chiusa?: boolean
           eliminata?: boolean
           frecce: number
           giorno: string
           id: string
           iniziata_il: string
           modificato_il: string
+          padrone?: string
         }
         Update: {
           aggiornato_il?: string
           arco?: string
           atleta_id?: string
+          chiusa?: boolean
           eliminata?: boolean
           frecce?: number
           giorno?: string
           id?: string
           iniziata_il?: string
           modificato_il?: string
+          padrone?: string
         }
         Relationships: [
           {
@@ -1022,6 +1028,33 @@ export type Database = {
           turni: string[]
         }
         Returns: undefined
+      }
+      correggi_sessione_frecce: {
+        Args: {
+          p_eliminata: boolean
+          p_frecce: number
+          p_id: string
+          p_modificato_il: string
+        }
+        Returns: {
+          aggiornato_il: string
+          arco: string
+          atleta_id: string
+          chiusa: boolean
+          eliminata: boolean
+          frecce: number
+          giorno: string
+          id: string
+          iniziata_il: string
+          modificato_il: string
+          padrone: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sessioni_frecce"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       e_amministratore: { Args: never; Returns: boolean }
       e_membro: { Args: never; Returns: boolean }

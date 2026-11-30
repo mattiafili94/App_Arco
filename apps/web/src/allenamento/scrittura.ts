@@ -3,8 +3,11 @@ import {
   copiaProgrammaSettimana,
   giorniDellaSettimana,
   programmiDaCopiare,
+  sessioneCorreggibile,
   type GiornoAllenamento,
+  type SessioneFrecce,
 } from '@arco/shared'
+import { oggi as oggiIn } from '../gare/dati'
 import type { ArcoDb } from '../sync/db'
 
 /** I campi di un giorno che si possono cambiare (l'allenatore cambia solo il programma). */
@@ -126,4 +129,31 @@ export async function copiaProgrammaSuAtleti(
     }
   }
   return scritti
+}
+
+/** Cosa si può cambiare di una sessione del contafrecce. */
+export type CampiSessione = Partial<Pick<SessioneFrecce, 'frecce' | 'eliminata'>>
+
+/**
+ * Corregge (o elimina) sul telefono una sessione del contafrecce chiusa e la segna "da inviare": da qui è del
+ * telefono e l'orologio non la cambia più. Quelle ancora aperte non si toccano (restituisce `false`).
+ */
+export async function correggiSessione(
+  db: ArcoDb,
+  id: string,
+  campi: CampiSessione,
+  adesso: Date = new Date(),
+): Promise<boolean> {
+  return db.transaction('rw', db.sessioni_frecce, async () => {
+    const attuale = await db.sessioni_frecce.get(id)
+    if (!attuale || attuale.eliminata || !sessioneCorreggibile(attuale, oggiIn())) return false
+    await db.sessioni_frecce.put({
+      ...attuale,
+      ...campi,
+      modificato_il: dopo(adesso, attuale.modificato_il),
+      padrone: 'telefono',
+      da_inviare: 1,
+    })
+    return true
+  })
 }

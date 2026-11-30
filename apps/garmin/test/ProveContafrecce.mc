@@ -81,14 +81,20 @@ function sessioneRipresaDopoLaChiusuraDellApp(logger as Logger) as Boolean {
     var b = new BancoConta();
     b.conta(7, 1);
     // App riaperta: stessa memoria.
-    Test.assert(Contatore.aperta(b.archivio, Tempo.giorno(Finti.ADESSO)));
+    Test.assert(Contatore.aperta(b.archivio, Finti.ADESSO));
     new Contatore(b.archivio, b.invio).conta(1, Finti.ADESSO + 100);
     Verifica.uguali(b.frecce(), 8);
-    // Il giorno dopo non si riprende: si chiude (ma resta da mandare).
-    Test.assert(!Contatore.aperta(b.archivio, "2099-01-01"));
+    // Il giorno dopo non si riprende: si chiude (ma resta da mandare, segnata chiusa).
+    var domani = Finti.ADESSO + 2 * 86400;
+    Test.assert(!Contatore.aperta(b.archivio, domani));
     Verifica.uguali(Contatore.corrente(b.archivio), null);
     Verifica.uguali(b.salvate(), 1);
     Test.assert(Contatore.inAttesa(b.archivio));
+    b.invio.spedisci(true);
+    var riga = b.server.simulazioni[0];
+    Verifica.uguali(riga["chiusa"], true);
+    Verifica.uguali(riga["frecce"], 8);
+    Verifica.uguali(riga["modificato_il"], Tempo.iso(domani));
     return true;
 }
 
@@ -103,6 +109,8 @@ function siMandaOgniDieciEAllaChiusura(logger as Logger) as Boolean {
     Verifica.uguali(riga["frecce"], 10);
     Verifica.uguali(riga["arco"], "OL");
     Verifica.uguali(riga["eliminata"], false);
+    // Aperta: niente "chiusa".
+    Verifica.uguali(riga["chiusa"], null);
     Verifica.uguali((riga["id"] as String).length(), 36);
     Verifica.uguali(riga["giorno"], Tempo.giorno(Finti.ADESSO));
     // Un tocco mentre la richiesta è in viaggio: aspetta il prossimo giro.
@@ -110,7 +118,8 @@ function siMandaOgniDieciEAllaChiusura(logger as Logger) as Boolean {
     b.server.accetta();
     Verifica.uguali(b.server.chiamate.size(), 1);
     Test.assert(Contatore.inAttesa(b.archivio));
-    b.contatore.chiudi();
+    b.contatore.chiudi(Finti.ADESSO);
+    Verifica.uguali(b.server.simulazioni[0]["chiusa"], true);
     Verifica.uguali(b.server.simulazioni[0]["frecce"], 11);
     Verifica.uguali(b.server.simulazioni[0]["id"], riga["id"]);
     b.server.accetta();
@@ -129,9 +138,16 @@ function laSessioneApertaArrivataResta(logger as Logger) as Boolean {
     b.server.accetta();
     Verifica.uguali(b.frecce(), 2);
     Test.assert(!Contatore.inAttesa(b.archivio));
-    // Niente di nuovo: niente richiesta; chiudendola sparisce.
-    b.contatore.chiudi();
-    Verifica.uguali(b.server.chiamate.size(), 1);
+    // Chiudendola si dice al server che è chiusa (con un "modificato_il" nuovo, anche nello stesso secondo);
+    // arrivata, sparisce.
+    var aperta = b.server.simulazioni[0]["modificato_il"] as String;
+    b.contatore.chiudi(Finti.ADESSO);
+    Verifica.uguali(b.server.chiamate.size(), 2);
+    var chiusa = b.server.simulazioni[0];
+    Verifica.uguali(chiusa["chiusa"], true);
+    Verifica.uguali(chiusa["frecce"], 2);
+    Test.assert(!aperta.equals(chiusa["modificato_il"] as String));
+    b.server.accetta();
     Verifica.uguali(b.salvate(), 0);
     return true;
 }
@@ -139,7 +155,7 @@ function laSessioneApertaArrivataResta(logger as Logger) as Boolean {
 (:test)
 function sessioneMaiToccataNonParte(logger as Logger) as Boolean {
     var b = new BancoConta();
-    b.contatore.chiudi();
+    b.contatore.chiudi(Finti.ADESSO);
     Verifica.uguali(b.server.chiamate.size(), 0);
     Verifica.uguali(b.salvate(), 0);
     return true;
@@ -152,7 +168,7 @@ function sessioneRiportataAZeroSiDiceAlServer(logger as Logger) as Boolean {
     b.contatore.invia();
     b.conta(1, -1);
     // Chiusa mentre la richiesta con 1 freccia è in viaggio.
-    b.contatore.chiudi();
+    b.contatore.chiudi(Finti.ADESSO);
     b.server.accetta();
     Verifica.uguali(b.server.chiamate.size(), 2);
     Verifica.uguali(b.server.simulazioni[0]["frecce"], 0);
@@ -165,7 +181,7 @@ function sessioneRiportataAZeroSiDiceAlServer(logger as Logger) as Boolean {
 function sessioneRifiutataMessaDaParte(logger as Logger) as Boolean {
     var b = new BancoConta();
     b.conta(3, 1);
-    b.contatore.chiudi();
+    b.contatore.chiudi(Finti.ADESSO);
     b.server.rifiuta("data_futura");
     Verifica.uguali(Contatore.problemaDi(b.archivio), "data");
     Test.assert(!Contatore.inAttesa(b.archivio));
@@ -184,7 +200,7 @@ function sessioneRifiutataMessaDaParte(logger as Logger) as Boolean {
 function senzaReteLaSessioneRestaEPartePoi(logger as Logger) as Boolean {
     var b = new BancoConta();
     b.conta(4, 1);
-    b.contatore.chiudi();
+    b.contatore.chiudi(Finti.ADESSO);
     b.server.rispondi(-104, null);
     Test.assert(b.invio.daRiprovare);
     Test.assert(Contatore.inAttesa(b.archivio));
@@ -261,7 +277,7 @@ function contafrecceCiSta(logger as Logger) as Boolean {
     var archivio = new ArchivioFinto("s", "Anna");
     Contatore.nuova(archivio, "CO", Finti.ADESSO);
     new VistaContafrecce(archivio).onUpdate(dc);
-    Contatore.concludi(archivio);
+    Contatore.concludi(archivio, Finti.ADESSO);
     new VistaContafrecce(archivio).onUpdate(dc);
     return true;
 }

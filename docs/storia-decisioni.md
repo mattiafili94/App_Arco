@@ -876,3 +876,12 @@ senza `distanza` usano quella scelta (outdoor) o non ne hanno (campagna e 3D); n
 - Riquadro: glance dell'app dove c'è. Sull'Instinct 2X (API 3.4) servirebbe un'altra app che non potrebbe leggere
   i dati di questa: niente riquadro, il numero sta nella schermata principale.
 - La prima versione dava "Out Of Memory" in background: sessione salvata già come riga del server, coda = lista di id.
+
+## Orologio, PR 10b: correggere dall'app le sessioni del contafrecce (30/11/2026)
+
+- Si correggono le sessioni chiuse sull'orologio (`chiusa`) o di un giorno passato; le aperte di oggi no. Il giorno
+  è quello italiano (`oggi_italia`), come sul telefono.
+- La prima correzione mette `padrone = 'telefono'`: gli invii dell'orologio sono accettati ma ignorati.
+- `correggi_sessione_frecce` non dà errore se la sessione non si può correggere: restituisce la riga che vale, così
+  il telefono non resta con un invio che fallisce per sempre. Solo l'atleta: l'allenatore le vede soltanto.
+- Le sessioni restano separate, in una pagina del giorno (`/allenamento/:giorno/orologio`).

@@ -8,6 +8,7 @@ import {
   frecceDellOrologio,
   nomeSimulazione,
   riepilogoSimulazione,
+  sessioniVisibili,
   type Simulazione,
   frecceDelGiorno,
   inizioSettimana,
@@ -226,10 +227,14 @@ function Modulo({
                 if (n !== null) salva({ frecce_libere: n })
               }}
             />
-            {frecceOrologio > 0 && (
-              <p className={`type-caption ${styles.autore}`}>
-                Frecce libere: {descriviFrecceLibere(valoreFrecce ?? 0, frecceOrologio)}
-              </p>
+            {sessioniVisibili(sessioni ?? []).length > 0 && (
+              <ListGroup title="Contafrecce">
+                <ListRow
+                  label={`Frecce libere: ${descriviFrecceLibere(valoreFrecce ?? 0, frecceOrologio)}`}
+                  description="Le sessioni dell’orologio: guarda e correggi"
+                  href={`${base}/${giorno}/orologio`}
+                />
+              </ListGroup>
             )}
             <Textarea
               label="Note"

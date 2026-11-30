@@ -7,7 +7,7 @@ import Toybox.WatchUi;
 module Contafrecce {
     //! La voce "Contafrecce": riprende la sessione di oggi, altrimenti chiede l'arco. Prende il posto del menu.
     function avvia(orologio as Orologio) as Void {
-        if (Contatore.aperta(orologio.archivio, Tempo.giorno(Time.now().value()))) {
+        if (Contatore.aperta(orologio.archivio, Time.now().value())) {
             apri(orologio);
             return;
         }
@@ -172,7 +172,7 @@ class ComandiPausa extends WatchUi.Menu2InputDelegate {
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
         var id = voce.getId();
         if (id == :chiudi) {
-            _contatore.chiudi();
+            _contatore.chiudi(Time.now().value());
             WatchUi.popView(WatchUi.SLIDE_RIGHT);
         } else if (id == :esci) {
             _contatore.invia();

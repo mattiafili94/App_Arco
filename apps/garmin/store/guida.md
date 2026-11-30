@@ -35,11 +35,13 @@ dati. **Non fotografare la schermata "Ciao …"** (c'è il tuo nome) e usa punti
 3. Il segnapunti con qualche freccia segnata.
 4. Il riepilogo di fine volée.
 5. Il riepilogo dopo "Fine".
+6. Il contafrecce con qualche freccia contata.
 
 Se vuoi, ripeti la 3 e la 5 con `.\garmin.ps1 prova venu3` (schermo a colori).
 
 **Poi pulisci**: nella web app, Allenamento → il giorno di oggi → apri la simulazione di prova → "Elimina la
-simulazione"; in Impostazioni → Orologio scollega il simulatore.
+simulazione"; chiudi la sessione del contafrecce sull'orologio ed eliminala (nel giorno, "Frecce libere: … dall'orologio");
+in Impostazioni → Orologio scollega il simulatore.
 
 ## 3. Prima in beta (la vedi solo tu)
 

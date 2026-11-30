@@ -2,7 +2,12 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GiornoAllenamento } from '@arco/shared'
-import { copiaSettimanaScorsa, leggiGiorno, salvaGiorno } from '../allenamento/scrittura'
+import {
+  copiaSettimanaScorsa,
+  correggiSessione,
+  leggiGiorno,
+  salvaGiorno,
+} from '../allenamento/scrittura'
 import { dbPredefinito } from '../sync/db'
 import { RemotoFinto } from '../test/remotoFinto'
 import { renderApp } from '../test/render'
@@ -78,7 +83,10 @@ function conOrologio() {
 describe('frecce contate dall’orologio', () => {
   it('nel giorno si sommano a quelle libere, senza toccare il campo', async () => {
     await renderApp('/allenamento/2026-11-09', { servizio: conOrologio().servizio })
-    expect(await screen.findByText('Frecce libere: 60 + 120 dall’orologio')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /60 \+ 120 dall’orologio/ })).toHaveAttribute(
+      'href',
+      '/allenamento/2026-11-09/orologio',
+    )
     expect(screen.getByText('180 frecce in tutto')).toBeInTheDocument()
     expect(screen.getByLabelText('Frecce tirate')).toHaveValue('60')
   })
@@ -99,6 +107,123 @@ describe('frecce contate dall’orologio', () => {
     expect(riepilogo).toHaveTextContent('180')
     const giorni = screen.getByRole('region', { name: 'Giorni' })
     expect(within(giorni).getByRole('link', { name: /Lunedì/ })).toHaveTextContent('180 frecce')
+  })
+})
+
+describe('le sessioni dell’orologio: correggerle', () => {
+  /** Oggi (11 novembre): una chiusa da 40, una ancora aperta da 55 e una eliminata. */
+  function conSessioniDiOggi() {
+    const remoto = remotoConAllenamento()
+    const oggi = '2026-11-11'
+    remoto.scrivi('sessioni_frecce', { ...sessione('chiusa', oggi, 40), chiusa: true })
+    remoto.scrivi('sessioni_frecce', {
+      ...sessione('aperta', oggi, 55),
+      iniziata_il: `${oggi}T15:00:00.000Z`,
+    })
+    remoto.scrivi('sessioni_frecce', sessione('via', oggi, 500, true))
+    return servizioFinto({ remoto })
+  }
+
+  const righe = async () =>
+    within(await screen.findByRole('list', { name: 'Sessioni' })).findAllByRole('listitem')
+
+  it('dal giorno si apre l’elenco: totale in alto, una riga per sessione', async () => {
+    await renderApp('/allenamento/2026-11-11', { servizio: conSessioniDiOggi().servizio })
+    await userEvent.click(await screen.findByRole('link', { name: /0 \+ 95 dall’orologio/ }))
+    expect(await screen.findByText('Dall’orologio oggi: 95 frecce')).toBeInTheDocument()
+    const [chiusa, aperta, ...altre] = await righe()
+    expect(altre).toHaveLength(0)
+    expect(chiusa).toHaveTextContent('Ricurvo')
+    expect(chiusa).toHaveTextContent('40 frecce')
+    expect(within(chiusa!).getByRole('button', { name: /^Modifica/ })).toBeInTheDocument()
+    expect(within(chiusa!).getByRole('button', { name: /^Elimina/ })).toBeInTheDocument()
+    expect(aperta).toHaveTextContent('55 frecce')
+    expect(aperta).toHaveTextContent('In corso sull’orologio')
+    expect(within(aperta!).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('di un giorno passato si correggono anche quelle mai chiuse', async () => {
+    const { servizio } = conOrologio()
+    await renderApp('/allenamento/2026-11-09/orologio', { servizio })
+    expect(await screen.findByText('Dall’orologio: 120 frecce')).toBeInTheDocument()
+    expect(await screen.findAllByRole('button', { name: /^Modifica/ })).toHaveLength(2)
+    expect(screen.queryByText(/In corso/)).not.toBeInTheDocument()
+  })
+
+  it('"Modifica" cambia il numero, controlla i limiti e lo manda al server', async () => {
+    const { servizio, remoto } = conSessioniDiOggi()
+    await renderApp('/allenamento/2026-11-11/orologio', { servizio })
+    await userEvent.click(await screen.findByRole('button', { name: /^Modifica/ }))
+    const campo = screen.getByLabelText('Frecce di questa sessione')
+    expect(campo).toHaveValue('40')
+
+    await userEvent.clear(campo)
+    await userEvent.type(campo, '2001')
+    expect(screen.getByText('Scrivi un numero da 0 a 2000.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }))
+    expect(campo).toBeInTheDocument()
+
+    await userEvent.clear(campo)
+    await userEvent.type(campo, '36')
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }))
+    expect(await screen.findByText('Dall’orologio oggi: 91 frecce')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(remoto.righe.sessioni_frecce.find((r) => r.id === 'chiusa')).toMatchObject({
+        frecce: 36,
+        padrone: 'telefono',
+      }),
+    )
+  })
+
+  it('"Annulla" non cambia niente', async () => {
+    const { servizio, remoto } = conSessioniDiOggi()
+    await renderApp('/allenamento/2026-11-11/orologio', { servizio })
+    await userEvent.click(await screen.findByRole('button', { name: /^Modifica/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Annulla' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Elimina/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Annulla' }))
+    expect(screen.getByText('Dall’orologio oggi: 95 frecce')).toBeInTheDocument()
+    expect(remoto.correzioniSessioni).toHaveLength(0)
+  })
+
+  it('"Elimina" chiede conferma, poi la sessione non conta più', async () => {
+    const { servizio, remoto } = conSessioniDiOggi()
+    await renderApp('/allenamento/2026-11-11/orologio', { servizio })
+    await userEvent.click(await screen.findByRole('button', { name: /^Elimina/ }))
+    expect(screen.getByText(/non conterà più/)).toBeInTheDocument()
+    expect(remoto.correzioniSessioni).toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Elimina la sessione' }))
+    expect(await screen.findByText('Dall’orologio oggi: 55 frecce')).toBeInTheDocument()
+    await waitFor(async () => expect(await righe()).toHaveLength(1))
+    await waitFor(() => expect(remoto.correzioniSessioni[0]).toMatchObject({ eliminata: true }))
+  })
+
+  it('senza rete la correzione resta sul telefono, e lo dice', async () => {
+    const { servizio, remoto } = conSessioniDiOggi()
+    await renderApp('/allenamento/2026-11-11/orologio', { servizio })
+    const modifica = await screen.findByRole('button', { name: /^Modifica/ })
+    remoto.errore = new Error('offline')
+    await userEvent.click(modifica)
+    await userEvent.clear(screen.getByLabelText('Frecce di questa sessione'))
+    await userEvent.type(screen.getByLabelText('Frecce di questa sessione'), '0')
+    await userEvent.click(screen.getByRole('button', { name: 'Salva' }))
+    expect(await screen.findByText(/Si invia al server appena/)).toBeInTheDocument()
+    expect(screen.getByText('0 frecce')).toBeInTheDocument()
+  })
+
+  it('un giorno senza sessioni lo dice; un giorno inventato torna alla settimana', async () => {
+    await renderApp('/allenamento/2026-11-10/orologio', { servizio: conAllenamento().servizio })
+    expect(
+      await screen.findByText('Nessuna sessione dell’orologio in questo giorno.'),
+    ).toBeInTheDocument()
+  })
+
+  it('una sessione aperta di oggi non si scrive nemmeno sul telefono', async () => {
+    const db = dbPredefinito()
+    await db.sessioni_frecce.put(sessione('x', '2026-11-11', 10))
+    expect(await correggiSessione(db, 'x', { frecce: 1 })).toBe(false)
+    expect(await correggiSessione(db, 'non-c-e', { frecce: 1 })).toBe(false)
+    expect(await db.sessioni_frecce.get('x')).toMatchObject({ frecce: 10 })
   })
 })
 

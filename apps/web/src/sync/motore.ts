@@ -8,11 +8,16 @@
  * - Il primo giro scarica tutto. Un telefono fermo da troppo tempo riparte da zero: il registro delle
  *   eliminazioni non tiene tracce così vecchie.
  * Dati condivisi: solo dal server al telefono, mai il contrario.
- * Allenamento, simulazioni (privati) e risposte ai sondaggi: nei due sensi. Prima si mandano al server le modifiche fatte sul telefono, poi si
+ * Allenamento, simulazioni, sessioni del contafrecce (privati) e risposte ai sondaggi: nei due sensi. Prima si mandano al server le modifiche fatte sul telefono, poi si
  *   scaricano le novità; una riga con modifiche non ancora inviate non si sovrascrive mai con quella del
  *   server (al giro dopo il server sceglie la più recente).
  */
-import type { GiornoAllenamento, RispostaSondaggio, Simulazione } from '@arco/shared'
+import type {
+  GiornoAllenamento,
+  RispostaSondaggio,
+  SessioneFrecce,
+  Simulazione,
+} from '@arco/shared'
 import { svuotaDb, type ArcoDb } from './db'
 import type { Cambiamenti, Remoto, RichiestaCambiamenti } from './remoto'
 import { chiaveDi, TABELLE, type DefinizioneTabella, type NomeTabella, type Riga } from './tabelle'
@@ -67,6 +72,11 @@ const SCRIVIBILI: {
     // La risposta a un sondaggio ormai chiuso non si salva: il server non ne ha, e il telefono la toglie.
     nome: 'risposte_sondaggio',
     salva: (remoto, riga) => remoto.salvaRisposta(riga as unknown as RispostaSondaggio),
+  },
+  {
+    // La correzione di una sessione del contafrecce. Una sessione che non c'è più si toglie anche dal telefono.
+    nome: 'sessioni_frecce',
+    salva: (remoto, riga) => remoto.correggiSessione(riga as unknown as SessioneFrecce),
   },
 ]
 

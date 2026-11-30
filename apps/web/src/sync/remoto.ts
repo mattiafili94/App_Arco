@@ -1,4 +1,9 @@
-import type { GiornoAllenamento, RispostaSondaggio, Simulazione } from '@arco/shared'
+import type {
+  GiornoAllenamento,
+  RispostaSondaggio,
+  SessioneFrecce,
+  Simulazione,
+} from '@arco/shared'
 import type { Eliminazione, NomeTabella, Riga } from './tabelle'
 
 /**
@@ -57,4 +62,9 @@ export interface Remoto {
    * `null` se non ce n'è (il sondaggio era già chiuso: la risposta non si è salvata).
    */
   salvaRisposta(risposta: RispostaSondaggio): Promise<Riga | null>
+  /**
+   * Corregge (o elimina) una sessione del contafrecce chiusa: vince la modifica più recente. Restituisce la riga
+   * che vale adesso, o `null` se la sessione non c'è più.
+   */
+  correggiSessione(sessione: SessioneFrecce): Promise<Riga | null>
 }

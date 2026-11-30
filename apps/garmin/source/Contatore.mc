@@ -29,10 +29,10 @@ class Contatore {
     }
 
     //! C'è una sessione di oggi da riprendere. Una rimasta aperta da un altro giorno si chiude qui.
-    static function aperta(archivio as Archivio, giorno as String) as Boolean {
+    static function aperta(archivio as Archivio, adesso as Number) as Boolean {
         var riga = corrente(archivio);
-        if (riga != null && !giorno.equals(riga["giorno"])) {
-            concludi(archivio);
+        if (riga != null && !Tempo.giorno(adesso).equals(riga["giorno"])) {
+            concludi(archivio, adesso);
             return false;
         }
         return riga != null;
@@ -46,7 +46,7 @@ class Contatore {
 
     //! Una sessione nuova a zero, salvata subito.
     static function nuova(archivio as Archivio, arco as String, adesso as Number) as Void {
-        concludi(archivio);
+        concludi(archivio, adesso);
         var id = Formati.uuid();
         archivio.scrivi("sf:" + id, {
             "id" => id,
@@ -77,15 +77,35 @@ class Contatore {
         return ordinati;
     }
 
-    //! La sessione aperta non si conta più. Se il server non aspetta niente, via dalla memoria.
-    static function concludi(archivio as Archivio) as Void {
+    //! La sessione aperta non si conta più: va al server con "chiusa" (da lì l'app la può correggere), poi lascia la
+    //! memoria. Una mai toccata il server non la conosce: via subito.
+    static function concludi(archivio as Archivio, adesso as Number) as Void {
         var id = archivio.leggi("sessione") as String or Null;
         if (id == null) {
             return;
         }
         archivio.togli("sessione");
-        if (coda(archivio).indexOf(id) < 0 && !messeDaParte(archivio).hasKey(id)) {
+        var riga = archivio.leggi("sf:" + id) as Dictionary<String, Object> or Null;
+        if (riga == null || (riga["modificato_il"] as String).equals(riga["iniziata_il"])) {
             archivio.togli("sf:" + id);
+            return;
+        }
+        riga["chiusa"] = true;
+        salva(archivio, riga, adesso);
+    }
+
+    //! Scrive la sessione cambiata e la mette in coda (non se è tra quelle messe da parte).
+    hidden static function salva(archivio as Archivio, riga as Dictionary<String, Object>, adesso as Number) as Void {
+        var id = riga["id"] as String;
+        // Il server tiene la modifica più recente: cresce sempre, anche nello stesso secondo.
+        var quando = adesso > riga["m"] as Number ? adesso : riga["m"] as Number + 1;
+        riga["m"] = quando;
+        riga["modificato_il"] = Tempo.iso(quando);
+        archivio.scrivi("sf:" + id, riga);
+        var ids = coda(archivio);
+        if (ids.indexOf(id) < 0 && !messeDaParte(archivio).hasKey(id)) {
+            ids.add(id);
+            archivio.scrivi("sfs", ids);
         }
     }
 
@@ -155,16 +175,7 @@ class Contatore {
             return;
         }
         riga["frecce"] = frecce;
-        // Il server tiene la modifica più recente: cresce sempre, anche nello stesso secondo.
-        var quando = adesso > riga["m"] as Number ? adesso : riga["m"] as Number + 1;
-        riga["m"] = quando;
-        riga["modificato_il"] = Tempo.iso(quando);
-        _archivio.scrivi("sf:" + id, riga);
-        var ids = coda(_archivio);
-        if (ids.indexOf(id) < 0 && !messeDaParte(_archivio).hasKey(id)) {
-            ids.add(id);
-            _archivio.scrivi("sfs", ids);
-        }
+        salva(_archivio, riga, adesso);
         Giornata.segna(_archivio, id, riga["giorno"] as String, frecce, Tempo.giorno(adesso));
         vibrazione.vibra();
         _tocchi++;
@@ -178,8 +189,8 @@ class Contatore {
         _invio.spedisci(true);
     }
 
-    function chiudi() as Void {
-        concludi(_archivio);
+    function chiudi(adesso as Number) as Void {
+        concludi(_archivio, adesso);
         invia();
     }
 }

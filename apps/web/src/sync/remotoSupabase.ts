@@ -76,5 +76,18 @@ export function creaRemotoSupabase(supabase: SupabaseClient): Remoto {
       // Senza risposta sul server il database restituisce una riga vuota (tutti i campi null).
       return riga?.gara_codice ? riga : null
     },
+
+    async correggiSessione(x) {
+      const riga = controlla(
+        await supabase.rpc('correggi_sessione_frecce', {
+          p_id: x.id,
+          p_frecce: x.frecce,
+          p_eliminata: x.eliminata,
+          p_modificato_il: x.modificato_il,
+        }),
+      ) as Riga | null
+      // Come per le risposte: una sessione che non c'è più torna come riga vuota.
+      return riga?.id ? riga : null
+    },
   }
 }
