@@ -858,3 +858,12 @@ senza `distanza` usano quella scelta (outdoor) o non ne hanno (campagna e 3D); n
 - "Da inviare" sul segnapunti conta solo le volée finite; il riepilogo di fine volée dura 2,5 s e non segna frecce.
 - I conteggi si leggono dal JSON dei formati solo al momento di "Fine"; i test usano gli esempi della web app.
 - In background cancellare una simulazione tenendone la copia dava "Out Of Memory": prima si lascia la copia.
+
+## Orologio, PR 8: pronto per il Connect IQ Store (30/11/2026)
+
+- Claude prepara testi, icone, pacchetto e guida (`apps/garmin/store/`); accessi, caricamenti e pubblicazione: Mattia.
+- La beta per Garmin è un'altra app: `garmin.ps1 pacchetto -Beta` usa un secondo identificativo, con copie
+  temporanee di manifest e progetto (il compilatore non lascia cambiare il manifest da un secondo file).
+- Un'icona PNG per taglia, disegnata da `icone.mjs` senza dipendenze (un SVG veniva ridimensionato come il PNG).
+- La nota sui dati (richiesta dalle regole Garmin) sta nella descrizione dello store: niente pagina a parte.
+- Nella web app l'indirizzo dello store è `LINK_STORE_GARMIN`: finché è `null` resta "in arrivo".
