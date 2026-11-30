@@ -14,6 +14,8 @@ niente: serve un accesso personale alla web app della Compagnia, che non è aper
 Cosa fa:
 - segnapunti delle simulazioni di gara direttamente al polso, freccia per freccia;
 - riepilogo a fine volée e a fine prova, con vibrazione;
+- contafrecce per l'allenamento libero (su = +1, giù = −1); le sessioni chiuse si possono correggere o eliminare
+  dalla web app;
 - le frecce arrivano nell'area di allenamento dell'app della Compagnia; senza rete restano sull'orologio e partono
   dopo.
 
@@ -26,8 +28,8 @@ Come si collega: apri l'app sull'orologio, compare un codice di 6 caratteri; scr
 Impostazioni, Orologio.
 
 I tuoi dati: l'app invia al server della Compagnia (in Unione Europea) un identificativo casuale dell'orologio e le
-simulazioni che segni (formato, frecce, punti, orari). Li vedi tu e gli allenatori che ti seguono; il server è
-gestito dall'amministratore della Compagnia. Non usa posizione, sensori o dati di salute, non ha pubblicità e non
+simulazioni che segni (formato, frecce, punti, orari) e le sessioni del contafrecce (numero di frecce, tipo d'arco,
+orari). Li vedi tu e gli allenatori che ti seguono; il server è gestito dall'amministratore della Compagnia. Non usa posizione, sensori o dati di salute, non ha pubblicità e non
 cede dati a nessuno. "Scollega", nell'app, blocca subito l'orologio; per vedere o cancellare i tuoi dati scrivi
 all'amministratore della Compagnia.
 
@@ -37,9 +39,11 @@ Gratuita. Assistenza: l'amministratore della Compagnia.
 
 Private app for the members of the A.S.D. Compagnia Arcieri Eugubini archery club (Gubbio, Italy). It does nothing
 without a pairing code, which requires a personal account on the club's private web app. Score your practice rounds
-arrow by arrow on your wrist; scores are sent to the club's server (in the EU) through Garmin Connect on your phone,
-or later if you are offline. It sends a random watch identifier and your practice scores, visible to you and your
-coaches. No location, sensors or health data, no ads, no data shared with third parties. The app is in Italian. Free.
+arrow by arrow on your wrist, or just count the arrows you shoot in free training (closed sessions can be edited or
+deleted in the web app); scores are sent to the club's server (in the EU) through Garmin Connect on your phone,
+or later if you are offline. It sends a random watch identifier, your practice scores and your arrow counts (with bow
+type and times), visible to you and your coaches. No location, sensors or health data, no ads, no data shared with
+third parties. The app is in Italian. Free.
 
 ## Nota per chi controlla l'app (se c'è un campo per le note)
 
