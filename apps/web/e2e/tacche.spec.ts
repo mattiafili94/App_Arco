@@ -7,7 +7,9 @@ async function controllaAccessibilita(page: Page) {
   const risultato = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze()
-  expect(risultato.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
+  expect(
+    risultato.violations.map((v) => `${v.id}: ${v.help} ${v.nodes.map((n) => n.html).join(' | ')}`),
+  ).toEqual([])
 }
 
 const apriTacche = async (page: Page) => {
