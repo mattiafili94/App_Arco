@@ -67,8 +67,8 @@ test.describe('tacche del mirino', () => {
     await apriTacche(page)
     const campagna = page.getByRole('heading', { name: 'Campagna' }).locator('..')
     await campagna.getByLabel('5 m', { exact: true }).fill('3')
-    await campagna.getByLabel('10 m', { exact: true }).fill('4')
-    await expect(campagna.getByText('Stimata: 3,40')).toBeVisible()
+    await campagna.getByLabel('15 m', { exact: true }).fill('4')
+    await expect(campagna.getByText('Stimata: 3,50')).toBeVisible()
   })
 
   test.describe('accessibilità', () => {

@@ -95,7 +95,7 @@ describe('tacche del mirino: la pagina', () => {
     expect(outdoor.getByLabelText('70 m')).toBeInTheDocument()
     // La classe arriva con gli atleti: prima le distanze sono tutte.
     await waitFor(() => expect(outdoor.queryByLabelText('60 m')).not.toBeInTheDocument())
-    // Indoor: 18 e 25 m. Campagna: da 5 a 60 m.
+    // Indoor: 18 e 25 m. Campagna: da 5 a 60 m, ogni 5 m.
     const indoor = within(disciplina('Indoor'))
     expect(indoor.getByLabelText('18 m')).toBeInTheDocument()
     expect(indoor.getByLabelText('25 m')).toBeInTheDocument()
@@ -103,6 +103,7 @@ describe('tacche del mirino: la pagina', () => {
     expect(campagna.getByLabelText('5 m')).toBeInTheDocument()
     expect(campagna.getByLabelText('60 m')).toBeInTheDocument()
     expect(campagna.queryByLabelText('61 m')).not.toBeInTheDocument()
+    expect(campagna.queryByLabelText('7 m')).not.toBeInTheDocument()
   })
 
   it('il valore si salva subito sul telefono, con due decimali, e poi va al server', async () => {
@@ -156,11 +157,11 @@ describe('tacche del mirino: la pagina', () => {
     await apri()
     const campagna = within(disciplina('Campagna'))
     await userEvent.type(campagna.getByLabelText('5 m'), '3')
-    await userEvent.type(campagna.getByLabelText('10 m'), '4')
-    expect(await campagna.findByText('Stimata: 3,40')).toBeInTheDocument()
+    await userEvent.type(campagna.getByLabelText('15 m'), '4')
+    expect(await campagna.findByText('Stimata: 3,50')).toBeInTheDocument()
     // Oltre l'ultima scritta niente stima.
-    expect(campagna.getAllByText(/^Stimata:/)).toHaveLength(4)
-    expect(campagna.getByLabelText('7 m')).toHaveValue('')
+    expect(campagna.getAllByText(/^Stimata:/)).toHaveLength(1)
+    expect(campagna.getByLabelText('10 m')).toHaveValue('')
   })
 
   it('le tacche arrivate dal server si vedono nei campi', async () => {
