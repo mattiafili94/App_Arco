@@ -966,3 +966,22 @@ Mattia vuole una notifica sul telefono quando il server ha un problema, invece d
   WA 720 a 70/60/50/40/30 m e 6-zone; i test confrontano ogni valore (e i decimali dell'outdoor).
 - **Campagna no**: `archeryutils` usa distanze medie per le piazzole sconosciute, ha dati diversi tra 12 e 24
   piazzole (picchetto rosso, 40 cm: 20 m o 25 m) e serve il colore del picchetto, che non salviamo. **3D no.**
+
+## Pagina d'errore, dati al sicuro e versione automatica (scheda A di dicembre, 7/12/2026)
+
+- **Contenitore d'errore** (`ContenitoreErrore`) attorno alle rotte: una schermata rotta mostra "Riprova" e "Torna
+  all'inizio" invece della pagina bianca; cambiando pagina l'errore sparisce. Niente invio a servizi esterni.
+- Dopo l'accesso l'app chiede `navigator.storage.persist()`: il browser non cancella la copia Dexie. Lo stato si
+  legge in Impostazioni → Dati.
+- **Versione** = data e ora UTC della build (`AAAA.MM.GG.HHMM`, `versioneBuild.ts`), non il numero dei commit:
+  Cloudflare Pages clona la storia solo in parte. `versione_minima` alzata dalla regia a `2026.12.07.1126` il 7/12.
+
+## Backup settimanale cifrato (scheda C di dicembre, 7/12/2026)
+
+- Il piano gratuito di Supabase non ha backup scaricabili: ogni domenica `.github/workflows/backup.yml` fa
+  `pg_dump` (schema `public` + `auth.users`/`auth.identities`), cifra con gpg AES256 e carica sul bucket R2
+  **privato** `arcieri-eugubini-backup` (Europa occidentale); restano le ultime 8 copie (`backup.ts`).
+- Repo pubblica: il file non è mai un artifact e nei log non ci sono dati. Passphrase solo nei segreti di GitHub e
+  nel gestore di password di Mattia. R2 gratuito fino a 10 GB: le copie pesano ~0,5 MB.
+- `aws-cli` con `AWS_REQUEST_CHECKSUM_CALCULATION=when_required` (consigliato per R2); il ripristino di `auth.dump`
+  senza `--disable-triggers` (su Supabase `postgres` non è proprietario delle tabelle `auth`).
