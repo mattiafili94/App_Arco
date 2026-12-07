@@ -908,3 +908,18 @@ una volta sola, togliendo dal diario la lettura del 2/12 e mettendolo in testa a
 - Migrazione `20261207120000`: il vincolo `gare_codice_check` accetta anche `^tmp[0-9]+$`.
 - App: `nomeCalendario` (shared) → "Calendario 2027 (provvisorio)" sul pulsante del tab Gare e sul titolo della
   pagina, finché l'anno ha gare temporanee.
+
+## Tacche del mirino (scheda F del piano di dicembre, 7/12/2026)
+
+Mattia: per ogni atleta, per arco e disciplina, il valore della tacca (due decimali) a ogni distanza e la posizione
+del mirino (0-12), da avere sotto mano in gara e in allenamento.
+- Due tabelle private come l'allenamento: `tacche_mirino` (chiave atleta, arco, disciplina, distanza; `eliminata`
+  al posto della cancellazione) e `posizioni_mirino` (posizione nulla = non impostata). Le leggono l'atleta e il suo
+  allenatore (`allenamento_accessibile`); le scrive solo l'atleta (`allenamento_proprio`) con `salva_tacca_mirino`
+  e `salva_posizione_mirino`: vince la `modificato_il` più recente. Entrano in `cambiamenti_dati` e in `SCRIVIBILI`.
+- Distanze mostrate: indoor 18 e 25; outdoor la distanza ufficiale di arco e classe (`distanzaOutdoor`), o tutte se
+  non nota; campagna 5-60 m, e le tacche in mezzo a due scritte si calcolano in linea retta ("stimata"), mai oltre
+  la più lontana scritta (`packages/shared/src/tacche.ts`).
+- Gli archi della pagina sono quelli dello storico delle ultime tre stagioni più "Aggiungi arco". La simulazione
+  non conosce l'arco: indoor usa `compound` per scegliere, altrimenti mostra la tacca di ogni arco che ce l'ha.
+- Dexie versione 10. Non fatto (non chiesto): vista delle tacche per l'allenatore.

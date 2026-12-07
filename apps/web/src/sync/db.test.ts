@@ -18,8 +18,13 @@ describe('database del telefono', () => {
 
     const db = new ArcoDb(NOME)
     await db.open()
-    expect(db.verno).toBe(9)
+    expect(db.verno).toBe(10)
     expect(db.tables.map((t) => t.name)).not.toContain('ranking')
+    // Le tabelle del piano di dicembre (tacche del mirino) ci sono, e un telefono vecchio le riceve vuote.
+    expect(db.tables.map((t) => t.name)).toEqual(
+      expect.arrayContaining(['tacche_mirino', 'posizioni_mirino']),
+    )
+    expect(await db.table('tacche_mirino').count()).toBe(0)
     db.close()
   })
 

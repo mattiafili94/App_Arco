@@ -11,10 +11,12 @@ import type {
   AtletaSalvato,
   GiornoSalvato,
   Invito,
+  PosizioneSalvata,
   RispostaSalvata,
   Seguito,
   SessioneSalvata,
   SimulazioneSalvata,
+  TaccaSalvata,
 } from './righe'
 import { TABELLE, type NomeTabella, type Riga } from './tabelle'
 
@@ -48,6 +50,10 @@ export class ArcoDb extends Dexie {
   risposte_sondaggio!: Table<RispostaSalvata>
   /** Le sessioni del contafrecce dell'orologio (privato): `da_inviare: 1` segna le correzioni da mandare. */
   sessioni_frecce!: Table<SessioneSalvata>
+  /** Le tacche del mirino (privato): `da_inviare: 1` segna le modifiche da mandare. */
+  tacche_mirino!: Table<TaccaSalvata>
+  /** La posizione del mirino per arco e disciplina (privato): come sopra. */
+  posizioni_mirino!: Table<PosizioneSalvata>
   /** La tua riga di ogni classifica in cui compari ("La tua posizione"). */
   mie_posizioni!: Table<MiaPosizione>
   meta!: Table<Meta, string>
@@ -94,6 +100,11 @@ export class ArcoDb extends Dexie {
     // Le sessioni del contafrecce si correggono dal telefono.
     this.version(9).stores({
       sessioni_frecce: 'id, [atleta_id+giorno], da_inviare',
+    })
+    // Piano di dicembre (F): le tacche del mirino, scritte anche dal telefono.
+    this.version(10).stores({
+      tacche_mirino: '[atleta_id+divisione+disciplina+distanza], atleta_id, da_inviare',
+      posizioni_mirino: '[atleta_id+divisione+disciplina], atleta_id, da_inviare',
     })
   }
 

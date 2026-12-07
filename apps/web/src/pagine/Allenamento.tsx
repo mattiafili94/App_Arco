@@ -246,6 +246,16 @@ export function SettimanaAllenamento({
             })}
           </ListGroup>
 
+          {!allenatore && (
+            <ListGroup title="Strumenti">
+              <ListRow
+                label="Tacche del mirino"
+                description="Per arco, disciplina e distanza"
+                href="/allenamento/tacche"
+              />
+            </ListGroup>
+          )}
+
           <div className={styles.azioni}>
             <Button variant="secondary" onClick={() => void copia()}>
               Copia la settimana scorsa

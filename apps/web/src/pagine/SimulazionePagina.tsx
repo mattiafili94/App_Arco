@@ -3,6 +3,8 @@ import { Navigate, useNavigate, useParams } from 'react-router'
 import { Target } from 'lucide-react'
 import {
   allineaPosizioni,
+  descriviTacche,
+  tacchePerSimulazione,
   durataTiroMs,
   eBersaglioConAnelli,
   etichetteConteggi,
@@ -19,7 +21,7 @@ import {
   type ValoreFreccia,
 } from '@arco/shared'
 import { useAtletaCorrente } from '../accesso/contesto'
-import { useSimulazione } from '../allenamento/dati'
+import { useSimulazione, useTacche } from '../allenamento/dati'
 import { useInvioDifferito } from '../allenamento/invioDifferito'
 import {
   annullaUltimaFreccia,
@@ -36,6 +38,7 @@ import { SegnaFrecce } from '../allenamento/simulazione/SegnaFrecce'
 import { SullOrologio } from '../allenamento/simulazione/SullOrologio'
 import { useModoSegnapunti } from '../allenamento/simulazione/useModoSegnapunti'
 import { VoleeInCorso } from '../allenamento/simulazione/VoleeInCorso'
+import stiliTacche from './Tacche.module.css'
 import simulazioneStili from '../allenamento/simulazione/Simulazione.module.css'
 import { Button } from '../componenti/Button'
 import { EmptyState } from '../componenti/EmptyState'
@@ -67,6 +70,8 @@ function Tiro({
   // Il timer: il pulsante sta accanto al titolo, il riquadro con il tempo sotto (Mattia, 11/11/2026).
   const timer = useTimerVolee({ durataTiro: durataTiroMs(s.formato) })
   const annoCorrente = Number(oggiIn().slice(0, 4))
+  // La tacca del mirino di questa distanza (e arco), se l'atleta l'ha scritta.
+  const tacche = descriviTacche(tacchePerSimulazione(useTacche(s.atleta_id) ?? [], s))
   // Finché la segna l'orologio anche l'atleta la guarda soltanto.
   const sullOrologio = inCorsoSullOrologio(s)
   const soloGuardare = solaLettura || sullOrologio
@@ -151,6 +156,9 @@ function Tiro({
         description={dove}
       />
       <div className={simulazioneStili.pagina}>
+        {tacche !== '' && (
+          <p className={`type-caption ${stiliTacche.tacca}`}>Tacca del mirino · {tacche}</p>
+        )}
         {sullOrologio && <SullOrologio id={s.id} solaLettura={solaLettura} />}
         <PannelloTimer timer={timer} />
         <VoleeInCorso

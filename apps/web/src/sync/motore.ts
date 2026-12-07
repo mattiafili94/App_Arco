@@ -8,15 +8,17 @@
  * - Il primo giro scarica tutto. Un telefono fermo da troppo tempo riparte da zero: il registro delle
  *   eliminazioni non tiene tracce così vecchie.
  * Dati condivisi: solo dal server al telefono, mai il contrario.
- * Allenamento, simulazioni, sessioni del contafrecce (privati) e risposte ai sondaggi: nei due sensi. Prima si mandano al server le modifiche fatte sul telefono, poi si
+ * Allenamento, simulazioni, sessioni del contafrecce, tacche del mirino (privati) e risposte ai sondaggi: nei due sensi. Prima si mandano al server le modifiche fatte sul telefono, poi si
  *   scaricano le novità; una riga con modifiche non ancora inviate non si sovrascrive mai con quella del
  *   server (al giro dopo il server sceglie la più recente).
  */
 import type {
   GiornoAllenamento,
+  PosizioneMirino,
   RispostaSondaggio,
   SessioneFrecce,
   Simulazione,
+  TaccaMirino,
 } from '@arco/shared'
 import { svuotaDb, type ArcoDb } from './db'
 import type { Cambiamenti, Remoto, RichiestaCambiamenti } from './remoto'
@@ -77,6 +79,14 @@ const SCRIVIBILI: {
     // La correzione di una sessione del contafrecce. Una sessione che non c'è più si toglie anche dal telefono.
     nome: 'sessioni_frecce',
     salva: (remoto, riga) => remoto.correggiSessione(riga as unknown as SessioneFrecce),
+  },
+  {
+    nome: 'tacche_mirino',
+    salva: (remoto, riga) => remoto.salvaTacca(riga as unknown as TaccaMirino),
+  },
+  {
+    nome: 'posizioni_mirino',
+    salva: (remoto, riga) => remoto.salvaPosizioneMirino(riga as unknown as PosizioneMirino),
   },
 ]
 

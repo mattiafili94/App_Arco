@@ -791,3 +791,109 @@ describe('risposte ai sondaggi: nei due sensi, ognuno la sua', () => {
     expect((await sincronizza(remoto, db, adesso)).versioneMinima).toBe('0.3.0')
   })
 })
+
+describe('tacche del mirino: nei due sensi, private come l’allenamento', () => {
+  const ATLETA = '10000000-0000-0000-0000-00000000000c'
+  const tacca = (distanza: number, valore: number, dati: Record<string, unknown> = {}) => ({
+    atleta_id: ATLETA,
+    divisione: 'OL',
+    disciplina: 'outdoor' as const,
+    distanza,
+    valore,
+    nota: '',
+    eliminata: false,
+    modificato_il: quando(600),
+    ...dati,
+  })
+  const posizione = (valore: number | null, dati: Record<string, unknown> = {}) => ({
+    atleta_id: ATLETA,
+    divisione: 'OL',
+    disciplina: 'outdoor' as const,
+    posizione: valore,
+    modificato_il: quando(600),
+    ...dati,
+  })
+  const chiaveTacca = (distanza: number): [string, string, string, number] => [
+    ATLETA,
+    'OL',
+    'outdoor',
+    distanza,
+  ]
+
+  beforeEach(() => {
+    remoto.orologio = () => ORA
+  })
+
+  it('la tacca scritta sul telefono va al server, senza il segno "da_inviare", e torna con la sua data', async () => {
+    await db.tacche_mirino.put({ ...tacca(70, 4.25, { modificato_il: quando(5) }), da_inviare: 1 })
+    const esito = await sincronizza(remoto, db, adesso)
+    expect(esito.inviate).toBe(1)
+    expect(remoto.salvataggiTacche).toHaveLength(1)
+    expect(remoto.salvataggiTacche[0]).not.toHaveProperty('da_inviare')
+    expect(remoto.righe.tacche_mirino[0]).toMatchObject({ valore: 4.25, distanza: 70 })
+    const salvata = (await db.tacche_mirino.get(chiaveTacca(70)))!
+    expect(salvata.da_inviare).toBeUndefined()
+    expect(salvata.aggiornato_il).toBe(new Date(ORA).toISOString())
+  })
+
+  it('la posizione del mirino va al server allo stesso modo', async () => {
+    await db.posizioni_mirino.put({ ...posizione(7, { modificato_il: quando(5) }), da_inviare: 1 })
+    expect((await sincronizza(remoto, db, adesso)).inviate).toBe(1)
+    expect(remoto.righe.posizioni_mirino[0]).toMatchObject({ posizione: 7 })
+    const salvata = (await db.posizioni_mirino.get([ATLETA, 'OL', 'outdoor']))!
+    expect(salvata.da_inviare).toBeUndefined()
+  })
+
+  it('una tacca tolta arriva al server come riga eliminata', async () => {
+    await db.tacche_mirino.put({
+      ...tacca(70, 4.25, { eliminata: true, modificato_il: quando(5) }),
+      da_inviare: 1,
+    })
+    await sincronizza(remoto, db, adesso)
+    expect(remoto.righe.tacche_mirino[0]).toMatchObject({ eliminata: true })
+  })
+
+  it('scarica le tacche scritte da un altro telefono, e le toglie se l’atleta sparisce', async () => {
+    remoto.scrivi('tacche_mirino', tacca(70, 4.25, { aggiornato_il: quando(500) }))
+    remoto.scrivi('posizioni_mirino', posizione(3, { aggiornato_il: quando(500) }))
+    await sincronizza(remoto, db, adesso)
+    expect((await db.tacche_mirino.get(chiaveTacca(70)))?.valore).toBe(4.25)
+    expect((await db.posizioni_mirino.get([ATLETA, 'OL', 'outdoor']))?.posizione).toBe(3)
+    expect(remoto.salvataggiTacche).toEqual([])
+
+    remoto.elimina('tacche_mirino', {
+      atleta_id: ATLETA,
+      divisione: 'OL',
+      disciplina: 'outdoor' as const,
+      distanza: 70,
+    })
+    await sincronizza(remoto, db, adesso)
+    expect(await db.tacche_mirino.count()).toBe(0)
+  })
+
+  it('vince la modifica più recente: se il server ne ha una più recente, il telefono si adegua', async () => {
+    remoto.scrivi(
+      'tacche_mirino',
+      tacca(70, 5, { modificato_il: quando(1), aggiornato_il: quando(1) }),
+    )
+    await db.tacche_mirino.put({ ...tacca(70, 4, { modificato_il: quando(30) }), da_inviare: 1 })
+    await sincronizza(remoto, db, adesso)
+    expect((await db.tacche_mirino.get(chiaveTacca(70)))?.valore).toBe(5)
+  })
+
+  it('una tacca con modifiche non inviate non si sovrascrive col server (anche se l’invio non riesce)', async () => {
+    remoto.scrivi('tacche_mirino', tacca(70, 5, { aggiornato_il: quando(1) }))
+    await db.tacche_mirino.put({ ...tacca(70, 4, { modificato_il: quando(0) }), da_inviare: 1 })
+    remoto.errore = new Error('rete')
+    await expect(sincronizza(remoto, db, adesso)).rejects.toThrow('rete')
+    expect(await db.tacche_mirino.get(chiaveTacca(70))).toMatchObject({ valore: 4, da_inviare: 1 })
+  })
+
+  it('all’uscita le tacche si svuotano con tutto il resto', async () => {
+    await db.tacche_mirino.put(tacca(70, 4.25))
+    await db.posizioni_mirino.put(posizione(1))
+    await svuotaDb(db)
+    expect(await db.tacche_mirino.count()).toBe(0)
+    expect(await db.posizioni_mirino.count()).toBe(0)
+  })
+})

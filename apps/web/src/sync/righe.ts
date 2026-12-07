@@ -7,9 +7,11 @@ import type {
   CampiSenzaColonna,
   DeveEssereVuoto,
   GiornoAllenamento,
+  PosizioneMirino,
   RispostaSondaggio,
   SessioneFrecce,
   Simulazione,
+  TaccaMirino,
 } from '@arco/shared'
 
 /** Segno interno del telefono: `1` = la riga ha modifiche non ancora mandate al server. Non va al server. */
@@ -36,6 +38,10 @@ export type RispostaSalvata = RispostaSondaggio & DaInviare & DalServer
 /** Una sessione del contafrecce dell'orologio: quelle chiuse si correggono anche dal telefono. */
 export type SessioneSalvata = SessioneFrecce & DaInviare & DalServer
 
+/** Una tacca del mirino e la posizione del mirino (privati): `da_inviare: 1` segna le modifiche da mandare. */
+export type TaccaSalvata = TaccaMirino & DaInviare & DalServer
+export type PosizioneSalvata = PosizioneMirino & DaInviare & DalServer
+
 /** Un atleta com'è salvato sul telefono (tabella `atleti`). */
 export interface AtletaSalvato {
   id: string
@@ -48,6 +54,8 @@ export interface AtletaSalvato {
   ha_accesso: boolean
   /** Ruolo allenatore (Fase 7); manca nelle copie sincronizzate prima del ruolo. */
   allenatore?: boolean
+  /** Classe anagrafica Fitarco ("SM", "MF"…): serve a sapere a che distanza tira all'aperto. */
+  classe?: string | null
   /** Ruolo tecnico regionale (Fase 8); come sopra. */
   tecnico_regionale?: boolean
 }
