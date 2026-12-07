@@ -18,8 +18,8 @@ tabella). Piani di lavoro e idee future: `docs/piani/`. Messa in funzione del se
   (decisione da prendere con Mattia): a maggior ragione, niente dati veri.
 - Ordine per le modifiche al server: CI verde → `npx supabase db push` → unione dell'app. Unioni, `db push` e
   pubblicazione delle funzioni o del Worker solo con il permesso di Mattia nella sessione. Eccezione: per le schede
-  di `docs/piani/orologio/` la **sessione di regia** ha il suo permesso permanente (regole nel README di quella
-  cartella); le sessioni di lavoro non uniscono mai.
+  di `docs/piani/orologio/` e `docs/piani/dicembre/` la **sessione di regia** ha il suo permesso permanente (regole
+  nel README di quelle cartelle); le sessioni di lavoro non uniscono mai.
 - **Ottimizzare sì, ma mai dati che si aggiornano più lentamente in app** (Mattia, 29/11/2026).
 
 ## Obiettivo e principi

@@ -25,7 +25,7 @@ versione Dexie (solo F la cambia) e sui markdown del piano (si risolvono con un 
 - **Una sessione di regia** (Opus 5.5, sforzo alto) apre le sessioni di lavoro, rivede le PR e unisce. Mattia segue
   tutto dalla regia. **Le sessioni nuove non si possono aprire da un messaggio via Remote Control**: in quel caso
   la regia chiede a Mattia di scrivere dall'app sul PC.
-- **Permesso di Mattia alla regia, solo per le schede di questo piano** (da confermare da Mattia nella regia):
+- **Permesso di Mattia alla regia, solo per le schede di questo piano** (confermato da Mattia il 7/12/2026):
   1. aprire le sessioni di lavoro senza chiedere, appena le schede da cui dipendono sono unite;
   2. rivedere ogni PR quando la CI è verde (`/code-review` livello medio; alto per B, F ed E perché toccano
      permessi, sincronizzazione o formule);
