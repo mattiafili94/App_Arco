@@ -5,6 +5,7 @@ import { chiediArchivioProtetto } from './stato/archivioProtetto'
 import { useAccesso } from './accesso/contesto'
 import { Accedi } from './pagine/Accedi'
 import { Allenamento } from './pagine/Allenamento'
+import { Rosata } from './pagine/Rosata'
 import { Amministrazione } from './pagine/Amministrazione'
 import { Atleti } from './pagine/Atleti'
 import { Classifica } from './pagine/Classifica'
@@ -80,6 +81,7 @@ export function App() {
               element={<ClassificaCompleta />}
             />
             <Route path="allenamento" element={<Allenamento />} />
+            <Route path="allenamento/rosata" element={<Rosata />} />
             <Route path="allenamento/:giorno" element={<GiornoAllenamentoPagina />} />
             <Route path="allenamento/:giorno/orologio" element={<SessioniOrologioPagina />} />
             <Route path="allenamento/:giorno/nuova" element={<NuovaSimulazionePagina />} />

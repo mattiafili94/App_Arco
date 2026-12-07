@@ -1,0 +1,57 @@
+.pagina {
+  composes: pila-16 from '../styles/pila.module.css';
+}
+
+.sezione {
+  composes: pila-8 from '../styles/pila.module.css';
+}
+
+.titolo {
+  color: var(--text-secondary);
+  padding-inline: var(--space-16);
+  margin: 0;
+}
+
+.riquadro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-16);
+  background: var(--background-surface);
+  border: 1px solid var(--border-group);
+  border-radius: var(--radius-surface);
+}
+
+.legenda {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.grafico {
+  width: 100%;
+}
+
+.tabella {
+  width: 100%;
+}
+
+.tabella summary {
+  min-height: var(--control-touch);
+  display: flex;
+  align-items: center;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.tabella table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tabella th,
+.tabella td {
+  padding: var(--space-8);
+  text-align: start;
+  border-bottom: 1px solid var(--border-group);
+}

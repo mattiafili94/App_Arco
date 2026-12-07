@@ -1,5 +1,13 @@
-import type { BersaglioConAnelli, Posizione, RiepilogoSimulazione, Simulazione } from '@arco/shared'
+import {
+  analisiRosata,
+  cmConVirgola,
+  type BersaglioConAnelli,
+  type Posizione,
+  type RiepilogoSimulazione,
+  type Simulazione,
+} from '@arco/shared'
 import { BersaglioTocco, type PuntoSuBersaglio } from '../../componenti/BersaglioTocco'
+import { ListGroup, ListRow } from '../../componenti/List'
 import styles from './Simulazione.module.css'
 
 /** "Dove sono arrivate le frecce": un bersaglio per prova con le frecce segnate toccando (solo con gli anelli). */
@@ -31,6 +39,11 @@ export function DoveSonoArrivate({
             : []
         })
         if (punti.length === 0 || conAnelli === null) return null
+        // Il centro e la larghezza della rosata, con almeno 6 frecce segnate toccando il bersaglio.
+        const rosata = analisiRosata(
+          conAnelli,
+          punti.map((x) => x.posizione),
+        )
         return (
           <section
             key={i}
@@ -46,8 +59,30 @@ export function DoveSonoArrivate({
               bersaglio={conAnelli}
               compound={s.compound ?? false}
               punti={punti}
-              etichetta={`Bersaglio con ${punti.length} frecce`}
+              centro={
+                rosata
+                  ? {
+                      posizione: rosata.centro,
+                      etichetta: `Centro della rosata: ${rosata.frase.replace('In media ', '')}`,
+                    }
+                  : undefined
+              }
+              etichetta={`Bersaglio con ${punti.length} frecce${rosata ? ' e il centro della rosata' : ''}`}
             />
+            {rosata && (
+              <ListGroup title={`Rosata${r.prove.length > 1 ? ` · prova ${i + 1}` : ''}`}>
+                <ListRow
+                  label="Centro"
+                  value={`${cmConVirgola(rosata.distanzaCm)} cm`}
+                  description={`${rosata.frase}. Il rombo sul bersaglio.`}
+                />
+                <ListRow
+                  label="Larghezza"
+                  value={`${cmConVirgola(rosata.larghezzaCm)} cm`}
+                  description={`Distanza media delle ${rosata.frecce} frecce dal centro della rosata`}
+                />
+              </ListGroup>
+            )}
           </section>
         )
       })}

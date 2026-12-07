@@ -17,6 +17,10 @@ export interface GraficoAndamentoProps {
   punti: readonly PuntoGrafico[]
   /** Per i lettori di schermo: cosa mostra il grafico ("Andamento 18 m · Ricurvo"). */
   titolo: string
+  /** Cosa misura il grafico, per i lettori di schermo ("punti", "cm"). */
+  unita?: string
+  /** Come si scrive un valore (di base com'è): "3,4" con la virgola. */
+  formato?: (valore: number) => string
 }
 
 const LARGHEZZA = 320
@@ -28,7 +32,12 @@ const MARGINI = { sinistra: 40, destra: 16, alto: 20, basso: 30 }
  * tastiera e la sua descrizione compare sotto il grafico. Il colore della linea non è l'unico
  * indizio: i punti provvisori sono vuoti e l'ultimo valore è scritto sul grafico.
  */
-export function GraficoAndamento({ punti, titolo }: GraficoAndamentoProps) {
+export function GraficoAndamento({
+  punti,
+  titolo,
+  unita = 'punti',
+  formato = String,
+}: GraficoAndamentoProps) {
   const [scelto, setScelto] = useState<string | null>(null)
   const selezionato = punti.find((p) => p.id === scelto) ?? punti.at(-1)!
 
@@ -47,7 +56,7 @@ export function GraficoAndamento({ punti, titolo }: GraficoAndamentoProps) {
 
   const ultimoPunto = punti.at(-1)!
   const etichettaPunto = (p: PuntoGrafico) =>
-    `${p.valore} punti, ${p.descrizione}${p.provvisorio ? ', provvisorio' : ''}`
+    `${formato(p.valore)} ${unita}, ${p.descrizione}${p.provvisorio ? ', provvisorio' : ''}`
 
   return (
     <figure className={styles.figura}>
@@ -73,7 +82,7 @@ export function GraficoAndamento({ punti, titolo }: GraficoAndamentoProps) {
               textAnchor="end"
               dy="0.32em"
             >
-              {t}
+              {formato(Math.round(t * 1000) / 1000)}
             </text>
           </g>
         ))}
@@ -111,7 +120,7 @@ export function GraficoAndamento({ punti, titolo }: GraficoAndamentoProps) {
           y={y(ultimoPunto.valore) - 12}
           textAnchor="middle"
         >
-          {ultimoPunto.valore}
+          {formato(ultimoPunto.valore)}
         </text>
         {/* Aree di tocco più grandi dei punti (almeno 28 px), raggiungibili con la tastiera. */}
         {punti.map((p) => (
@@ -137,7 +146,7 @@ export function GraficoAndamento({ punti, titolo }: GraficoAndamentoProps) {
         ))}
       </svg>
       <figcaption className={`type-caption ${styles.didascalia}`} aria-live="polite">
-        <strong>{selezionato.valore}</strong> · {selezionato.descrizione}
+        <strong>{formato(selezionato.valore)}</strong> · {selezionato.descrizione}
         {selezionato.provvisorio ? ' · provvisorio' : ''}
       </figcaption>
     </figure>
