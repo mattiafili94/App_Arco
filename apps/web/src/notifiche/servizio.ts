@@ -22,13 +22,15 @@ export type EsitoAttiva = 'ok' | 'negato' | 'errore'
 
 /**
  * Quali avvisi riceve questo telefono: i nuovi inviti, i cambi del programma dell'allenatore (Fase 7.3), i sondaggi
- * aperti e, per l'amministratore, le risposte ai sondaggi (Fase 3.5).
+ * aperti e, per l'amministratore, le risposte ai sondaggi (Fase 3.5) e gli avvisi del server (scheda B di dicembre).
  */
 export interface Avvisi {
   inviti: boolean
   programma: boolean
   sondaggi: boolean
   risposte: boolean
+  /** Solo amministratore: Fitarco blocca le letture, dati strani, letture che falliscono. */
+  sistema: boolean
 }
 
 /** Di base un telefono registrato riceve tutti gli avvisi (come sul server). */
@@ -37,6 +39,7 @@ export const AVVISI_PREDEFINITI: Avvisi = {
   programma: true,
   sondaggi: true,
   risposte: true,
+  sistema: true,
 }
 
 /** Nessun avviso: il punto di partenza quando si accende il telefono per un avviso solo. */
@@ -45,6 +48,7 @@ export const NESSUN_AVVISO: Avvisi = {
   programma: false,
   sondaggi: false,
   risposte: false,
+  sistema: false,
 }
 
 export interface ServizioNotifiche {
@@ -100,6 +104,7 @@ export const memoriaBrowser: Memoria = {
             programma: dati.programma !== false,
             sondaggi: dati.sondaggi !== false,
             risposte: dati.risposte !== false,
+            sistema: dati.sistema !== false,
           }
         : null
     } catch {

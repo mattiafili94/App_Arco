@@ -11,12 +11,13 @@ import type {
   Lettura,
   RigaGara,
   NotificaInvito,
+  NuovoAvvisoSistema,
   RigaInvito,
   RigaPartecipazione,
   StatoArchivio,
   TipoLettura,
 } from '../aggiornamento'
-import { chiaveClassifica, PREFISSO_BLOCCO } from '../aggiornamento'
+import { chiaveClassifica, PREFISSO_BLOCCO, SILENZIO_AVVISO_SISTEMA_GIORNI } from '../aggiornamento'
 
 export interface LavoroInCoda {
   tipo: TipoLettura
@@ -42,6 +43,8 @@ export class ArchivioFinto implements Archivio {
   gareSalvate = new Map<string, GaraSalvata>()
   inviti = new Map<string, RigaInvito>()
   notifiche: NotificaInvito[] = []
+  /** Gli avvisi del server in coda, con l'istante in cui sono stati messi. */
+  avvisiSistema: (NuovoAvvisoSistema & { istante: number })[] = []
   atletiSalvati: (AtletaArchivio & { attivo: boolean; campi?: Record<string, unknown> })[] = []
   storici = new Map<string, RigaPartecipazione[]>()
   classifiche = new Map<
@@ -200,6 +203,21 @@ export class ArchivioFinto implements Archivio {
   async accodaNotifica(n: NotificaInvito) {
     // Come il database vero: una sola notifica per gara.
     if (!this.notifiche.some((x) => x.gara_codice === n.gara_codice)) this.notifiche.push(n)
+  }
+
+  async accodaAvvisoSistema(a: NuovoAvvisoSistema) {
+    // Come `accoda_avviso_sistema` del database vero: stessa cosa (tipo e chiave) = un avviso solo in 7 giorni.
+    const sette = SILENZIO_AVVISO_SISTEMA_GIORNI * 86_400_000
+    if (
+      this.avvisiSistema.some(
+        (x) => x.tipo === a.tipo && x.chiave === a.chiave && this.adesso - x.istante < sette,
+      )
+    )
+      return
+    this.avvisiSistema = this.avvisiSistema.filter(
+      (x) => !(x.tipo === a.tipo && x.chiave === a.chiave),
+    )
+    this.avvisiSistema.push({ ...a, istante: this.adesso })
   }
 
   async atleti() {
