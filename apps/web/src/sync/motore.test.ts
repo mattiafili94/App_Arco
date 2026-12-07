@@ -802,6 +802,7 @@ describe('tacche del mirino: nei due sensi, private come l’allenamento', () =>
     valore,
     nota: '',
     eliminata: false,
+    calcolata: false,
     modificato_il: quando(600),
     ...dati,
   })
@@ -834,6 +835,16 @@ describe('tacche del mirino: nei due sensi, private come l’allenamento', () =>
     const salvata = (await db.tacche_mirino.get(chiaveTacca(70)))!
     expect(salvata.da_inviare).toBeUndefined()
     expect(salvata.aggiornato_il).toBe(new Date(ORA).toISOString())
+  })
+
+  it('una tacca calcolata va al server segnata "calcolata", e torna così', async () => {
+    await db.tacche_mirino.put({
+      ...tacca(25, 3.8, { calcolata: true, modificato_il: quando(5) }),
+      da_inviare: 1,
+    })
+    await sincronizza(remoto, db, adesso)
+    expect(remoto.salvataggiTacche[0]).toMatchObject({ distanza: 25, calcolata: true })
+    expect((await db.tacche_mirino.get(chiaveTacca(25)))?.calcolata).toBe(true)
   })
 
   it('la posizione del mirino va al server allo stesso modo', async () => {

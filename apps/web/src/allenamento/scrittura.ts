@@ -1,5 +1,6 @@
 import {
   aggiungiGiorni,
+  calcolaMirini,
   copiaProgrammaSettimana,
   giorniDellaSettimana,
   programmiDaCopiare,
@@ -191,11 +192,56 @@ export async function salvaTacca(
       valore: campi.valore ?? attuale?.valore ?? 0,
       nota: campi.nota ?? attuale?.nota ?? '',
       eliminata: campi.valore === null,
+      // Una tacca scritta o cambiata a mano è sempre "scritta a mano", anche se prima era calcolata.
+      calcolata: false,
       modificato_il: dopo(adesso, attuale?.modificato_il),
     }
     // `aggiornato_il` (ora del server) resta quello che c'era: lo cambia solo il server.
     await db.tacche_mirino.put({ ...attuale, ...nuova, da_inviare: 1 })
     return true
+  })
+}
+
+/**
+ * "Calcola mirini" (campagna): dalle tacche scritte a mano di un arco (almeno a 10, 30 e 60 m) calcola le distanze
+ * senza tacca scritta e le salva sul telefono come "calcolata", da inviare. Le tacche scritte a mano non si toccano
+ * mai; ricalcolando si aggiornano solo le calcolate, e solo se il valore è cambiato. Restituisce quante ne ha
+ * salvate, o `null` se mancano le tacche a 10, 30 o 60 m.
+ */
+export async function salvaMiriniCalcolati(
+  db: ArcoDb,
+  atletaId: string,
+  divisione: string,
+  adesso: Date = new Date(),
+): Promise<number | null> {
+  return db.transaction('rw', db.tacche_mirino, async () => {
+    const tutte = await db.tacche_mirino
+      .where('atleta_id')
+      .equals(atletaId)
+      .filter((t) => t.divisione === divisione && t.disciplina === 'campagna')
+      .toArray()
+    const risultato = calcolaMirini(tutte.filter((t) => !t.eliminata && !t.calcolata))
+    if (!risultato) return null
+    let salvate = 0
+    for (const { distanza, valore } of risultato.calcolate) {
+      const attuale = tutte.find((t) => t.distanza === distanza)
+      if (attuale && !attuale.eliminata && attuale.calcolata && attuale.valore === valore) continue
+      await db.tacche_mirino.put({
+        ...attuale,
+        atleta_id: atletaId,
+        divisione,
+        disciplina: 'campagna',
+        distanza,
+        valore,
+        nota: attuale?.nota ?? '',
+        eliminata: false,
+        calcolata: true,
+        modificato_il: dopo(adesso, attuale?.modificato_il),
+        da_inviare: 1,
+      })
+      salvate++
+    }
+    return salvate
   })
 }
 

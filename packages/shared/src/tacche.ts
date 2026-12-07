@@ -6,6 +6,8 @@
  * - Posizione del mirino: un intero da 0 a 12, una per arco e per disciplina.
  * - L'atleta vede solo le distanze del suo arco e della sua classe; in campagna da 5 a 60 m ogni 5 m, e quelle che
  *   non ha scritto si calcolano in linea retta tra le due tacche scritte più vicine (segnate "stimata").
+ * - In campagna, con le tacche a 10, 30 e 60 m scritte a mano, "Calcola mirini" riempie le altre distanze con la
+ *   curva `tacca(d) = A + B/d + C·d` (segnate "calcolata", salvate): `calcolaMirini`. Le scritte a mano non si toccano.
  */
 import { DIVISIONI, distanzaOutdoor, nomeDivisione, type Partecipazione } from './atleti'
 import type { Gara } from './gare'
@@ -34,6 +36,8 @@ export interface TaccaMirino {
   nota: string
   /** "Tolta": sparisce dalle liste ma la riga resta (serve alla sincronizzazione). */
   eliminata: boolean
+  /** Calcolata da "Calcola mirini" e non scritta dall'atleta; se la modifica a mano, diventa scritta (`false`). */
+  calcolata: boolean
   /** Quando è stata modificata l'ultima volta (ora del telefono, ISO): vince la più recente. */
   modificato_il: string
 }
@@ -116,6 +120,122 @@ export function tacheCampagna(
       stimata: true,
     }
   })
+}
+
+/** Le distanze che servono per calcolare i mirini di campagna: le tacche scritte a mano a questi metri. */
+export const DISTANZE_PER_CALCOLARE_MIRINI: readonly number[] = [10, 30, 60]
+/** Una tacca scritta è "fuori curva" se dista dalla curva più del maggiore tra questo scarto minimo… */
+export const SCARTO_MINIMO_FUORI_CURVA = 0.05
+/** …e questa quota dell'escursione (tacca più alta meno tacca più bassa) delle tacche scritte. */
+export const QUOTA_ESCURSIONE_FUORI_CURVA = 0.03
+
+/** I coefficienti della formula `tacca(d) = a + b/d + c·d`. */
+export interface CurvaMirino {
+  a: number
+  b: number
+  c: number
+}
+
+const sullaCurva = (curva: CurvaMirino, distanza: number) =>
+  curva.a + curva.b / distanza + curva.c * distanza
+
+/** Un valore sulla curva a una distanza, arrotondato a due decimali (come le tacche). */
+export const valoreSullaCurva = (curva: CurvaMirino, distanza: number): number =>
+  arrotonda(sullaCurva(curva, distanza))
+
+/** Dei 10, 30 e 60 m, le distanze di cui manca la tacca scritta (vuoto = si può calcolare). */
+export function distanzeMancantiPerCalcolo(scritte: readonly { distanza: number }[]): number[] {
+  return DISTANZE_PER_CALCOLARE_MIRINI.filter((d) => !scritte.some((t) => t.distanza === d))
+}
+
+/**
+ * La curva `A + B/d + C·d` (B/d: l'occhio sopra la freccia; C·d: la caduta) che passa meglio per le tacche scritte:
+ * minimi quadrati (con tre tacche è esatta). `null` con meno di tre distanze diverse.
+ */
+export function adattaCurvaMirino(
+  scritte: readonly { distanza: number; valore: number }[],
+): CurvaMirino | null {
+  if (new Set(scritte.map((t) => t.distanza)).size < 3) return null
+  // Equazioni normali 3×3: (XᵀX) · [a, b, c] = Xᵀy, con X = [1, 1/d, d] per ogni tacca.
+  const m: number[][] = [
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+  ]
+  for (const { distanza: d, valore: y } of scritte) {
+    const riga = [1, 1 / d, d]
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 3; j++) m[i]![j]! += riga[i]! * riga[j]!
+      m[i]![3]! += riga[i]! * y
+    }
+  }
+  // Eliminazione di Gauss con il pivot più grande.
+  for (let i = 0; i < 3; i++) {
+    let pivot = i
+    for (let r = i + 1; r < 3; r++) if (Math.abs(m[r]![i]!) > Math.abs(m[pivot]![i]!)) pivot = r
+    if (Math.abs(m[pivot]![i]!) < 1e-12) return null
+    ;[m[i], m[pivot]] = [m[pivot]!, m[i]!]
+    for (let r = i + 1; r < 3; r++) {
+      const f = m[r]![i]! / m[i]![i]!
+      for (let c = i; c < 4; c++) m[r]![c]! -= f * m[i]![c]!
+    }
+  }
+  const x = [0, 0, 0]
+  for (let i = 2; i >= 0; i--) {
+    let somma = m[i]![3]!
+    for (let c = i + 1; c < 3; c++) somma -= m[i]![c]! * x[c]!
+    x[i] = somma / m[i]![i]!
+  }
+  return x.every(Number.isFinite) ? { a: x[0]!, b: x[1]!, c: x[2]! } : null
+}
+
+/** Lo scarto massimo dalla curva che si tollera: il maggiore tra 0,05 e il 3% dell'escursione delle tacche scritte. */
+export function sogliaFuoriCurva(valori: readonly number[]): number {
+  const escursione = valori.length === 0 ? 0 : Math.max(...valori) - Math.min(...valori)
+  return Math.max(SCARTO_MINIMO_FUORI_CURVA, QUOTA_ESCURSIONE_FUORI_CURVA * escursione)
+}
+
+/** Una tacca scritta lontana dalla curva: quella che ha scritto e quella che la curva si aspetta. */
+export interface TaccaFuoriCurva {
+  distanza: number
+  valore: number
+  atteso: number
+}
+
+export interface RisultatoCalcoloMirini {
+  /** Le distanze di campagna (5…60) senza tacca scritta, con il valore calcolato. */
+  calcolate: { distanza: number; valore: number }[]
+  /** Con più di tre tacche scritte: quelle che si discostano dalla curva. Solo da guardare, mai cambiate. */
+  fuoriCurva: TaccaFuoriCurva[]
+}
+
+/**
+ * "Calcola mirini": dalle tacche scritte a mano (almeno a 10, 30 e 60 m) la curva dei minimi quadrati, i valori
+ * delle distanze di campagna senza tacca scritta e le tacche scritte fuori curva. `null` se mancano 10, 30 o 60 m.
+ * Non propone valori che il database non ammette (negativi o sopra 999,99).
+ */
+export function calcolaMirini(
+  scritte: readonly { distanza: number; valore: number }[],
+): RisultatoCalcoloMirini | null {
+  if (distanzeMancantiPerCalcolo(scritte).length > 0) return null
+  const curva = adattaCurvaMirino(scritte)
+  if (!curva) return null
+  const calcolate = DISTANZE_CAMPAGNA.filter((d) => !scritte.some((t) => t.distanza === d))
+    .map((distanza) => ({ distanza, valore: valoreSullaCurva(curva, distanza) }))
+    .filter((c) => c.valore >= 0 && c.valore <= VALORE_TACCA_MASSIMO)
+  const soglia = sogliaFuoriCurva(scritte.map((t) => t.valore))
+  const fuoriCurva =
+    scritte.length > DISTANZE_PER_CALCOLARE_MIRINI.length
+      ? [...scritte]
+          .sort((a, b) => a.distanza - b.distanza)
+          .filter((t) => Math.abs(t.valore - sullaCurva(curva, t.distanza)) > soglia)
+          .map((t) => ({
+            distanza: t.distanza,
+            valore: t.valore,
+            atteso: valoreSullaCurva(curva, t.distanza),
+          }))
+      : []
+  return { calcolate, fuoriCurva }
 }
 
 /** "4,25" o "4.25" → 4.25. Da 0 a 999,99 con al massimo due decimali; altrimenti `null`. */

@@ -924,6 +924,27 @@ del mirino (0-12), da avere sotto mano in gara e in allenamento.
   non conosce l'arco: indoor usa `compound` per scegliere, altrimenti mostra la tacca di ogni arco che ce l'ha.
 - Dexie versione 10. Non fatto (non chiesto): vista delle tacche per l'allenatore.
 
+### "Calcola mirini" in campagna (Mattia, 7/12/2026)
+
+Mattia vuole i mirini di campagna calcolati da almeno tre mirini veri (10, 30 e 60 m), senza mai sovrascrivere quelli
+scritti a mano.
+- **Formula** (`tacche.ts`, `calcolaMirini`): `tacca(d) = A + B/d + C·d` (B/d: l'occhio sopra la freccia; C·d: la
+  caduta), minimi quadrati su **tutte** le tacche scritte a mano (con tre è esatta), equazioni normali 3×3 con
+  eliminazione di Gauss, due decimali. Valori negativi o sopra 999,99 non si propongono (il database li rifiuterebbe).
+- **Quando**: solo con le tacche scritte a mano (non tolte, non calcolate) a 10, 30 e 60 m, altrimenti il pulsante è
+  spento e dice "Scrivi almeno le tacche a 10, 30 e 60 m".
+- **Verifica**: con più di tre tacche scritte, ognuna dista dalla curva al massimo `max(0,05; 3% dell'escursione)`
+  (`SCARTO_MINIMO_FUORI_CURVA`, `QUOTA_ESCURSIONE_FUORI_CURVA`), altrimenti accanto alla riga compare "Fuori curva:
+  attesa circa 4,30. Controllala"; non cambia niente. L'avviso è sempre visibile (non solo dopo il pulsante).
+- **Salvataggio** (`salvaMiriniCalcolati`): per ogni distanza 5…60 ogni 5 m senza tacca scritta si salva il valore come
+  tacca **calcolata** (`calcolata = true`, da inviare); ricalcolando si aggiornano solo le calcolate e solo se il
+  valore cambia. Scrivere a mano una calcolata (`salvaTacca`) la rende scritta a mano. La "stima" lineare di prima
+  resta per i buchi tra le sole tacche scritte.
+- **Database** (migrazione `20261207150000`): colonna `tacche_mirino.calcolata`; `salva_tacca_mirino` a 9 parametri
+  (`p_calcolata`), la versione a 8 resta e salva `false`. Il server non lascia mai che una calcolata prenda il posto di
+  una scritta a mano non tolta (due telefoni non ancora sincronizzati). Nessuna versione Dexie nuova: la chiave e gli
+  indici sono gli stessi; le righe vecchie sul telefono non hanno il campo e valgono "scritta a mano".
+
 ## Analisi della rosata (scheda D del piano di dicembre, 7/12/2026)
 
 - Logica pura in `packages/shared/src/rosata.ts`: centro (media delle posizioni) e larghezza (distanza media dal

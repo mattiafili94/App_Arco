@@ -20,6 +20,10 @@
   color: var(--text-secondary);
 }
 
+.calcola {
+  composes: pila-8 from '../styles/pila.module.css';
+}
+
 .distanze {
   composes: pila-12 from '../styles/pila.module.css';
 }
