@@ -76,8 +76,9 @@ apps/garmin/         app Connect IQ (Monkey C) per gli orologi Garmin: regole in
 - Riferimento tecnico delle richieste (POST `call`/`render`/`params`, PDF `fitarco-italia.org/upload_<anno>/…`):
   sezione "Riferimento tecnico Fitarco" di `docs/storia-decisioni.md`.
 - Quanti dati: classifiche complete solo per anno in corso e anno scorso (`ANNI_CLASSIFICHE_COMPLETE`); per le gare
-  più vecchie solo le righe degli Eugubini; calendario solo dell'anno in corso (il prossimo solo a dicembre e solo
-  quando non è più provvisorio). Gli Eugubini nei PDF si riconoscono per cognome + nome + società (`CODICI_NOSTRI`).
+  più vecchie solo le righe degli Eugubini; calendario dell'anno in corso, e il prossimo **da dicembre** (ogni
+  settimana) **anche se provvisorio**, con le gare dal codice temporaneo `tmp…`: quando una riceve il codice vero
+  la temporanea si toglie; l'app scrive "(provvisorio)" finché ce n'è una (`nomeCalendario`; Mattia, 7/12/2026). Gli Eugubini nei PDF si riconoscono per cognome + nome + società (`CODICI_NOSTRI`).
 - La classifica nazionale si cerca **solo nel nostro database** (`classifiche_ranking`); Fitarco si chiama il lunedì
   dalle 10 e con il pulsante "Aggiorna" (stessa classifica al massimo ogni 6 ore, 10 letture all'ora per tutti).
 

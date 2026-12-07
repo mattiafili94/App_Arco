@@ -9,6 +9,7 @@ import {
   linkGoogleCalendar,
   nomeFileIcs,
   anniDelCalendario,
+  nomeCalendario,
   calendarioPerMese,
   GARE_IN_EVIDENZA,
   garePassate,
@@ -189,6 +190,18 @@ describe('elenchi del tab Gare', () => {
     expect(anniDelCalendario(gare.slice(0, 6), OGGI)).toEqual([2026])
     // L'anno dopo diventa quello in corso: resta un solo calendario.
     expect(anniDelCalendario(gare, '2027-01-02')).toEqual([2027])
+  })
+
+  it('nome del calendario: "(provvisorio)" finché l’anno ha gare con codice temporaneo', () => {
+    const definitive = [gara({ codice: 'R2711001', dal: '2027-01-10', al: '2027-01-10' })]
+    expect(nomeCalendario(definitive, 2027)).toBe('Calendario 2027')
+    const conTemporanea = [
+      ...definitive,
+      gara({ codice: 'tmp11564', dal: '2027-02-07', al: '2027-02-07' }),
+    ]
+    expect(nomeCalendario(conTemporanea, 2027)).toBe('Calendario 2027 (provvisorio)')
+    // Conta solo l'anno chiesto.
+    expect(nomeCalendario(conTemporanea, 2026)).toBe('Calendario 2026')
   })
 
   it('calendario di un anno: mese per mese, dalla prima gara, anche quelle già fatte', () => {

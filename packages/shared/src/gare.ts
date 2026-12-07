@@ -192,6 +192,15 @@ export function anniDelCalendario(gare: readonly Gara[], oggi: string): number[]
   return dopo ? [anno, anno + 1] : [anno]
 }
 
+/**
+ * "Calendario 2027", o "Calendario 2027 (provvisorio)" finché l'anno ha gare con il codice temporaneo di Fitarco
+ * ("tmp11564"): succede con il calendario provvisorio dell'anno dopo, salvato da dicembre (Mattia, 7/12/2026).
+ */
+export function nomeCalendario(gare: readonly Gara[], anno: number): string {
+  const provvisorio = gare.some((g) => g.dal.startsWith(`${anno}-`) && g.codice.startsWith('tmp'))
+  return `Calendario ${anno}${provvisorio ? ' (provvisorio)' : ''}`
+}
+
 export interface GruppoGare {
   /** "Dicembre" (calendario) o "2025" (storico). */
   titolo: string

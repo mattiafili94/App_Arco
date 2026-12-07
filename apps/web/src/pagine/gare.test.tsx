@@ -308,6 +308,22 @@ describe('tab Gare: le 6 in evidenza, il calendario e lo storico', () => {
     )
   })
 
+  it('calendario dell’anno dopo ancora provvisorio (gare con codice temporaneo): si dice', async () => {
+    const remoto = remotoConTanteGare()
+    remoto.scrivi(
+      'gare',
+      gara('tmp11564', { dal: '2027-02-07', al: '2027-02-07', localita: 'Provvisoria' }),
+    )
+    await renderApp('/gare', { servizio: servizioFinto({ remoto }).servizio })
+    const link = await screen.findByRole('link', { name: 'Calendario 2027 (provvisorio)' })
+    expect(link).toHaveAttribute('href', '/gare/calendario/2027')
+    await userEvent.click(link)
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Calendario 2027 (provvisorio)' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Provvisoria/)).toBeInTheDocument()
+  })
+
   it('senza gare dell’anno dopo c’è solo il calendario dell’anno in corso', async () => {
     await renderApp('/gare', {
       servizio: servizioFinto({ remoto: remotoConTanteGare(false) }).servizio,

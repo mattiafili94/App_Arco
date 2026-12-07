@@ -79,6 +79,8 @@ export interface Archivio {
   salvaGare(righe: (RigaGara & { ha_invito?: boolean })[]): Promise<void>
   /** Cambia solo alcuni campi di una gara già salvata. */
   aggiornaGara(codice: string, campi: Partial<GaraSalvata>): Promise<void>
+  /** Toglie delle gare (con inviti, classifiche e sondaggi, che si cancellano con loro). */
+  eliminaGare(codici: string[]): Promise<void>
   invito(codice: string): Promise<RigaInvito | null>
   salvaInvito(riga: RigaInvito): Promise<void>
   /** Mette in coda la notifica push "nuovo invito" (una sola per gara: se c'è già, non fa niente). */

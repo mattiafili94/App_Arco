@@ -1,5 +1,11 @@
 import { useParams } from 'react-router'
-import { anniDelCalendario, calendarioPerMese, storicoPerAnno, type GruppoGare } from '@arco/shared'
+import {
+  anniDelCalendario,
+  calendarioPerMese,
+  nomeCalendario,
+  storicoPerAnno,
+  type GruppoGare,
+} from '@arco/shared'
 import { EmptyState } from '../componenti/EmptyState'
 import { ListGroup } from '../componenti/List'
 import { PageHeader } from '../componenti/PageHeader'
@@ -45,7 +51,7 @@ export function CalendarioAnno() {
   const gare = useGare()
   const mie = useMieGare()
   const oggi = oggiIn()
-  const titolo = `Calendario ${anno}`
+  const titolo = gare ? nomeCalendario(gare, Number(anno)) : `Calendario ${anno}`
 
   if (gare === undefined || mie === undefined) return <PageHeader title={titolo} back={INDIETRO} />
   // Un anno senza calendario (passato, o il prossimo finché non è definitivo): lo si dice, senza
@@ -57,7 +63,7 @@ export function CalendarioAnno() {
         <EmptyState
           icon={Calendar}
           title="Calendario non disponibile"
-          description="Qui c'è il calendario dell'anno in corso e, quando Fitarco lo rende definitivo, quello dell'anno dopo. Le gare degli anni passati sono nello storico."
+          description="Qui c'è il calendario dell'anno in corso e, da dicembre, quello dell'anno dopo. Le gare degli anni passati sono nello storico."
         />
       </>
     )

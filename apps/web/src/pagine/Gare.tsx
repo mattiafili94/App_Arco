@@ -1,5 +1,11 @@
 import { Calendar } from 'lucide-react'
-import { anniDelCalendario, GARE_IN_EVIDENZA, garePassate, prossimeGare } from '@arco/shared'
+import {
+  anniDelCalendario,
+  GARE_IN_EVIDENZA,
+  garePassate,
+  nomeCalendario,
+  prossimeGare,
+} from '@arco/shared'
 import { LinkButton } from '../componenti/Button'
 import { EmptyState } from '../componenti/EmptyState'
 import { ListGroup } from '../componenti/List'
@@ -55,7 +61,7 @@ export function Gare() {
           <div className={styles.pulsanti}>
             {anni.map((anno) => (
               <LinkButton key={anno} to={`/gare/calendario/${anno}`}>
-                {`Calendario ${anno}`}
+                {nomeCalendario(gare, anno)}
               </LinkButton>
             ))}
           </div>
