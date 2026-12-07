@@ -6,7 +6,7 @@ import {
   archiDallaStoria,
   calcolaMirini,
   descriviTacche,
-  distanzeMancantiPerCalcolo,
+  siPuoCalcolareMirini,
   QUOTA_ESCURSIONE_FUORI_CURVA,
   SCARTO_MINIMO_FUORI_CURVA,
   sogliaFuoriCurva,
@@ -261,11 +261,15 @@ describe('calcolo dei mirini di campagna: tacca(d) = A + B/d + C·d', () => {
     expect(sogliaFuoriCurva([0, 5 / 3])).toBeCloseTo(0.05, 10)
   })
 
-  it('servono le tacche a 10, 30 e 60 m: dice quali mancano', () => {
-    expect(distanzeMancantiPerCalcolo([])).toEqual([10, 30, 60])
-    expect(distanzeMancantiPerCalcolo(daCurva([10, 30]))).toEqual([60])
-    expect(distanzeMancantiPerCalcolo(daCurva([5, 15, 20, 25, 45]))).toEqual([10, 30, 60])
-    expect(distanzeMancantiPerCalcolo(daCurva([30, 10, 60]))).toEqual([])
+  it('servono almeno 3 tacche, tra cui 10 e 60 m (quelle in mezzo a scelta)', () => {
+    expect(siPuoCalcolareMirini([])).toBe(false)
+    expect(siPuoCalcolareMirini(daCurva([10, 60]))).toBe(false)
+    expect(siPuoCalcolareMirini(daCurva([10, 30]))).toBe(false)
+    expect(siPuoCalcolareMirini(daCurva([5, 15, 20, 25, 45]))).toBe(false)
+    expect(siPuoCalcolareMirini(daCurva([5, 20, 30, 60]))).toBe(false)
+    expect(siPuoCalcolareMirini(daCurva([30, 10, 60]))).toBe(true)
+    expect(siPuoCalcolareMirini(daCurva([10, 25, 40, 60]))).toBe(true)
+    expect(siPuoCalcolareMirini(daCurva([10, 45, 60]))).toBe(true)
   })
 
   it('con tre tacche la curva è esatta', () => {
@@ -322,7 +326,8 @@ describe('calcolo dei mirini di campagna: tacca(d) = A + B/d + C·d', () => {
     expect(r.calcolate.map((c) => c.distanza)).toEqual([15, 25, 35, 40, 45, 50, 55])
   })
 
-  it('senza le tacche a 10, 30 e 60 m non calcola niente', () => {
+  it('senza almeno 3 tacche con 10 e 60 m non calcola niente', () => {
+    expect(calcolaMirini(daCurva([10, 60]))).toBeNull()
     expect(calcolaMirini(daCurva([10, 30]))).toBeNull()
     expect(calcolaMirini(daCurva([5, 20, 30, 60]))).toBeNull()
     expect(calcolaMirini([])).toBeNull()

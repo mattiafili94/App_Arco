@@ -183,17 +183,20 @@ describe('tacche del mirino: la pagina', () => {
     const pulsante = () =>
       within(disciplina('Campagna')).getByRole('button', { name: 'Calcola mirini' })
 
-    it('è spento finché non ci sono le tacche a 10, 30 e 60 m, e dice perché', async () => {
+    it('è spento finché non ci sono almeno 3 tacche con 10 e 60 m, e dice perché', async () => {
       await apri()
       const campagna = within(disciplina('Campagna'))
       expect(pulsante()).toBeDisabled()
-      expect(campagna.getByText('Scrivi almeno le tacche a 10, 30 e 60 m')).toBeInTheDocument()
-      await scrivi([10, 30])
+      expect(
+        campagna.getByText('Scrivi almeno 3 tacche, tra cui quelle a 10 e a 60 m'),
+      ).toBeInTheDocument()
+      await scrivi([10, 60])
       expect(pulsante()).toBeDisabled()
-      await userEvent.type(campagna.getByLabelText('60 m'), String(vera(60)).replace('.', ','))
+      // Quella in mezzo a scelta: 25 m invece di 30.
+      await userEvent.type(campagna.getByLabelText('25 m'), String(vera(25)).replace('.', ','))
       await waitFor(() => expect(pulsante()).toBeEnabled())
       expect(
-        campagna.queryByText('Scrivi almeno le tacche a 10, 30 e 60 m'),
+        campagna.queryByText('Scrivi almeno 3 tacche, tra cui quelle a 10 e a 60 m'),
       ).not.toBeInTheDocument()
     })
 

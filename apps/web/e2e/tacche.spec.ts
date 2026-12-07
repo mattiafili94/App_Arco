@@ -71,7 +71,7 @@ test.describe('tacche del mirino', () => {
     await expect(campagna.getByText('Stimata: 3,50')).toBeVisible()
   })
 
-  test('"Calcola mirini": serve 10, 30 e 60 m; le calcolate arrivano al server segnate, le scritte restano', async ({
+  test('"Calcola mirini": servono 3 tacche con 10 e 60 m; le calcolate arrivano al server segnate, le scritte restano', async ({
     page,
   }) => {
     const { tacche } = await simulaSupabase(page)
@@ -79,7 +79,9 @@ test.describe('tacche del mirino', () => {
     const campagna = page.getByRole('heading', { name: 'Campagna' }).locator('..')
     const calcola = campagna.getByRole('button', { name: 'Calcola mirini' })
     await expect(calcola).toBeDisabled()
-    await expect(campagna.getByText('Scrivi almeno le tacche a 10, 30 e 60 m')).toBeVisible()
+    await expect(
+      campagna.getByText('Scrivi almeno 3 tacche, tra cui quelle a 10 e a 60 m'),
+    ).toBeVisible()
 
     // Tre mirini veri di una curva A + B/d + C·d (A = 1, B = 10, C = 0,02).
     await campagna.getByLabel('10 m', { exact: true }).fill('2,2')

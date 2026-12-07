@@ -4,12 +4,13 @@ import {
   calcolaMirini,
   DISCIPLINE_MIRINO,
   distanzeDaMostrare,
-  distanzeMancantiPerCalcolo,
   DIVISIONI,
   ETICHETTE_DISCIPLINA_MIRINO,
   formattaValoreTacca,
   leggiValoreTacca,
+  MESSAGGIO_TACCHE_PER_CALCOLO,
   nomeDivisione,
+  siPuoCalcolareMirini,
   POSIZIONI_MIRINO,
   tacheCampagna,
   type DisciplinaMirino,
@@ -148,11 +149,9 @@ function Disciplina({
   const titolo = ETICHETTE_DISCIPLINA_MIRINO[disciplina]
   // Campagna: "Calcola mirini" parte solo dalle tacche scritte a mano (non quelle già calcolate).
   const scritte = proprie.filter((t) => !t.calcolata)
-  const mancanti = distanzeMancantiPerCalcolo(scritte)
+  const pronto = siPuoCalcolareMirini(scritte)
   const fuoriCurva = new Map(
-    (mancanti.length === 0 ? (calcolaMirini(scritte)?.fuoriCurva ?? []) : []).map(
-      (f) => [f.distanza, f] as const,
-    ),
+    (pronto ? (calcolaMirini(scritte)?.fuoriCurva ?? []) : []).map((f) => [f.distanza, f] as const),
   )
   const idEsito = useId()
   const [esito, setEsito] = useState<string | null>(null)
@@ -198,23 +197,23 @@ function Disciplina({
       />
       {disciplina === 'campagna' && (
         <p className={`type-caption ${styles.nota}`}>
-          Scrivi le tacche che conosci, almeno a 10, 30 e 60 m: con «Calcola mirini» le altre si
-          calcolano e compaiono accanto al campo vuoto, segnate «calcolata». Le tue non si toccano
-          mai.
+          Scrivi le tacche che conosci, almeno 3 tra cui 10 e 60 m (per esempio 10, 30 e 60): con
+          «Calcola mirini» le altre si calcolano e compaiono accanto al campo vuoto, segnate
+          «calcolata». Le tue non si toccano mai.
         </p>
       )}
       {disciplina === 'campagna' && (
         <div className={styles.calcola}>
           <Button
             variant="secondary"
-            disabled={mancanti.length > 0}
+            disabled={!pronto}
             aria-describedby={idEsito}
             onClick={calcola}
           >
             Calcola mirini
           </Button>
           <p id={idEsito} role="status" className={`type-caption ${styles.nota}`}>
-            {mancanti.length > 0 ? 'Scrivi almeno le tacche a 10, 30 e 60 m' : esito}
+            {pronto ? esito : MESSAGGIO_TACCHE_PER_CALCOLO}
           </p>
         </div>
       )}

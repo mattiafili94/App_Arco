@@ -931,8 +931,12 @@ scritti a mano.
 - **Formula** (`tacche.ts`, `calcolaMirini`): `tacca(d) = A + B/d + C·d` (B/d: l'occhio sopra la freccia; C·d: la
   caduta), minimi quadrati su **tutte** le tacche scritte a mano (con tre è esatta), equazioni normali 3×3 con
   eliminazione di Gauss, due decimali. Valori negativi o sopra 999,99 non si propongono (il database li rifiuterebbe).
-- **Quando**: solo con le tacche scritte a mano (non tolte, non calcolate) a 10, 30 e 60 m, altrimenti il pulsante è
-  spento e dice "Scrivi almeno le tacche a 10, 30 e 60 m".
+- **Quando**: almeno 3 tacche scritte a mano (non tolte, non calcolate), tra cui 10 e 60 m; quelle in mezzo a scelta
+  (Mattia: 10, 25, 40, 60 va bene quanto 10, 30, 60; più tacche vere = curva più precisa e controllo "fuori
+  curva"). Altrimenti il pulsante è spento e lo dice. 10 e 60 obbligatori: la curva si stima dentro i mirini veri.
+- **Come si vede** (seconda richiesta di Mattia): il valore calcolato non entra nel campo, che resta vuoto per la tacca
+  vera; accanto, in sola lettura e piccolo (`--text-secondary`), "4,30 calcolata" (`Field`, prop `accanto`: in
+  campagna sempre una stringa, così il campo non perde il fuoco quando il testo sparisce).
 - **Verifica**: con più di tre tacche scritte, ognuna dista dalla curva al massimo `max(0,05; 3% dell'escursione)`
   (`SCARTO_MINIMO_FUORI_CURVA`, `QUOTA_ESCURSIONE_FUORI_CURVA`), altrimenti accanto alla riga compare "Fuori curva:
   attesa circa 4,30. Controllala"; non cambia niente. L'avviso è sempre visibile (non solo dopo il pulsante).

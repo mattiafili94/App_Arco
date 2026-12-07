@@ -203,7 +203,7 @@ export async function salvaTacca(
 }
 
 /**
- * "Calcola mirini" (campagna): dalle tacche scritte a mano di un arco (almeno a 10, 30 e 60 m) calcola le distanze
+ * "Calcola mirini" (campagna): dalle tacche scritte a mano di un arco (almeno 3, tra cui 10 e 60 m) calcola le distanze
  * senza tacca scritta e le salva sul telefono come "calcolata", da inviare. Le tacche scritte a mano non si toccano
  * mai; ricalcolando si aggiornano solo le calcolate, e solo se il valore è cambiato. Restituisce quante ne ha
  * salvate, o `null` se mancano le tacche a 10, 30 o 60 m.

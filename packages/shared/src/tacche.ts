@@ -6,7 +6,7 @@
  * - Posizione del mirino: un intero da 0 a 12, una per arco e per disciplina.
  * - L'atleta vede solo le distanze del suo arco e della sua classe; in campagna da 5 a 60 m ogni 5 m, e quelle che
  *   non ha scritto si calcolano in linea retta tra le due tacche scritte più vicine (segnate "stimata").
- * - In campagna, con le tacche a 10, 30 e 60 m scritte a mano, "Calcola mirini" riempie le altre distanze con la
+ * - In campagna, con almeno 3 tacche scritte a mano (tra cui 10 e 60 m), "Calcola mirini" riempie le altre distanze con la
  *   curva `tacca(d) = A + B/d + C·d` (segnate "calcolata", salvate): `calcolaMirini`. Le scritte a mano non si toccano.
  */
 import { DIVISIONI, distanzaOutdoor, nomeDivisione, type Partecipazione } from './atleti'
@@ -122,8 +122,15 @@ export function tacheCampagna(
   })
 }
 
-/** Le distanze che servono per calcolare i mirini di campagna: le tacche scritte a mano a questi metri. */
-export const DISTANZE_PER_CALCOLARE_MIRINI: readonly number[] = [10, 30, 60]
+/**
+ * Per calcolare i mirini di campagna servono almeno `MINIMO_TACCHE_PER_CALCOLO` tacche scritte a mano, tra cui
+ * quelle a questi metri (la curva si stima dentro i mirini veri, non fuori); quelle in mezzo a scelta
+ * (Mattia, 7/12/2026: 10, 30, 60 o 10, 25, 40, 60…).
+ */
+export const DISTANZE_PER_CALCOLARE_MIRINI: readonly number[] = [10, 60]
+export const MINIMO_TACCHE_PER_CALCOLO = 3
+/** Cosa dice il pulsante finché non si può calcolare. */
+export const MESSAGGIO_TACCHE_PER_CALCOLO = 'Scrivi almeno 3 tacche, tra cui quelle a 10 e a 60 m'
 /** Una tacca scritta è "fuori curva" se dista dalla curva più del maggiore tra questo scarto minimo… */
 export const SCARTO_MINIMO_FUORI_CURVA = 0.05
 /** …e questa quota dell'escursione (tacca più alta meno tacca più bassa) delle tacche scritte. */
@@ -143,9 +150,12 @@ const sullaCurva = (curva: CurvaMirino, distanza: number) =>
 export const valoreSullaCurva = (curva: CurvaMirino, distanza: number): number =>
   arrotonda(sullaCurva(curva, distanza))
 
-/** Dei 10, 30 e 60 m, le distanze di cui manca la tacca scritta (vuoto = si può calcolare). */
-export function distanzeMancantiPerCalcolo(scritte: readonly { distanza: number }[]): number[] {
-  return DISTANZE_PER_CALCOLARE_MIRINI.filter((d) => !scritte.some((t) => t.distanza === d))
+/** Si può calcolare? Almeno 3 distanze diverse scritte a mano, tra cui 10 e 60 m. */
+export function siPuoCalcolareMirini(scritte: readonly { distanza: number }[]): boolean {
+  return (
+    DISTANZE_PER_CALCOLARE_MIRINI.every((d) => scritte.some((t) => t.distanza === d)) &&
+    new Set(scritte.map((t) => t.distanza)).size >= MINIMO_TACCHE_PER_CALCOLO
+  )
 }
 
 /**
@@ -210,14 +220,14 @@ export interface RisultatoCalcoloMirini {
 }
 
 /**
- * "Calcola mirini": dalle tacche scritte a mano (almeno a 10, 30 e 60 m) la curva dei minimi quadrati, i valori
- * delle distanze di campagna senza tacca scritta e le tacche scritte fuori curva. `null` se mancano 10, 30 o 60 m.
+ * "Calcola mirini": dalle tacche scritte a mano (almeno 3, tra cui 10 e 60 m) la curva dei minimi quadrati, i valori
+ * delle distanze di campagna senza tacca scritta e le tacche scritte fuori curva. `null` se non bastano.
  * Non propone valori che il database non ammette (negativi o sopra 999,99).
  */
 export function calcolaMirini(
   scritte: readonly { distanza: number; valore: number }[],
 ): RisultatoCalcoloMirini | null {
-  if (distanzeMancantiPerCalcolo(scritte).length > 0) return null
+  if (!siPuoCalcolareMirini(scritte)) return null
   const curva = adattaCurvaMirino(scritte)
   if (!curva) return null
   const calcolate = DISTANZE_CAMPAGNA.filter((d) => !scritte.some((t) => t.distanza === d))
@@ -225,7 +235,7 @@ export function calcolaMirini(
     .filter((c) => c.valore >= 0 && c.valore <= VALORE_TACCA_MASSIMO)
   const soglia = sogliaFuoriCurva(scritte.map((t) => t.valore))
   const fuoriCurva =
-    scritte.length > DISTANZE_PER_CALCOLARE_MIRINI.length
+    scritte.length > MINIMO_TACCHE_PER_CALCOLO
       ? [...scritte]
           .sort((a, b) => a.distanza - b.distanza)
           .filter((t) => Math.abs(t.valore - sullaCurva(curva, t.distanza)) > soglia)
