@@ -1,5 +1,6 @@
 /**
- * Le regole del segnapunti per gli orologi (Garmin e Wear OS), prese da `segnapunti.ts`.
+ * Le regole del segnapunti per gli orologi (Garmin e Wear OS), prese da `segnapunti.ts` (che le prende dal
+ * modello dei formati, `formati.ts`).
  * `npm run formati:orologio` le scrive in `generati/formati-orologio.json`: le app degli orologi leggono quel
  * file, così telefono e orologio non possono avere regole diverse. Qui non si decide niente: si ricopia.
  * Le importazioni hanno `.ts` perché questo file lo esegue anche Node, senza compilazione.

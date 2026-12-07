@@ -953,3 +953,16 @@ Mattia vuole una notifica sul telefono quando il server ha un problema, invece d
   riprova per 2 giorni, telefoni scaduti tolti); **di notte non parte niente** (7:00–22:59 ora italiana, la fascia del
   Worker): l'avviso resta in coda fino alla mattina. Al tocco si apre `/impostazioni`.
 - App: Impostazioni → Notifiche → "Avvisi del server", solo per l'amministratore (`useNotifiche`, terzo parametro).
+
+## Handicap e formati come dati, parte 1 (scheda E di dicembre, 7/12/2026)
+
+- **Formati come dati** (`formati.ts`): `FORMATI_GARA` (formato → tipo, bersagli, prove con distanza/volée/frecce,
+  conteggi) e `BERSAGLI` (valori del tastierino, faccia per l'handicap). `segnapunti.ts` deriva tutto da lì con le
+  stesse funzioni di prima; `formati-orologio.json` è rimasto identico.
+- **Handicap Archery GB 2023** (`handicap.ts`): formule portate dalla libreria Python `archeryutils` (licenza MIT,
+  © 2022 Jack Atkinson, https://github.com/jatkinson1000/archeryutils). Punteggio atteso arrotondato per eccesso;
+  handicap intero = il più alto che arriva al punteggio (come le tabelle). Verifica: `handicap.tabelle.ts` copia una
+  volta le tabelle AGB di `archeryutils` (handicap -10…150) per i round WA 18/25 m (anche trispot e compound) e
+  WA 720 a 70/60/50/40/30 m e 6-zone; i test confrontano ogni valore (e i decimali dell'outdoor).
+- **Campagna no**: `archeryutils` usa distanze medie per le piazzole sconosciute, ha dati diversi tra 12 e 24
+  piazzole (picchetto rosso, 40 cm: 20 m o 25 m) e serve il colore del picchetto, che non salviamo. **3D no.**
