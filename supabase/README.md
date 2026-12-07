@@ -100,6 +100,47 @@ e scrive com'è andata nella tabella `letture` (il "diario", lo vede l'amministr
    → `stato_http` 200 e `lettura` "ok" vuol dire che passa.
 4. Subito dopo: `npx supabase functions delete prova-fitarco` e `npx supabase secrets unset PROVA_FITARCO_CHIAVE`.
 
+## Backup e ripristino
+
+Il piano gratuito di Supabase non ha backup scaricabili. Ogni **domenica alle 4:17 UTC** (e a mano) il workflow
+`.github/workflows/backup.yml` fa il dump del database (schema `public` + utenti degli accessi), lo **cifra** con
+gpg (AES256) e lo carica nel bucket privato R2 `arcieri-eugubini-backup`. Restano le ultime **8** copie
+(`arco-AAAA-MM-GGTHHMMZ.tar.gpg`). Il file non è mai un artifact di GitHub e nei log non c'è nessun dato.
+
+### Messa in funzione (una volta sola, la fa Mattia)
+
+1. Cloudflare → R2 → crea il bucket **privato** `arcieri-eugubini-backup` (oppure
+   `npx wrangler@4.152.0 r2 bucket create arcieri-eugubini-backup`). Poi "Manage R2 API Tokens" → token con
+   permesso _Object Read & Write_ **solo su quel bucket**: ti dà _Access Key ID_ e _Secret Access Key_. L'_Account
+   ID_ è nella pagina R2.
+2. GitHub → repo → Settings → Secrets and variables → Actions → _New repository secret_ (li scrivi tu):
+
+   | Segreto               | Valore                                                                                                         |
+   | --------------------- | -------------------------------------------------------------------------------------------------------------- |
+   | `BACKUP_DB_URL`       | Supabase → Connect → **Session pooler** (porta 5432, utente `postgres.<id>`), con la password del database    |
+   | `BACKUP_PASSPHRASE`   | frase lunga a tua scelta. **Salvala anche nel gestore di password**: senza, i backup non si aprono             |
+   | `R2_ACCOUNT_ID`       | Account ID di Cloudflare                                                                                       |
+   | `R2_ACCESS_KEY_ID`    | dal token R2                                                                                                   |
+   | `R2_SECRET_ACCESS_KEY`| dal token R2                                                                                                   |
+   | `R2_BUCKET`           | `arcieri-eugubini-backup`                                                                                      |
+
+3. Prima prova: `gh workflow run backup.yml`, poi controlla che nel bucket ci sia il file.
+
+### Ripristino (in un progetto Supabase nuovo)
+
+1. Scarica l'ultima copia: dashboard R2 → bucket → il file più recente (o con `aws s3 cp` e l'endpoint R2).
+2. Decifra (ti chiede la passphrase) e apri: `gpg --output arco.tar --decrypt arco-….tar.gpg` e `tar -xf arco.tar`
+   → `public.dump` e `auth.dump`.
+3. Nel progetto nuovo applica prima le migrazioni (`npx supabase link …`, `npx supabase db push`), così ci sono
+   schema, ruoli e funzioni. Poi, con la stringa di connessione del progetto nuovo (`$NUOVO`):
+   - `pg_restore --data-only --disable-triggers --no-owner -d "$NUOVO" auth.dump`
+   - `pg_restore --data-only --disable-triggers --no-owner -d "$NUOVO" public.dump`
+4. Aggiorna `VITE_SUPABASE_URL` e la chiave su Cloudflare Pages, i segreti delle funzioni (`npx supabase secrets
+set …`), pubblica le funzioni e il Worker (`workers/controllo`). I telefoni rifanno il primo giro da soli.
+
+> Il ripristino non è ancora stato provato (serve PostgreSQL 17 in locale): va provato una volta dopo la prima copia
+> vera, prima di fidarsi.
+
 ## Comandi utili
 
 | Comando | Cosa fa |

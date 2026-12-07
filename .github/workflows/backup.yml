@@ -1,0 +1,92 @@
+# Backup settimanale del database Supabase (piano gratuito: nessun backup scaricabile).
+# Ogni domenica (e a mano): dump -> cifratura -> bucket PRIVATO di Cloudflare R2, ultime 8 copie.
+# Repo pubblica: niente dati nei log, il file NON è mai un artifact di GitHub e lascia il runner solo cifrato.
+# Non legge il sito Fitarco. Ripristino: supabase/README.md, sezione "Backup e ripristino".
+name: Backup
+
+on:
+  schedule:
+    - cron: '17 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Dump cifrato verso R2
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Stringa di connessione del "Session pooler" (i runner non usano IPv6), utente postgres.
+      DB_URL: ${{ secrets.BACKUP_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Controllo dei segreti
+        run: |
+          for v in DB_URL BACKUP_PASSPHRASE AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_BUCKET; do
+            if [ -z "${!v}" ]; then echo "::error::Manca un segreto ($v): vedi supabase/README.md"; exit 1; fi
+          done
+          if [ "$R2_ENDPOINT" = "https://.r2.cloudflarestorage.com" ]; then
+            echo "::error::Manca il segreto R2_ACCOUNT_ID"; exit 1
+          fi
+
+      - name: Strumenti PostgreSQL 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Dump e cifratura
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir "$RUNNER_TEMP/b"
+          cd "$RUNNER_TEMP/b"
+          # Dati degli atleti e struttura: schema public. Più gli accessi (utenti tecnici) per un ripristino completo.
+          pg_dump "$DB_URL" --format=custom --schema=public --no-owner --no-privileges --file=public.dump
+          pg_dump "$DB_URL" --format=custom --data-only --no-owner --no-privileges \
+            --table=auth.users --table=auth.identities --file=auth.dump
+          test "$(stat -c %s public.dump)" -gt 10000
+          tar -cf arco.tar public.dump auth.dump
+          NOME="$(node "$GITHUB_WORKSPACE/scripts/backup-rotazione.ts" --nome)"
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --output "$NOME" arco.tar
+          rm -f public.dump auth.dump arco.tar
+          echo "NOME=$NOME" >> "$GITHUB_ENV"
+          echo "Copia cifrata: $NOME ($(stat -c %s "$NOME") byte)"
+
+      - name: Caricamento su R2
+        run: |
+          set -euo pipefail
+          aws s3 cp "$RUNNER_TEMP/b/$NOME" "s3://$R2_BUCKET/$NOME" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          aws s3api head-object --bucket "$R2_BUCKET" --key "$NOME" --endpoint-url "$R2_ENDPOINT" > /dev/null
+          echo "Caricata: $NOME"
+
+      - name: Rotazione (si tengono le ultime 8 copie)
+        run: |
+          set -euo pipefail
+          aws s3api list-objects-v2 --bucket "$R2_BUCKET" --endpoint-url "$R2_ENDPOINT" \
+            --query 'Contents[].Key' --output text | tr '\t' '\n' \
+            | node "$GITHUB_WORKSPACE/scripts/backup-rotazione.ts" > "$RUNNER_TEMP/da-cancellare.txt"
+          while IFS= read -r chiave; do
+            [ -z "$chiave" ] && continue
+            echo "Cancello la copia vecchia: $chiave"
+            aws s3api delete-object --bucket "$R2_BUCKET" --key "$chiave" --endpoint-url "$R2_ENDPOINT"
+          done < "$RUNNER_TEMP/da-cancellare.txt"
