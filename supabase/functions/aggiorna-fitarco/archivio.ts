@@ -6,8 +6,10 @@ import type {
   Archivio,
   ArchivioAvvisi,
   ArchivioNotifiche,
+  ArchivioSistema,
   ArchivioSondaggi,
   AvvisoProgramma,
+  AvvisoSistema,
   AvvisoSondaggio,
   AtletaArchivio,
   ClassificaSalvata,
@@ -134,6 +136,18 @@ export function archivioSupabase(db: SupabaseClient): Archivio {
           .from('notifiche')
           .upsert(notifica, { onConflict: 'gara_codice', ignoreDuplicates: true }),
         'accoda notifica',
+      )
+    },
+
+    async accodaAvvisoSistema(avviso) {
+      controlla(
+        await db.rpc('accoda_avviso_sistema', {
+          p_tipo: avviso.tipo,
+          p_chiave: avviso.chiave,
+          p_titolo: avviso.titolo,
+          p_testo: avviso.testo,
+        }),
+        'accoda avviso del server',
       )
     },
 
@@ -461,6 +475,52 @@ export function archivioSondaggiSupabase(db: SupabaseClient): ArchivioSondaggi {
           .update({ inviato_il: new Date().toISOString() })
           .eq('id', id),
         'segna avviso del sondaggio inviato',
+      )
+    },
+
+    async togliIscrizioni(endpoint) {
+      controlla(
+        await db.from('iscrizioni_push').delete().in('endpoint', endpoint),
+        'toglie iscrizioni push',
+      )
+    },
+  }
+}
+
+/** Gli avvisi del server agli amministratori (scheda B di dicembre) sul database vero. */
+export function archivioSistemaSupabase(db: SupabaseClient): ArchivioSistema {
+  return {
+    async avvisiSistemaDaInviare() {
+      return controlla(
+        await db
+          .from('avvisi_sistema')
+          .select('id, tipo, chiave, titolo, testo, creato_il')
+          .is('inviato_il', null)
+          .order('id'),
+        'avvisi del server',
+      ) as AvvisoSistema[]
+    },
+
+    async destinatariSistema() {
+      const righe = controlla(
+        await db
+          .from('iscrizioni_push')
+          .select('endpoint, p256dh, auth, atleta:atleta_id!inner(ruolo, attivo)')
+          .eq('sistema', true)
+          .eq('atleta.ruolo', 'amministratore')
+          .eq('atleta.attivo', true),
+        'iscrizioni push degli amministratori (avvisi del server)',
+      ) as (Iscrizione & { atleta: unknown })[]
+      return righe.map(({ endpoint, p256dh, auth }) => ({ endpoint, p256dh, auth }))
+    },
+
+    async segnaAvvisoSistemaInviato(id) {
+      controlla(
+        await db
+          .from('avvisi_sistema')
+          .update({ inviato_il: new Date().toISOString() })
+          .eq('id', id),
+        'segna avviso del server inviato',
       )
     },
 

@@ -203,6 +203,36 @@ export type Database = {
           },
         ]
       }
+      avvisi_sistema: {
+        Row: {
+          chiave: string
+          creato_il: string
+          id: number
+          inviato_il: string | null
+          testo: string
+          tipo: string
+          titolo: string
+        }
+        Insert: {
+          chiave: string
+          creato_il?: string
+          id?: never
+          inviato_il?: string | null
+          testo: string
+          tipo: string
+          titolo: string
+        }
+        Update: {
+          chiave?: string
+          creato_il?: string
+          id?: never
+          inviato_il?: string | null
+          testo?: string
+          tipo?: string
+          titolo?: string
+        }
+        Relationships: []
+      }
       avvisi_sondaggio: {
         Row: {
           creato_il: string
@@ -604,6 +634,7 @@ export type Database = {
           p256dh: string
           programma: boolean
           risposte: boolean
+          sistema: boolean
           sondaggi: boolean
         }
         Insert: {
@@ -615,6 +646,7 @@ export type Database = {
           p256dh: string
           programma?: boolean
           risposte?: boolean
+          sistema?: boolean
           sondaggi?: boolean
         }
         Update: {
@@ -626,6 +658,7 @@ export type Database = {
           p256dh?: string
           programma?: boolean
           risposte?: boolean
+          sistema?: boolean
           sondaggi?: boolean
         }
         Relationships: [
@@ -1005,6 +1038,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accoda_avviso_sistema: {
+        Args: {
+          p_chiave: string
+          p_testo: string
+          p_tipo: string
+          p_titolo: string
+        }
+        Returns: boolean
+      }
       allenamento_accessibile: { Args: { p_atleta: string }; Returns: boolean }
       allenamento_proprio: { Args: { p_atleta: string }; Returns: boolean }
       apri_sondaggio:
@@ -1073,6 +1115,17 @@ export type Database = {
               p_inviti: boolean
               p_programma: boolean
               p_risposte: boolean
+              p_sondaggi: boolean
+            }
+            Returns: boolean
+          }
+        | {
+            Args: {
+              p_endpoint: string
+              p_inviti: boolean
+              p_programma: boolean
+              p_risposte: boolean
+              p_sistema: boolean
               p_sondaggi: boolean
             }
             Returns: boolean

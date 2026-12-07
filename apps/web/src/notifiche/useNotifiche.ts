@@ -6,13 +6,17 @@ export type TipoAvviso = keyof Avvisi
 
 /**
  * Gli interruttori delle notifiche: "Nuovi inviti", "Sondaggi delle gare" e, per chi ha un allenatore, "Programma
- * dell'allenatore" (Fase 7.3); per l'amministratore "Risposte ai sondaggi" (Fase 3.5). Il telefono è registrato
+ * dell'allenatore" (Fase 7.3); per l'amministratore "Risposte ai sondaggi" (Fase 3.5) e "Avvisi del server". Il telefono è registrato
  * finché almeno un avviso è acceso: spegnendo l'ultimo si toglie, accendendo il primo si registra (e riceve solo
  * quello).
- * `programmaPossibile`: falso se nessuno segue l'atleta; `rispostePossibili`: falso se non è l'amministratore (in
- * quei casi l'interruttore non c'è e non conta).
+ * `programmaPossibile`: falso se nessuno segue l'atleta; `rispostePossibili` e `sistemaPossibile`: falsi se non è
+ * l'amministratore (in quei casi l'interruttore non c'è e non conta).
  */
-export function useNotifiche(programmaPossibile = false, rispostePossibili = false) {
+export function useNotifiche(
+  programmaPossibile = false,
+  rispostePossibili = false,
+  sistemaPossibile = false,
+) {
   const servizio = useServizioNotifiche()
   const [stato, setStato] = useState<StatoNotifiche>('caricamento')
   const [avvisi, setAvvisi] = useState<Avvisi>(() => servizio.avvisi())
@@ -40,6 +44,7 @@ export function useNotifiche(programmaPossibile = false, rispostePossibili = fal
     programma: programmaPossibile && a.programma,
     sondaggi: a.sondaggi,
     risposte: rispostePossibili && a.risposte,
+    sistema: sistemaPossibile && a.sistema,
   })
 
   const cambia = useCallback(
@@ -66,8 +71,8 @@ export function useNotifiche(programmaPossibile = false, rispostePossibili = fal
         setOccupato(false)
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `effettivi` dipende solo da programmaPossibile e rispostePossibili
-    [stato, servizio, leggi, programmaPossibile, rispostePossibili],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `effettivi` dipende solo da programmaPossibile, rispostePossibili e sistemaPossibile
+    [stato, servizio, leggi, programmaPossibile, rispostePossibili, sistemaPossibile],
   )
 
   const acceso = (tipo: TipoAvviso) => stato === 'accese' && effettivi(avvisi)[tipo]

@@ -147,6 +147,7 @@ export function creaServizioSupabase(url: string, chiavePubblica: string): Servi
         p_programma: avvisi.programma,
         p_sondaggi: avvisi.sondaggi,
         p_risposte: avvisi.risposte,
+        p_sistema: avvisi.sistema,
       })
       if (error) throw new Error(error.message)
     },
