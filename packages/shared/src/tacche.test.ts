@@ -44,33 +44,37 @@ describe('distanzeDaMostrare', () => {
     expect(distanzeDaMostrare('outdoor', 'XX', 'SM')).toEqual([30, 40, 50, 60, 70])
   })
 
-  it('campagna: da 5 a 60 m, metro per metro', () => {
+  it('campagna: da 5 a 60 m, ogni 5 m', () => {
     const d = distanzeDaMostrare('campagna', 'AN', 'SM')
-    expect(d).toHaveLength(56)
+    expect(d).toHaveLength(12)
     expect(d[0]).toBe(5)
-    expect(d[1]).toBe(6)
+    expect(d[1]).toBe(10)
     expect(d.at(-1)).toBe(60)
   })
 })
 
 describe('tacheCampagna (interpolazione)', () => {
-  it('tra due tacche scritte calcola le altre in linea retta (5→3,00 e 10→4,00: 7→3,40)', () => {
+  it('tra due tacche scritte calcola le altre in linea retta (5→3,00 e 15→4,00: 10→3,50)', () => {
     const voci = tacheCampagna([
       { distanza: 5, valore: 3 },
-      { distanza: 10, valore: 4 },
+      { distanza: 15, valore: 4 },
     ])
-    expect(voci.find((v) => v.distanza === 7)).toEqual({ distanza: 7, valore: 3.4, stimata: true })
+    expect(voci.find((v) => v.distanza === 10)).toEqual({
+      distanza: 10,
+      valore: 3.5,
+      stimata: true,
+    })
     expect(voci.find((v) => v.distanza === 5)).toEqual({ distanza: 5, valore: 3, stimata: false })
-    expect(voci.find((v) => v.distanza === 10)).toEqual({ distanza: 10, valore: 4, stimata: false })
+    expect(voci.find((v) => v.distanza === 15)).toEqual({ distanza: 15, valore: 4, stimata: false })
   })
 
   it('arrotonda a due decimali', () => {
     const voci = tacheCampagna([
       { distanza: 10, valore: 1 },
-      { distanza: 13, valore: 2 },
+      { distanza: 25, valore: 2 },
     ])
-    expect(voci.find((v) => v.distanza === 11)?.valore).toBe(1.33)
-    expect(voci.find((v) => v.distanza === 12)?.valore).toBe(1.67)
+    expect(voci.find((v) => v.distanza === 15)?.valore).toBe(1.33)
+    expect(voci.find((v) => v.distanza === 20)?.valore).toBe(1.67)
   })
 
   it('mai oltre la tacca più lontana scritta (e nemmeno prima della più vicina)', () => {
@@ -78,14 +82,14 @@ describe('tacheCampagna (interpolazione)', () => {
       { distanza: 10, valore: 4 },
       { distanza: 20, valore: 6 },
     ])
-    expect(voci).toHaveLength(56)
-    expect(voci.find((v) => v.distanza === 21)).toEqual({
-      distanza: 21,
+    expect(voci).toHaveLength(12)
+    expect(voci.find((v) => v.distanza === 25)).toEqual({
+      distanza: 25,
       valore: null,
       stimata: false,
     })
     expect(voci.find((v) => v.distanza === 60)?.valore).toBeNull()
-    expect(voci.find((v) => v.distanza === 9)?.valore).toBeNull()
+    expect(voci.find((v) => v.distanza === 5)?.valore).toBeNull()
     expect(voci.find((v) => v.distanza === 15)).toEqual({ distanza: 15, valore: 5, stimata: true })
   })
 

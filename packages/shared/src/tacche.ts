@@ -4,7 +4,7 @@
  *
  * - Valore della tacca: un numero con due decimali (4,25).
  * - Posizione del mirino: un intero da 0 a 12, una per arco e per disciplina.
- * - L'atleta vede solo le distanze del suo arco e della sua classe; in campagna tutte, da 5 a 60 m, e quelle che
+ * - L'atleta vede solo le distanze del suo arco e della sua classe; in campagna da 5 a 60 m ogni 5 m, e quelle che
  *   non ha scritto si calcolano in linea retta tra le due tacche scritte più vicine (segnate "stimata").
  */
 import { DIVISIONI, distanzaOutdoor, nomeDivisione, type Partecipazione } from './atleti'
@@ -63,9 +63,11 @@ export const DISTANZE_INDOOR_MIRINO: readonly number[] = [18, 25]
 export const DISTANZE_OUTDOOR_MIRINO: readonly number[] = [30, 40, 50, 60, 70]
 export const DISTANZA_CAMPAGNA_MINIMA = 5
 export const DISTANZA_CAMPAGNA_MASSIMA = 60
+/** In campagna basta una tacca ogni 5 m: in mezzo si stima a occhio. */
+export const PASSO_CAMPAGNA = 5
 const DISTANZE_CAMPAGNA: readonly number[] = Array.from(
-  { length: DISTANZA_CAMPAGNA_MASSIMA - DISTANZA_CAMPAGNA_MINIMA + 1 },
-  (_, i) => DISTANZA_CAMPAGNA_MINIMA + i,
+  { length: (DISTANZA_CAMPAGNA_MASSIMA - DISTANZA_CAMPAGNA_MINIMA) / PASSO_CAMPAGNA + 1 },
+  (_, i) => DISTANZA_CAMPAGNA_MINIMA + i * PASSO_CAMPAGNA,
 )
 
 /**
@@ -93,7 +95,7 @@ export interface VoceCampagna {
 const arrotonda = (n: number) => Math.round(n * 100) / 100
 
 /**
- * Le tacche della campagna da 5 a 60 m. Quelle scritte restano com'sono; tra due scritte si calcolano quelle
+ * Le tacche della campagna da 5 a 60 m, ogni 5 m. Quelle scritte restano com'sono; tra due scritte si calcolano quelle
  * mancanti (interpolazione lineare, arrotondata a due decimali) e si segnano "stimata"; prima della più vicina e
  * dopo la più lontana scritta non si stima niente.
  */
