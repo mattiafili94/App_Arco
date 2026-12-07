@@ -64,6 +64,9 @@ const apri = async (remoto = remotoConStorico()) => {
 }
 const disciplina = (nome: string) => screen.getByRole('heading', { name: nome }).closest('section')!
 
+/** Il valore calcolato accanto al campo: "1,90 calcolata". */
+const CALCOLATA = /^\d+,\d\d calcolata$/
+
 describe('tacche del mirino: la pagina', () => {
   it('dal tab Allenamento c’è la riga che porta alle tacche', async () => {
     await renderApp('/allenamento', { servizio: servizioFinto().servizio })
@@ -180,32 +183,40 @@ describe('tacche del mirino: la pagina', () => {
     const pulsante = () =>
       within(disciplina('Campagna')).getByRole('button', { name: 'Calcola mirini' })
 
-    it('è spento finché non ci sono le tacche a 10, 30 e 60 m, e dice perché', async () => {
+    it('è spento finché non ci sono almeno 3 tacche con 10 e 60 m, e dice perché', async () => {
       await apri()
       const campagna = within(disciplina('Campagna'))
       expect(pulsante()).toBeDisabled()
-      expect(campagna.getByText('Scrivi almeno le tacche a 10, 30 e 60 m')).toBeInTheDocument()
-      await scrivi([10, 30])
+      expect(
+        campagna.getByText('Scrivi almeno 3 tacche, tra cui quelle a 10 e a 60 m'),
+      ).toBeInTheDocument()
+      await scrivi([10, 60])
       expect(pulsante()).toBeDisabled()
-      await userEvent.type(campagna.getByLabelText('60 m'), String(vera(60)).replace('.', ','))
+      // Quella in mezzo a scelta: 25 m invece di 30.
+      await userEvent.type(campagna.getByLabelText('25 m'), String(vera(25)).replace('.', ','))
       await waitFor(() => expect(pulsante()).toBeEnabled())
       expect(
-        campagna.queryByText('Scrivi almeno le tacche a 10, 30 e 60 m'),
+        campagna.queryByText('Scrivi almeno 3 tacche, tra cui quelle a 10 e a 60 m'),
       ).not.toBeInTheDocument()
     })
 
-    it('riempie le altre distanze, segnate "calcolata", e le salva "da inviare"', async () => {
+    it('mostra le altre distanze "calcolata" accanto al campo vuoto, e le salva "da inviare"', async () => {
       await apri()
       await scrivi([10, 30, 60])
       await userEvent.click(pulsante())
       const campagna = within(disciplina('Campagna'))
-      await waitFor(() => expect(campagna.getByLabelText('20 m')).not.toHaveValue(''))
-      expect(
-        Number(campagna.getByLabelText<HTMLInputElement>('20 m').value.replace(',', '.')),
-      ).toBeCloseTo(vera(20), 1)
-      // 9 distanze calcolate, ognuna con la scritta (testo, non solo colore).
-      expect(campagna.getAllByText('Calcolata')).toHaveLength(9)
+      // 9 distanze calcolate, ognuna con il valore e la scritta accanto al campo (testo, non solo colore).
+      await waitFor(() => expect(campagna.getAllByText(CALCOLATA)).toHaveLength(9))
+      // Il campo resta vuoto: è per la tacca vera.
+      const campo20 = campagna.getByLabelText<HTMLInputElement>('20 m')
+      expect(campo20).toHaveValue('')
       const righe = await dbPredefinito().tacche_mirino.toArray()
+      const riga20 = righe.find((r) => r.distanza === 20)!
+      expect(riga20.valore).toBeCloseTo(vera(20), 1)
+      // Accanto al campo dei 20 m c'è proprio il suo valore calcolato.
+      expect(campo20).toHaveAccessibleDescription(
+        `${riga20.valore.toFixed(2).replace('.', ',')} calcolata`,
+      )
       expect(righe).toHaveLength(12)
       expect(righe.filter((r) => r.calcolata)).toHaveLength(9)
       expect(righe.filter((r) => r.calcolata).every((r) => r.da_inviare === 1)).toBe(true)
@@ -262,14 +273,15 @@ describe('tacche del mirino: la pagina', () => {
       const campagna = within(disciplina('Campagna'))
       await campagna.findByText('Calcolate 9 tacche.')
       const campo = campagna.getByLabelText('20 m')
-      await userEvent.clear(campo)
+      expect(campo).toHaveValue('')
       await userEvent.type(campo, '2,5')
       await waitFor(async () =>
         expect(
           (await dbPredefinito().tacche_mirino.toArray()).find((r) => r.distanza === 20),
         ).toMatchObject({ valore: 2.5, calcolata: false, eliminata: false }),
       )
-      expect(campagna.getAllByText('Calcolata')).toHaveLength(8)
+      await waitFor(() => expect(campagna.getAllByText(CALCOLATA)).toHaveLength(8))
+      expect(campo).toHaveValue('2,5')
       // Ricalcolando, la sua tacca resta com'è.
       await userEvent.click(pulsante())
       expect(
@@ -314,8 +326,8 @@ describe('tacche del mirino: la pagina', () => {
       })
       await apri(remoto)
       const campagna = within(disciplina('Campagna'))
-      await waitFor(() => expect(campagna.getByLabelText('25 m')).toHaveValue('3,10'))
-      expect(campagna.getByText('Calcolata')).toBeInTheDocument()
+      expect(await campagna.findByText('3,10 calcolata')).toBeInTheDocument()
+      expect(campagna.getByLabelText('25 m')).toHaveValue('')
     })
   })
 
