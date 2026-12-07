@@ -133,7 +133,7 @@ gpg (AES256) e lo carica nel bucket privato R2 `arcieri-eugubini-backup`. Restan
    → `public.dump` e `auth.dump`.
 3. Nel progetto nuovo applica prima le migrazioni (`npx supabase link …`, `npx supabase db push`), così ci sono
    schema, ruoli e funzioni. Poi, con la stringa di connessione del progetto nuovo (`$NUOVO`):
-   - `pg_restore --data-only --disable-triggers --no-owner -d "$NUOVO" auth.dump`
+   - `pg_restore --data-only --no-owner -d "$NUOVO" auth.dump`
    - `pg_restore --data-only --disable-triggers --no-owner -d "$NUOVO" public.dump`
 4. Aggiorna `VITE_SUPABASE_URL` e la chiave su Cloudflare Pages, i segreti delle funzioni (`npx supabase secrets
 set …`), pubblica le funzioni e il Worker (`workers/controllo`). I telefoni rifanno il primo giro da soli.
