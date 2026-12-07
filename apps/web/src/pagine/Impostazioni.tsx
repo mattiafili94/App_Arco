@@ -3,6 +3,7 @@ import { useLocation } from 'react-router'
 import { useAccesso, useAtletaCorrente } from '../accesso/contesto'
 import { nomeCompleto } from '../accesso/servizio'
 import { Button } from '../componenti/Button'
+import { useArchivioProtetto } from '../stato/archivioProtetto'
 import { ListGroup, ListRow } from '../componenti/List'
 import { Notice } from '../componenti/Notice'
 import { PageHeader } from '../componenti/PageHeader'
@@ -53,6 +54,7 @@ export function Impostazioni() {
   const notifiche = useNotifiche(haAllenatore, amministratore)
   const altriInterruttori = notifiche.stato === 'spente' || notifiche.stato === 'accese'
   const daInviare = useModificheDaInviare()
+  const archivioProtetto = useArchivioProtetto()
   const interruttoreUtilizzabile =
     !notifiche.occupato && (notifiche.stato === 'spente' || notifiche.stato === 'accese')
   const stato = useLocation().state as { da?: string } | null
@@ -168,6 +170,20 @@ export function Impostazioni() {
             />
           ))}
         </ListGroup>
+
+        {archivioProtetto !== null && (
+          <ListGroup title="Dati">
+            <ListRow
+              label="Copia sul telefono"
+              value={archivioProtetto ? 'Protetta' : 'Può essere cancellata dal browser'}
+              description={
+                archivioProtetto
+                  ? undefined
+                  : 'Su iPhone aggiungi l’app alla schermata Home, poi aprila da lì.'
+              }
+            />
+          </ListGroup>
+        )}
 
         <ListGroup title="Informazioni">
           <ListRow label="Versione" value={__VERSIONE_APP__} />
