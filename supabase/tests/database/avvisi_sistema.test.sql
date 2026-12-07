@@ -108,7 +108,7 @@ select is(
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a8", "role": "authenticated"}';
 select lives_ok(
-  $ select public.imposta_avvisi('https://push.example/anna', true, true, true, true) $,
+  $$ select public.imposta_avvisi('https://push.example/anna', true, true, true, true) $$,
   'un''app non aggiornata sceglie i suoi avvisi con la funzione a 5 parametri'
 );
 reset role;
