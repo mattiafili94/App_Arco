@@ -16,6 +16,7 @@ import {
   dataItaliana,
   giro,
   inviaAvvisiProgramma,
+  inviaAvvisiSistema,
   inviaAvvisiSondaggi,
   inviaNotifiche,
 } from '../_shared/aggiornamento/index.ts'
@@ -23,6 +24,7 @@ import { creaClientFitarco } from '../_shared/fitarco/index.ts'
 import {
   archivioAvvisiSupabase,
   archivioNotificheSupabase,
+  archivioSistemaSupabase,
   archivioSondaggiSupabase,
   archivioSupabase,
 } from './archivio.ts'
@@ -93,6 +95,8 @@ async function mandaNotifiche(db: SupabaseClient) {
       programma: await inviaAvvisiProgramma(archivioAvvisiSupabase(db), invia, adesso),
       // I sondaggi "Partecipo / Non partecipo": aperti (a tutti) e risposte (agli amministratori), Fase 3.5.
       sondaggi: await inviaAvvisiSondaggi(archivioSondaggiSupabase(db), invia, adesso),
+      // I problemi del server (Fitarco blocca, dati strani, errori ripetuti), solo agli amministratori (scheda B di dicembre).
+      sistema: await inviaAvvisiSistema(archivioSistemaSupabase(db), invia, adesso),
     }
   } catch (errore) {
     return { errore: errore instanceof Error ? errore.message : String(errore) }

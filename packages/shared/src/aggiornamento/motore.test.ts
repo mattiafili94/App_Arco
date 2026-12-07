@@ -995,3 +995,166 @@ describe('gare passate, gare non previste e atleti nuovi', () => {
     expect(anna().atleta_id).toBe('a2')
   })
 })
+
+describe('avvisi del server all’amministratore', () => {
+  const ORA_BLOCCO = '2027-03-01T11:30:00Z' // 12:30 in Italia
+
+  const bloccaFitarco = () => {
+    fonte.risposte.scheda_tesserato_result = { ok: false, motivo: 'http', dettaglio: '503' }
+  }
+
+  it('Fitarco blocca: un avviso con l’ora del blocco e quella della ripresa', async () => {
+    archivio.adesso = Date.parse(ORA_BLOCCO)
+    bloccaFitarco()
+    await giro(ctx, OPZIONI)
+    expect(archivio.avvisiSistema).toHaveLength(1)
+    expect(archivio.avvisiSistema[0]).toMatchObject({
+      tipo: 'blocco',
+      titolo: 'Fitarco ha bloccato le letture',
+      testo: 'Fitarco ha bloccato le letture alle 12:30: riprendono alle 18:30.',
+    })
+  })
+
+  it('un secondo giro dentro la pausa non manda altri avvisi', async () => {
+    archivio.adesso = Date.parse(ORA_BLOCCO)
+    bloccaFitarco()
+    await giro(ctx, OPZIONI)
+    for (const ore of [1, 3, 5]) {
+      archivio.adesso = Date.parse(ORA_BLOCCO) + ore * 3_600_000
+      await giro(ctx, OPZIONI)
+    }
+    expect(archivio.avvisiSistema).toHaveLength(1)
+  })
+
+  it('finita la pausa, se Fitarco blocca ancora è un blocco nuovo: un altro avviso', async () => {
+    archivio.adesso = Date.parse(ORA_BLOCCO)
+    bloccaFitarco()
+    await giro(ctx, OPZIONI)
+    archivio.adesso += 6 * 3_600_000
+    await giro(ctx, OPZIONI)
+    expect(archivio.avvisiSistema.map((a) => a.tipo)).toEqual(['blocco', 'blocco'])
+  })
+
+  it('il blocco di sera tardi dice che riprende domani', async () => {
+    archivio.adesso = Date.parse('2027-03-01T20:30:00Z') // 21:30
+    bloccaFitarco()
+    await giro(ctx, OPZIONI)
+    expect(archivio.avvisiSistema[0]!.testo).toBe(
+      'Fitarco ha bloccato le letture alle 21:30: riprendono domani alle 03:30.',
+    )
+  })
+
+  describe('anomalia della sentinella', () => {
+    beforeEach(async () => {
+      // Database come dopo il primo giro: calendario e storico già letti.
+      await esegui('calendario', '2026')
+      await esegui('scheda-atleta', 'a1')
+      await esegui('scheda-gara', 'R2611039')
+      // Un PDF senza atleti: dati strani, non salvati.
+      fonte.pdf = { ok: true, dati: pdfConRighe(righePdf().slice(0, 3)) }
+    })
+
+    it('un avviso con il tipo, la chiave e il messaggio breve', async () => {
+      await esegui('risultati', 'R2611039')
+      expect(archivio.avvisiSistema).toHaveLength(1)
+      expect(archivio.avvisiSistema[0]).toMatchObject({
+        tipo: 'anomalia',
+        chiave: 'risultati|R2611039',
+        testo:
+          'Dati strani nella lettura risultati R2611039: Nessun atleta trovato nel PDF: non salvo niente. Non salvati.',
+      })
+    })
+
+    it('la stessa anomalia due volte: un avviso solo', async () => {
+      await esegui('risultati', 'R2611039')
+      archivio.adesso += 3 * 24 * 3_600_000
+      await esegui('risultati', 'R2611039')
+      expect(archivio.avvisiSistema).toHaveLength(1)
+    })
+
+    it('dopo 7 giorni lo stesso problema avvisa di nuovo', async () => {
+      await esegui('risultati', 'R2611039')
+      archivio.adesso += 8 * 24 * 3_600_000
+      await esegui('risultati', 'R2611039')
+      expect(archivio.avvisiSistema).toHaveLength(1)
+      expect(archivio.avvisiSistema[0]!.istante).toBe(archivio.adesso)
+    })
+
+    it('un’altra lettura anomala è un altro avviso', async () => {
+      await esegui('risultati', 'R2611039')
+      fonte.risposte.lista_calendario_results = { ok: true, html: '<div class="risultati"></div>' }
+      await esegui('calendario', '2026')
+      expect(archivio.avvisiSistema.map((a) => a.chiave)).toEqual([
+        'risultati|R2611039',
+        'calendario|2026',
+      ])
+    })
+
+    it('una lettura andata bene non avvisa', async () => {
+      fonte.pdf = { ok: true, dati: pdfConRighe(righePdf()) }
+      await esegui('risultati', 'R2611039')
+      expect(archivio.avvisiSistema).toEqual([])
+    })
+  })
+
+  describe('errore ripetuto di una stessa lettura', () => {
+    const fallisci = async () => {
+      fonte.risposte.scheda_tesserato_result = { ok: true, html: '<div>pagina cambiata</div>' }
+      archivio.coda = [
+        {
+          tipo: 'scheda-atleta',
+          chiave: 'a1',
+          priorita: 100,
+          tentativi: 0,
+          daFareDal: 0,
+          ultimoErrore: null,
+        },
+      ]
+      for (let i = 0; i < 4; i++) {
+        archivio.coda[0]!.daFareDal = 0
+        await giro(ctx, { ...OPZIONI, massimo: 1 })
+      }
+    }
+
+    it('al terzo tentativo fallito di fila avvisa, una volta sola', async () => {
+      await fallisci()
+      expect(archivio.coda[0]!.tentativi).toBe(4)
+      expect(archivio.avvisiSistema).toHaveLength(1)
+      expect(archivio.avvisiSistema[0]).toMatchObject({
+        tipo: 'errore',
+        chiave: 'scheda-atleta|a1',
+      })
+      expect(archivio.avvisiSistema[0]!.testo).toMatch(
+        /^La lettura scheda-atleta a1 è fallita 3 volte di fila: /,
+      )
+    })
+
+    it('uno o due errori non avvisano', async () => {
+      fonte.risposte.scheda_tesserato_result = { ok: true, html: '<div>pagina cambiata</div>' }
+      archivio.coda = [
+        {
+          tipo: 'scheda-atleta',
+          chiave: 'a1',
+          priorita: 100,
+          tentativi: 0,
+          daFareDal: 0,
+          ultimoErrore: null,
+        },
+      ]
+      await giro(ctx, { ...OPZIONI, massimo: 1 })
+      archivio.coda[0]!.daFareDal = 0
+      await giro(ctx, { ...OPZIONI, massimo: 1 })
+      expect(archivio.coda[0]!.tentativi).toBe(2)
+      expect(archivio.avvisiSistema).toEqual([])
+    })
+  })
+
+  it('se non riesce a mettere in coda l’avviso, la lettura va avanti lo stesso', async () => {
+    archivio.accodaAvvisoSistema = async () => {
+      throw new Error('Database (accoda avviso del server): giù')
+    }
+    bloccaFitarco()
+    const r = await giro(ctx, OPZIONI)
+    expect(r.fermato).toBe('Fitarco non risponde: risposta http 503')
+  })
+})

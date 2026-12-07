@@ -923,3 +923,22 @@ del mirino (0-12), da avere sotto mano in gara e in allenamento.
 - Gli archi della pagina sono quelli dello storico delle ultime tre stagioni più "Aggiungi arco". La simulazione
   non conosce l'arco: indoor usa `compound` per scegliere, altrimenti mostra la tacca di ogni arco che ce l'ha.
 - Dexie versione 10. Non fatto (non chiesto): vista delle tacche per l'allenatore.
+
+## Avvisi del server all'amministratore (7/12/2026, scheda B di dicembre)
+
+Mattia vuole una notifica sul telefono quando il server ha un problema, invece di guardare il diario `letture`.
+- Tre avvisi, messi in coda dal giro (`giro.ts`, funzione `avvisa`: se la coda non risponde la lettura va avanti lo
+  stesso): **blocco** di Fitarco ("Fitarco ha bloccato le letture alle 12:30: riprendono alle 18:30."), **anomalia**
+  della sentinella ("Dati strani nella lettura <tipo> <chiave>: <messaggio breve>. Non salvati."), **errore ripetuto**
+  (3 tentativi falliti di fila della stessa lettura, `TENTATIVI_PER_AVVISO`). Il blocco è uno per blocco (nella
+  pausa non si legge, quindi non ce ne sono altri); gli altri due sono uno per lettura ogni 7 giorni.
+  Non sono avvisati i blocchi del pulsante "Aggiorna" (chi lo preme vede già l'errore).
+- Migrazione `20261207130000`: tabella `avvisi_sistema` (solo server, `unique (tipo, chiave)`), funzione
+  `accoda_avviso_sistema` (solo `service_role`: dopo 7 giorni dall'avviso mandato lo stesso problema può avvisare
+  di nuovo), colonna `iscrizioni_push.sistema` (di base vera: il server manda solo agli amministratori attivi, come
+  "risposte"), `imposta_avvisi` a 6 parametri (le versioni a 3 e 5 restano), `avvisi_pronti()` conta anche la nuova
+  coda (senza, il Worker non chiamerebbe la funzione).
+- `inviaAvvisiSistema` (`avvisi-sistema.ts`): come gli altri avvisi (senza telefoni si chiude, consegna fallita
+  riprova per 2 giorni, telefoni scaduti tolti); **di notte non parte niente** (7:00–22:59 ora italiana, la fascia del
+  Worker): l'avviso resta in coda fino alla mattina. Al tocco si apre `/impostazioni`.
+- App: Impostazioni → Notifiche → "Avvisi del server", solo per l'amministratore (`useNotifiche`, terzo parametro).

@@ -4,12 +4,13 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(12);
+select plan(14);
 
 -- Si parte da code vuote (la transazione si annulla alla fine).
 delete from public.notifiche;
 delete from public.avvisi_sondaggio;
 delete from public.avvisi_programma;
+delete from public.avvisi_sistema;
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000b9', 'allenatore9@test.invalid'),
@@ -44,6 +45,12 @@ select is(public.avvisi_pronti(), false, 'un avviso del sondaggio già mandato n
 insert into public.avvisi_sondaggio (gara_codice, tipo, risposte) values ('R0000901', 'risposte', 2);
 select is(public.avvisi_pronti(), true, 'le risposte nuove sono pronte subito');
 update public.avvisi_sondaggio set inviato_il = now();
+
+-- Avvisi del server: subito -------------------------------------------------------------------------------------
+insert into public.avvisi_sistema (tipo, chiave, titolo, testo) values ('blocco', '2099-03-10T08:00:00Z', 'Fitarco ha bloccato le letture', 'prova');
+select is(public.avvisi_pronti(), true, 'un avviso del server in coda è pronto subito');
+update public.avvisi_sistema set inviato_il = now();
+select is(public.avvisi_pronti(), false, 'un avviso del server già mandato non conta');
 
 -- Programma: solo 10 minuti dopo l'ultima modifica ------------------------------------------------------------
 insert into public.avvisi_programma (atleta_id, allenatore_id, settimana, ultima_modifica_il) values

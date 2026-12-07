@@ -58,7 +58,8 @@ apps/garmin/         app Connect IQ (Monkey C) per gli orologi Garmin: regole in
   ritorno della rete o in primo piano, ogni 5 minuti e dopo una modifica (`modificato()`).
 - **Motore delle letture** (`supabase/functions/_shared/aggiornamento/`): `pianifica.ts` decide cosa leggere,
   `motore.ts` esegue un giro (al massimo 6 letture, 1 pesante: PDF, calendario o ranking), `sentinella.ts` blocca i
-  dati anomali (`ErroreFormatoFitarco`), `notifiche.ts` manda gli avvisi push (Web Push, chiavi VAPID).
+  dati anomali (`ErroreFormatoFitarco`), `notifiche.ts` manda gli avvisi push (Web Push, chiavi VAPID); `avvisi-sistema.ts` avvisa gli amministratori
+  se Fitarco blocca, se una lettura è anomala o fallisce 3 volte (coda `avvisi_sistema`, un avviso per problema ogni 7 giorni).
 - **Controllo automatico** (Worker, cron `* 5-22 * * *` UTC, ora italiana nel codice): giro completo ogni 15 minuti
   dalle 7:00 alle 22:45, **il lunedì ogni 5**; negli altri minuti solo `{"azione":"notifiche"}` (nessuna richiesta a
   Fitarco), e solo se `avvisi_pronti()` nel database dice che c'è un avviso pronto (segreto `CHIAVE_PUBBLICA`).
