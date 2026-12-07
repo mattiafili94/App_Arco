@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ProvaGara } from './atleti'
 import { chiaveProva, confrontoMedie, GARE_NEL_CONFRONTO } from './confronto'
+import { handicapDaPunteggio, roundDellaProva } from './handicap'
 import type { FormatoSimulazione, Simulazione, ValoreFreccia } from './segnapunti'
 
 const ripeti = (v: ValoreFreccia, n: number): ValoreFreccia[] => Array(n).fill(v)
@@ -175,13 +176,13 @@ describe('confronto tra le medie', () => {
     ]
     const c = confrontoMedie(s, [altra], gare)
     expect(c.map((r) => r.nome)).toEqual(['25 m', '18 m'])
-    expect(c[0]).toEqual({
+    expect(c[0]).toMatchObject({
       nome: '25 m',
       questa: 9,
       allenamento: { media: 8, quanti: 1 },
       gare: { divisione: 'OL', media: 9, quanti: 1 },
     })
-    expect(c[1]).toEqual({
+    expect(c[1]).toMatchObject({
       nome: '18 m',
       questa: 10,
       allenamento: { media: 9, quanti: 1 },
@@ -210,5 +211,62 @@ describe('confronto tra le medie', () => {
     const s = sim('s1', 'doppio70m', ['9'])
     const altra = sim('s2', 'doppio70m', ripeti('8', 72))
     expect(confrontoMedie(s, [altra], [])[0]!.allenamento).toBeNull()
+  })
+
+  describe('handicap', () => {
+    const handicapDi = (
+      bersaglio: 'trispot' | 'singolo' | '122' | '80',
+      distanza: number,
+      frecce: number,
+      punti: number,
+      compound = false,
+    ) => handicapDaPunteggio(punti, roundDellaProva({ bersaglio, distanza, frecce, compound })!)
+
+    it('3D e campagna: nessun handicap (la riga resta uguale a prima)', () => {
+      expect(confrontoMedie(sim('s1', '3d', ['11']), [], [])[0]).not.toHaveProperty('handicap')
+      expect(confrontoMedie(sim('s1', '12+12', ['6']), [], [])[0]).not.toHaveProperty('handicap')
+    })
+
+    it('questa prova completa, altre simulazioni e gare: l’handicap della media portata a tutta la prova', () => {
+      const s = sim('s1', '18m', ripeti('9', 60)) // 540
+      const altra = sim('s2', '18m', ripeti('10', 60)) // 600
+      const gare = [gara('indoor:18m', 'g1', '2026-03-01', 570)]
+      const h = confrontoMedie(s, [altra], gare)[0]!.handicap!
+      expect(h).toEqual({
+        questa: handicapDi('trispot', 18, 60, 540),
+        allenamento: handicapDi('trispot', 18, 60, 600),
+        gare: handicapDi('trispot', 18, 60, 570),
+      })
+      // più punti, handicap più basso
+      expect(h.allenamento!).toBeLessThan(h.gare!)
+      expect(h.gare!).toBeLessThan(h.questa!)
+    })
+
+    it('questa prova a metà: niente handicap (una stima con poche frecce non dice nulla)', () => {
+      const s = sim('s1', '18m', ripeti('9', 30))
+      const h = confrontoMedie(s, [], [gara('indoor:18m', 'g1', '2026-03-01', 570)])[0]!.handicap!
+      expect(h.questa).toBeNull()
+      expect(h.allenamento).toBeNull()
+      expect(h.gare).not.toBeNull()
+    })
+
+    it('segue il bersaglio e il compound della simulazione, anche per le gare', () => {
+      const s = sim('s1', '18m', ripeti('10', 60), { bersaglio: 'singolo', compound: true })
+      const gare = [gara('indoor:18m', 'g1', '2026-03-01', 590, 'CO')]
+      const h = confrontoMedie(s, [], gare)[0]!.handicap!
+      expect(h.questa).toBe(handicapDi('singolo', 18, 60, 600, true))
+      expect(h.gare).toBe(handicapDi('singolo', 18, 60, 590, true))
+    })
+
+    it('outdoor: 72 frecce alla distanza della simulazione; il doppio dà un handicap per prova', () => {
+      const s = sim('s1', 'doppio70m', ripeti('8', 144), { distanza: 60 })
+      const c = confrontoMedie(s, [], [gara('outdoor:60m', 'g1', '2026-03-01', 600)])
+      expect(c).toHaveLength(1)
+      expect(c[0]!.handicap).toEqual({
+        questa: handicapDi('122', 60, 72, 576),
+        allenamento: null,
+        gare: handicapDi('122', 60, 72, 600),
+      })
+    })
   })
 })

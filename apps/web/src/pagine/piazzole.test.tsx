@@ -1,7 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Simulazione, ValoreFreccia } from '@arco/shared'
+import {
+  handicapDaPunteggio,
+  roundDellaProva,
+  type Simulazione,
+  type ValoreFreccia,
+} from '@arco/shared'
 import { leggiSimulazione, nuovoId } from '../allenamento/simulazioni'
 import { dbPredefinito } from '../sync/db'
 import { renderApp } from '../test/render'
@@ -298,6 +303,30 @@ describe('confronto con le gare', () => {
     expect(confronto).toHaveTextContent('Gare · Nudo')
     expect(confronto).toHaveTextContent('8,50')
     expect(confronto).toHaveTextContent('ultime 2 gare')
+  })
+
+  it('3D: nessun handicap', async () => {
+    await preparaSimulazione({ ...TRE_D, id: nuovoId(), frecce: ripeti('10', 72) })
+    await apri(await preparaSimulazione({ ...TRE_D, frecce: ripeti('11', 72) }))
+    const confronto = await screen.findByRole('region', { name: 'Confronto con le gare' })
+    expect(confronto).not.toHaveTextContent('handicap')
+  })
+
+  it('indoor: l’handicap accanto alla media per freccia, più basso = meglio', async () => {
+    const h = (punti: number) =>
+      handicapDaPunteggio(
+        punti,
+        roundDellaProva({ bersaglio: 'trispot', distanza: 18, frecce: 60 })!,
+      )!
+    const indoor = { formato: '18m', bersaglio: 'trispot' } as const
+    await preparaSimulazione({ ...indoor, frecce: ripeti('10', 60), giorno: '2026-11-10' })
+    await apri(await preparaSimulazione({ ...indoor, frecce: ripeti('9', 60) }))
+    const confronto = await screen.findByRole('region', { name: 'Confronto con le gare' })
+    const riga = (nome: string) =>
+      within(confronto).getByText(nome).closest('li, div')!.parentElement!
+    expect(riga('Questa simulazione')).toHaveTextContent(`Media per freccia · handicap ${h(540)}`)
+    expect(riga('Altre simulazioni')).toHaveTextContent(`handicap ${h(600)}`)
+    expect(h(600)).toBeLessThan(h(540))
   })
 
   it('una sola gara: "ultima gara"', async () => {

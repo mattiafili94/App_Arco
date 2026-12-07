@@ -4,7 +4,8 @@
  * Funzioni pure.
  *
  * Le formule sono quelle della libreria Python `archeryutils` (licenza MIT, © 2022 Jack Atkinson,
- * https://github.com/jatkinson1000/archeryutils), portate in TypeScript senza cambiare i numeri:
+ * https://github.com/jatkinson1000/archeryutils; testo completo della licenza in `THIRD_PARTY_NOTICES.md` alla
+ * radice della repo), portate in TypeScript senza cambiare i numeri:
  * - dispersione angolare σt(h, d) = 5·10⁻⁴ · 1,035^(h + 6) · e^(0,00365·d) (radianti), σr = d · σt (metri);
  * - punteggio medio di una freccia: punteggio massimo − Σ salto dell'anello · e^(−((r freccia + r anello) / σr)²),
  *   con diametro della freccia 9,3 mm all'indoor e 5,5 mm all'outdoor;

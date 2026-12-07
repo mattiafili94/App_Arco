@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { handicapDaPunteggio, roundDellaProvaDiGara } from '@arco/shared'
 import { GraficoAndamento } from '../componenti/GraficoAndamento'
 import { RemotoFinto } from '../test/remotoFinto'
 import { renderApp } from '../test/render'
@@ -477,6 +478,109 @@ describe('gare che si conoscono solo dal PDF dei risultati', () => {
     const passate = await screen.findByRole('region', { name: 'Passate' })
     await waitFor(() =>
       expect(within(passate).getAllByRole('link')[0]).toHaveTextContent('Hai partecipato'),
+    )
+  })
+})
+
+describe('handicap', () => {
+  /** L'handicap di un punteggio di Bruno (arco ricurvo). */
+  const h = (chiave: string, punti: number) => {
+    const [famiglia, prova] = chiave.split(':') as ['indoor' | 'outdoor', string]
+    return handicapDaPunteggio(punti, roundDellaProvaDiGara({ famiglia, prova, divisione: 'OL' })!)!
+  }
+  // Bruno: 18 m 560 (2019), 540 (gen) e 570 (mar); 25 m 530; 70 m 640 (ott, provvisorio).
+  const TUTTI = [
+    h('indoor:18m', 560),
+    h('indoor:18m', 540),
+    h('indoor:18m', 570),
+    h('indoor:25m', 530),
+    h('outdoor:70m', 640),
+  ]
+
+  it('scheda atleta: miglior handicap della stagione e della carriera, con la prova', async () => {
+    await renderApp('/atleti/id-bruno', { servizio: conAtleti() })
+    const sezione = await screen.findByRole('region', { name: 'Handicap' })
+    const stagione = await within(sezione).findByRole('link', { name: /Miglior handicap 2026/ })
+    // Nel 2026 il più basso è il 70 m da 640 di ottobre (provvisorio, e lo dice).
+    expect(stagione).toHaveTextContent(
+      String(
+        Math.min(
+          h('indoor:18m', 570),
+          h('indoor:25m', 530),
+          h('outdoor:70m', 640),
+          h('indoor:18m', 540),
+        ),
+      ),
+    )
+    expect(stagione).toHaveTextContent('70 m · Ricurvo · Gubbio (PG) · 31 ott 2026 · provvisorio')
+    const carriera = within(sezione).getByRole('link', { name: /Miglior handicap della carriera/ })
+    expect(carriera).toHaveTextContent(String(Math.min(...TUTTI)))
+    expect(sezione).toHaveTextContent('Più basso = meglio')
+  })
+
+  it('senza prove con handicap la sezione non compare', async () => {
+    await renderApp('/atleti/id-anna', { servizio: conAtleti() })
+    await screen.findByText('Nessun punteggio per ora')
+    expect(screen.queryByRole('region', { name: 'Handicap' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('region', { name: "Andamento dell'handicap" }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('andamento: una serie con tutte le prove insieme, di base l’anno in corso', async () => {
+    await renderApp('/atleti/id-bruno', { servizio: conAtleti() })
+    const sezione = await screen.findByRole('region', { name: "Andamento dell'handicap" })
+    await waitFor(() =>
+      expect(within(sezione).getAllByRole('button', { name: /handicap, / })).toHaveLength(4),
+    )
+    expect(sezione).toHaveTextContent('più basso = meglio')
+    const nomi = within(sezione)
+      .getAllByRole('button', { name: /handicap, / })
+      .map((b) => b.getAttribute('aria-label'))
+    // Dal più vecchio: 18 m (gen), 25 m e 18 m (mar), 70 m (ott).
+    expect(nomi[0]).toContain(`${h('indoor:18m', 540)} handicap, 18 m · Ricurvo`)
+    expect(nomi[1]).toContain('25 m · Ricurvo')
+    expect(nomi[3]).toContain('provvisorio')
+
+    await userEvent.click(within(sezione).getByText('2026', { selector: 'summary span' }))
+    await userEvent.click(within(sezione).getByRole('checkbox', { name: 'Tutta la carriera' }))
+    expect(within(sezione).getAllByRole('button', { name: /handicap, / })).toHaveLength(5)
+  })
+
+  it('la tabella ha gli stessi valori del grafico', async () => {
+    await renderApp('/atleti/id-bruno', { servizio: conAtleti() })
+    const sezione = await screen.findByRole('region', { name: "Andamento dell'handicap" })
+    await waitFor(() =>
+      expect(within(sezione).getAllByRole('button', { name: /handicap, / })).toHaveLength(4),
+    )
+    await userEvent.click(within(sezione).getByText('Mostra come tabella'))
+    const righe = within(within(sezione).getByRole('table', { name: 'Handicap di tutte le prove' }))
+      .getAllByRole('row')
+      .slice(1)
+      .map((r) => r.textContent)
+    expect(righe[0]).toBe(
+      `10 gen 2026 18 m · Ricurvo540${h('indoor:18m', 540)}`.replace('2026 ', '2026'),
+    )
+    expect(righe).toHaveLength(4)
+  })
+
+  it('una sola prova con handicap: i valori sì, l’andamento no', async () => {
+    await renderApp(`/atleti/id-carla`, { servizio: conAtleti() })
+    const sezione = await screen.findByRole('region', { name: 'Handicap' })
+    expect(sezione).toHaveTextContent('Miglior handicap della carriera')
+    expect(
+      screen.queryByRole('region', { name: "Andamento dell'handicap" }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('pagina di una prova: l’handicap accanto al punteggio, nel record e nello storico', async () => {
+    await renderApp(`/atleti/id-bruno/prova/${encodeURIComponent('indoor:18m|OL')}`, {
+      servizio: conAtleti(),
+    })
+    const record = await screen.findByRole('region', { name: 'Record personale' })
+    await waitFor(() => expect(record).toHaveTextContent(`handicap ${h('indoor:18m', 570)}`))
+    expect(screen.getByRole('region', { name: 'Gare del 2026' })).toHaveTextContent(
+      `handicap ${h('indoor:18m', 540)}`,
     )
   })
 })

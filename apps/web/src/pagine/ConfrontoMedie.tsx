@@ -7,6 +7,9 @@ import { useGare } from '../gare/dati'
 /** "8,43": punti per freccia con due decimali e la virgola. */
 const virgola = (media: number) => media.toFixed(2).replace('.', ',')
 
+/** " · handicap 45" (più basso = meglio), o niente. */
+const conHandicap = (h: number | null | undefined) => (h == null ? '' : ` · handicap ${h}`)
+
 const unaDue = (n: number, una: string, piu: string) => `${n} ${n === 1 ? una : piu}`
 
 /**
@@ -43,7 +46,7 @@ export function ConfrontoMedie({ simulazione: s }: { simulazione: Simulazione })
               key={`${r.nome}-questa`}
               label={`${prefisso}Questa simulazione`}
               value={virgola(r.questa)}
-              description="Media per freccia"
+              description={`Media per freccia${conHandicap(r.handicap?.questa)}`}
             />
           ),
           r.allenamento && (
@@ -51,7 +54,7 @@ export function ConfrontoMedie({ simulazione: s }: { simulazione: Simulazione })
               key={`${r.nome}-allenamento`}
               label={`${prefisso}Altre simulazioni`}
               value={virgola(r.allenamento.media)}
-              description={`Media per freccia · ${unaDue(r.allenamento.quanti, 'simulazione conclusa', 'simulazioni concluse')}`}
+              description={`Media per freccia · ${unaDue(r.allenamento.quanti, 'simulazione conclusa', 'simulazioni concluse')}${conHandicap(r.handicap?.allenamento)}`}
             />
           ),
           r.gare && (
@@ -59,7 +62,7 @@ export function ConfrontoMedie({ simulazione: s }: { simulazione: Simulazione })
               key={`${r.nome}-gare`}
               label={`${prefisso}Gare · ${nomeDivisione(r.gare.divisione)}`}
               value={virgola(r.gare.media)}
-              description={`Media per freccia · ${r.gare.quanti === 1 ? 'ultima gara' : `ultime ${r.gare.quanti} gare`}`}
+              description={`Media per freccia · ${r.gare.quanti === 1 ? 'ultima gara' : `ultime ${r.gare.quanti} gare`}${conHandicap(r.handicap?.gare)}`}
             />
           ),
         ].filter(Boolean)

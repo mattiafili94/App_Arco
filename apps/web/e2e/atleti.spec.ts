@@ -30,6 +30,14 @@ test.describe('tab Atleti', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Bruno Prova' })).toBeVisible()
     // La scheda: i pulsanti delle prove e "Tutte le gare".
     const prove = page.getByRole('navigation', { name: 'Prove' })
+    // Handicap: il miglior valore e l'andamento con tutte le prove insieme (più basso = meglio).
+    const handicap = page.getByRole('region', { name: 'Handicap', exact: true })
+    await expect(handicap).toContainText('Miglior handicap della carriera')
+    await expect(handicap).toContainText('Più basso = meglio')
+    const andamentoHandicap = page.getByRole('region', { name: "Andamento dell'handicap" })
+    await andamentoHandicap.locator('summary').first().click()
+    await andamentoHandicap.getByRole('checkbox', { name: 'Tutta la carriera' }).check()
+    await expect(andamentoHandicap.getByRole('button', { name: / handicap, / })).toHaveCount(2)
     await prove.getByRole('link', { name: '18 m · Ricurvo' }).click()
     await expect(page.getByRole('heading', { level: 1, name: '18 m · Ricurvo' })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Record personale' })).toContainText('534')
@@ -77,6 +85,11 @@ test.describe('tab Atleti', () => {
         await page.setViewportSize({ width: 390, height: 1800 })
         await page.getByRole('link', { name: /Bruno Prova/ }).click()
         await expect(page.getByRole('navigation', { name: 'Prove' })).toBeVisible()
+        // Handicap: grafico con la tendina degli anni aperta e la tabella aperta.
+        const handicap = page.getByRole('region', { name: "Andamento dell'handicap" })
+        await handicap.locator('summary').first().click()
+        await handicap.getByRole('checkbox', { name: 'Tutta la carriera' }).check()
+        await handicap.getByText('Mostra come tabella').click()
         await controllaAccessibilita(page)
         // La pagina della prova: grafico con la tendina degli anni aperta e la tabella aperta.
         await page.getByRole('navigation', { name: 'Prove' }).getByRole('link').first().click()

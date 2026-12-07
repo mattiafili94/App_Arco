@@ -10,8 +10,13 @@
  * - **Gare**: le ultime `GARE_NEL_CONFRONTO` prove dello stesso tipo, con **un solo arco**: il compound se la
  *   simulazione è compound, altrimenti l'arco dell'ultima gara. Il numero di frecce è quello del formato della
  *   simulazione (60 indoor, 72 outdoor, campagna 12+12 e 3D, 144 il 24+24).
+ * - **Handicap** (scheda E): accanto alla media, dove il formato ha un handicap (non campagna e 3D). Si calcola
+ *   dalla media per freccia portata a tutta la prova, sempre sul round della simulazione (stessa faccia): così
+ *   le tre righe si confrontano ad armi pari. Per `questa` solo a prova finita (con poche frecce sarebbe una
+ *   stima senza senso).
  */
 import { nomeProva, type ProvaGara } from './atleti'
+import { handicapDaPunteggio, roundDellaProva, type RoundHandicap } from './handicap'
 import {
   eIndoor,
   proveDelFormato,
@@ -47,9 +52,19 @@ export interface ConfrontoProva {
   allenamento: MediaConfronto | null
   /** Le gare: la divisione ("OL", "CO"…) è l'arco usato per il confronto. */
   gare: (MediaConfronto & { divisione: string }) | null
+  /**
+   * L'handicap delle tre medie (più basso = meglio); c'è solo per i formati con handicap, ognuno `null` se
+   * manca la media o non ha un handicap.
+   */
+  handicap?: { questa: number | null; allenamento: number | null; gare: number | null }
 }
 
 const due = (n: number) => Math.round(n * 100) / 100
+
+/** L'handicap di una media per freccia su una prova (punteggio = media × frecce, arrotondato). */
+function handicapDaMedia(media: number | null, round: RoundHandicap, frecce: number) {
+  return media === null ? null : handicapDaPunteggio(Math.round(media * frecce), round)
+}
 
 type DatiSimulazione = Pick<
   Simulazione,
@@ -125,26 +140,45 @@ export function confrontoMedie(
       s.compound ?? false,
     )
 
+    const mediaQuesta = questa.frecce > 0 ? due(questa.punti / questa.frecce) : null
+    const allenamento =
+      simili.length > 0
+        ? {
+            media: due(simili.reduce((t, o) => t + o.punti, 0) / frecceAllenamento),
+            quanti: simili.length,
+          }
+        : null
+    const gareMedia = delleGare
+      ? {
+          divisione: delleGare.divisione,
+          media: due(
+            delleGare.prove.reduce((t, p) => t + p.totale, 0) /
+              (delleGare.prove.length * prova.frecceTotali),
+          ),
+          quanti: delleGare.gare,
+        }
+      : null
+
+    const round = roundDellaProva({
+      bersaglio: s.bersaglio,
+      distanza: prova.distanza,
+      frecce: prova.frecceTotali,
+      compound: s.compound ?? false,
+    })
+    const handicap = round
+      ? {
+          questa: questa.completa ? handicapDaMedia(mediaQuesta, round, prova.frecceTotali) : null,
+          allenamento: handicapDaMedia(allenamento?.media ?? null, round, prova.frecceTotali),
+          gare: handicapDaMedia(gareMedia?.media ?? null, round, prova.frecceTotali),
+        }
+      : null
+
     return {
       nome: nomeProva({ famiglia: famiglia as ProvaGara['famiglia'], prova: nome }),
-      questa: questa.frecce > 0 ? due(questa.punti / questa.frecce) : null,
-      allenamento:
-        simili.length > 0
-          ? {
-              media: due(simili.reduce((t, o) => t + o.punti, 0) / frecceAllenamento),
-              quanti: simili.length,
-            }
-          : null,
-      gare: delleGare
-        ? {
-            divisione: delleGare.divisione,
-            media: due(
-              delleGare.prove.reduce((t, p) => t + p.totale, 0) /
-                (delleGare.prove.length * prova.frecceTotali),
-            ),
-            quanti: delleGare.gare,
-          }
-        : null,
+      questa: mediaQuesta,
+      allenamento,
+      gare: gareMedia,
+      ...(handicap ? { handicap } : {}),
     }
   })
 }
