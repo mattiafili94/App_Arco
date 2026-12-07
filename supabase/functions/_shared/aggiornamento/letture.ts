@@ -102,6 +102,8 @@ async function prevista(ctx: Contesto, g: GaraSalvata): Promise<boolean> {
 
 /** Codice gara definitivo Fitarco: una lettera e 7 cifre (R2611039). */
 const CODICE_DEFINITIVO = /^[A-Z]\d{7}$/
+/** Codice temporaneo del calendario provvisorio dell'anno prossimo ("tmp11564"): poi Fitarco lo cambia. */
+const CODICE_TEMPORANEO = /^tmp\d+$/
 
 const CAMPI_GARA: (keyof RigaGara)[] = [
   'dal',
@@ -119,24 +121,23 @@ const CAMPI_GARA: (keyof RigaGara)[] = [
 
 /**
  * Il calendario dell'Umbria: tutto l'anno (chiave "2026") o un mese solo (chiave "2026-12", per gli inviti).
- * Il calendario dell'anno prossimo finché è provvisorio non si salva (Mattia, 10/11/2026): le gare compaiono
- * nell'app solo quando diventa definitivo.
+ * Il calendario dell'anno prossimo (letto a dicembre, ogni settimana) si salva anche quando è provvisorio, con le
+ * gare dal codice temporaneo (Mattia, 7/12/2026): quando una di queste non c'è più (ha ricevuto il codice vero) si
+ * toglie, così non restano doppioni. L'app scrive "(provvisorio)" finché l'anno ha gare temporanee.
  */
 async function calendario(ctx: Contesto, chiave: string): Promise<Esecuzione> {
   const [annoTesto = '', meseTesto] = chiave.split('-')
   const anno = Number(annoTesto)
   const mese = meseTesto === undefined ? null : Number(meseTesto)
   const html = await leggiHtml(ctx.fonte, richiestaCalendario(anno, undefined, mese))
-  if (anno > Number(ctx.oggi.slice(0, 4)) && calendarioProvvisorio(html)) {
-    return {
-      esito: 'invariato',
-      messaggio: `Il calendario ${anno} è ancora provvisorio: non si salva`,
-    }
-  }
+  const prossimoAnno = anno > Number(ctx.oggi.slice(0, 4))
+  const provvisorio = prossimoAnno && calendarioProvvisorio(html)
   const tutte = leggiCalendario(html)
-  // Nel calendario provvisorio (es. il prossimo anno) molte gare hanno un codice temporaneo
-  // ("tmp11564"): diventerebbero doppioni quando arriva quello vero. Si salvano solo i codici definitivi.
-  const lette = tutte.filter((g) => CODICE_DEFINITIVO.test(g.codice)).map(rigaGaraDaCalendario)
+  // I codici temporanei si salvano solo per l'anno prossimo; nell'anno in corso non dovrebbero esserci, e se ci
+  // fossero diventerebbero doppioni quando arriva il codice vero.
+  const salvabile = (codice: string) =>
+    CODICE_DEFINITIVO.test(codice) || (prossimoAnno && CODICE_TEMPORANEO.test(codice))
+  const lette = tutte.filter((g) => salvabile(g.codice)).map(rigaGaraDaCalendario)
   const temporanee = tutte.length - lette.length
   const salvate = new Map(
     (await ctx.archivio.gareDiAnno(anno))
@@ -157,11 +158,24 @@ async function calendario(ctx: Contesto, chiave: string): Promise<Esecuzione> {
     .map((r) => (r.stato === 'invito' ? { ...r, ha_invito: true } : r))
   if (cambiate.length > 0) await ctx.archivio.salvaGare(cambiate)
 
+  // Anno prossimo, calendario intero: le gare temporanee che non ci sono più hanno ricevuto il codice vero.
+  const codiciLetti = new Set(lette.map((r) => r.codice))
+  const sparite =
+    prossimoAnno && mese === null
+      ? [...salvate.keys()].filter((c) => CODICE_TEMPORANEO.test(c) && !codiciLetti.has(c))
+      : []
+  if (sparite.length > 0) await ctx.archivio.eliminaGare(sparite)
+
   const riepilogo =
     `${cambiate.length} gare nuove o cambiate su ${lette.length}` +
+    (sparite.length > 0 ? `, ${sparite.length} con codice temporaneo tolte` : '') +
+    (provvisorio ? ' (calendario provvisorio)' : '') +
     (temporanee > 0 ? ` (${temporanee} con codice provvisorio, non salvate)` : '')
   if (anomalia) return { esito: 'anomalia', messaggio: `${anomalia} (${riepilogo})` }
-  return { esito: cambiate.length > 0 ? 'ok' : 'invariato', messaggio: riepilogo }
+  return {
+    esito: cambiate.length > 0 || sparite.length > 0 ? 'ok' : 'invariato',
+    messaggio: riepilogo,
+  }
 }
 
 /** Il PDF della classifica individuale (non quello a squadre né quelli degli scontri diretti). */

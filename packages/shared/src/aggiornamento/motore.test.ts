@@ -356,17 +356,42 @@ describe('le singole letture', () => {
     expect(archivio.gareSalvate.size).toBe(prima)
   })
 
-  it('calendario dell’anno prossimo ancora provvisorio: non si salva niente', async () => {
-    fonte.risposte.lista_calendario_results = {
-      ok: true,
-      html: `<p><h3>Calendario provvisorio 2027</h3></p>${esempio('calendario').replaceAll('/2026', '/2027')}`,
-    }
-    const prima = archivio.gareSalvate.size
+  /** Il calendario 2027 (provvisorio o no) con il codice della gara R2611044 sostituito. */
+  const calendario2027 = (provvisorio: boolean, codice = 'R2611044') =>
+    `<p><h3>Calendario ${provvisorio ? 'provvisorio ' : ''}2027</h3></p>${esempio('calendario')
+      .replaceAll('/2026', '/2027')
+      .replace(/data-id="R2611044"/, `data-id="${codice}"`)}`
+
+  it('calendario dell’anno prossimo provvisorio: si salva, anche le gare con codice temporaneo', async () => {
+    fonte.risposte.lista_calendario_results = { ok: true, html: calendario2027(true, 'tmp11564') }
+    const r = await esegui('calendario', '2027')
+    expect(r).toMatchObject({ esito: 'ok' })
+    expect(r.messaggio).toBe('21 gare nuove o cambiate su 21 (calendario provvisorio)')
+    expect(archivio.gareSalvate.get('tmp11564')).toMatchObject({
+      dal: expect.stringMatching(/^2027-/),
+    })
+  })
+
+  it('anno prossimo: quando una gara riceve il codice vero, quella temporanea si toglie', async () => {
+    fonte.risposte.lista_calendario_results = { ok: true, html: calendario2027(true, 'tmp11564') }
+    await esegui('calendario', '2027')
+    // Una settimana dopo il calendario è definitivo: tmp11564 è diventata R2711044.
+    fonte.risposte.lista_calendario_results = { ok: true, html: calendario2027(false, 'R2711044') }
+    const r = await esegui('calendario', '2027')
+    expect(r).toMatchObject({ esito: 'ok' })
+    expect(r.messaggio).toBe('1 gare nuove o cambiate su 21, 1 con codice temporaneo tolte')
+    expect(archivio.gareSalvate.has('tmp11564')).toBe(false)
+    expect(archivio.gareSalvate.has('R2711044')).toBe(true)
+  })
+
+  it('anno prossimo: le gare temporanee ancora in calendario restano', async () => {
+    fonte.risposte.lista_calendario_results = { ok: true, html: calendario2027(true, 'tmp11564') }
+    await esegui('calendario', '2027')
     expect(await esegui('calendario', '2027')).toMatchObject({
       esito: 'invariato',
-      messaggio: 'Il calendario 2027 è ancora provvisorio: non si salva',
+      messaggio: '0 gare nuove o cambiate su 21 (calendario provvisorio)',
     })
-    expect(archivio.gareSalvate.size).toBe(prima)
+    expect(archivio.gareSalvate.has('tmp11564')).toBe(true)
   })
 
   it('calendario dell’anno prossimo definitivo: si salva', async () => {

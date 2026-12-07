@@ -160,7 +160,8 @@ export class ArchivioFinto implements Archivio {
       for (const campo of ['dal', 'al', 'calendario', 'localita', 'tipologia', 'stato'] as const) {
         if (r[campo] == null) throw new Error(`Database (salva gare): manca "${campo}"`)
       }
-      if (!/^[A-Z][0-9]{7}$/.test(r.codice))
+      // Come il vincolo del database: codice definitivo o temporaneo ("tmp11564", calendario provvisorio).
+      if (!/^[A-Z][0-9]{7}$/.test(r.codice) && !/^tmp[0-9]+$/.test(r.codice))
         throw new Error(`Database (salva gare): codice ${r.codice}`)
       const prima = this.gareSalvate.get(r.codice)
       this.gareSalvate.set(r.codice, {
@@ -178,6 +179,14 @@ export class ArchivioFinto implements Archivio {
   async aggiornaGara(codice: string, campi: Partial<GaraSalvata>) {
     const g = this.gareSalvate.get(codice)
     if (g) Object.assign(g, campi)
+  }
+
+  async eliminaGare(codici: string[]) {
+    // Come il database vero: inviti e classifiche della gara se ne vanno con lei.
+    for (const c of codici) {
+      this.gareSalvate.delete(c)
+      this.inviti.delete(c)
+    }
   }
 
   async invito(codice: string) {

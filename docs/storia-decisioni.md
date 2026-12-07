@@ -894,3 +894,17 @@ senza `distanza` usano quella scelta (outdoor) o non ne hanno (campagna e 3D); n
 - Con "Internet non raggiungibile" ed "Errore del server" si vede il numero dell'errore.
 - Per farlo stare sull'Instinct: sotto la finestrella il testo usa più larghezza, il messaggio di rete è più corto
   e, con un avviso, la schermata del codice non ha il titolo.
+
+## Calendario provvisorio dell'anno prossimo salvato da dicembre (7/12/2026)
+
+Mattia: il calendario dell'anno dopo si scarica dal 1° dicembre **anche se provvisorio**, e ogni settimana di
+dicembre si controlla se è diventato definitivo, aggiungendo i cambiamenti (sostituisce la regola del 10/11/2026
+"non si salva finché è provvisorio"). Il 7/12 il calendario 2027 era già definitivo (51 gare): salvato subito,
+una volta sola, togliendo dal diario la lettura del 2/12 e mettendolo in testa alla coda.
+- `calendario()` in `letture.ts`: per l'anno prossimo si salvano anche i codici temporanei (`CODICE_TEMPORANEO`,
+  `tmp` + cifre); a calendario intero, le gare temporanee salvate che non ci sono più si tolgono
+  (`archivio.eliminaGare`: inviti, classifiche e sondaggi se ne vanno con `on delete cascade`, i telefoni lo sanno
+  dal registro `eliminazioni`). Nell'anno in corso i codici temporanei restano esclusi.
+- Migrazione `20261207120000`: il vincolo `gare_codice_check` accetta anche `^tmp[0-9]+$`.
+- App: `nomeCalendario` (shared) → "Calendario 2027 (provvisorio)" sul pulsante del tab Gare e sul titolo della
+  pagina, finché l'anno ha gare temporanee.

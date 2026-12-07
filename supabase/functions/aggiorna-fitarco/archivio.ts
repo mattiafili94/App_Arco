@@ -109,6 +109,10 @@ export function archivioSupabase(db: SupabaseClient): Archivio {
       controlla(await db.from('gare').update(campi).eq('codice', codice), 'aggiorna gara')
     },
 
+    async eliminaGare(codici) {
+      controlla(await db.from('gare').delete().in('codice', codici), 'elimina gare')
+    },
+
     async invito(codice) {
       return controlla(
         await db
