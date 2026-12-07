@@ -1,4 +1,7 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { ContenitoreErrore } from './componenti/ContenitoreErrore'
+import { chiediArchivioProtetto } from './stato/archivioProtetto'
 import { useAccesso } from './accesso/contesto'
 import { Accedi } from './pagine/Accedi'
 import { Allenamento } from './pagine/Allenamento'
@@ -37,6 +40,13 @@ import { Shell } from './Shell'
  */
 export function App() {
   const { stato } = useAccesso()
+  const { pathname } = useLocation()
+  const membro = stato.tipo !== 'caricamento' && stato.tipo !== 'ospite'
+
+  // Dopo l'accesso si chiede al browser di non cancellare la copia dei dati sul telefono.
+  useEffect(() => {
+    if (membro) void chiediArchivioProtetto()
+  }, [membro])
 
   // All'avvio la sessione si legge dal telefono in un attimo: niente da mostrare nel frattempo.
   if (stato.tipo === 'caricamento') return null
@@ -51,45 +61,47 @@ export function App() {
 
   return (
     <Sincronizzazione>
-      <Routes>
-        <Route element={<Shell />}>
-          <Route index element={<Navigate to="/gare" replace />} />
-          <Route path="gare" element={<Gare />} />
-          <Route path="gare/calendario/:anno" element={<CalendarioAnno />} />
-          <Route path="gare/storico" element={<StoricoGare />} />
-          <Route path="gare/:codice" element={<DettaglioGara />} />
-          <Route path="gare/:codice/risultati" element={<Risultati />} />
-          <Route path="atleti" element={<Atleti />} />
-          <Route path="atleti/:id" element={<SchedaAtleta />} />
-          <Route path="atleti/:id/prova/:serie" element={<ProvaAtleta />} />
-          <Route path="atleti/:id/gare" element={<GareAtleta />} />
-          <Route path="classifica" element={<Classifica />} />
-          <Route path="classifica/coppa-regioni" element={<CoppaRegioni />} />
-          <Route
-            path="classifica/:tipo/:divisione/:classe/:genere"
-            element={<ClassificaCompleta />}
-          />
-          <Route path="allenamento" element={<Allenamento />} />
-          <Route path="allenamento/rosata" element={<Rosata />} />
-          <Route path="allenamento/:giorno" element={<GiornoAllenamentoPagina />} />
-          <Route path="allenamento/:giorno/orologio" element={<SessioniOrologioPagina />} />
-          <Route path="allenamento/:giorno/nuova" element={<NuovaSimulazionePagina />} />
-          <Route path="allenamento/:giorno/simulazione/:id" element={<SimulazionePagina />} />
-          <Route path="allenatore" element={<MieiAtleti />} />
-          <Route path="allenatore/:atleta" element={<SettimanaSeguito />} />
-          <Route path="allenatore/:atleta/:giorno" element={<GiornoSeguito />} />
-          <Route
-            path="allenatore/:atleta/:giorno/simulazione/:id"
-            element={<SimulazioneSeguito />}
-          />
-          <Route path="impostazioni" element={<Impostazioni />} />
-          <Route path="impostazioni/orologio" element={<OrologioPagina />} />
-          <Route path="amministrazione" element={<Amministrazione />} />
-          <Route path="amministrazione/atleti/:id" element={<DettaglioAtleta />} />
-          <Route path="accesso" element={<Benvenuto />} />
-          <Route path="*" element={<Navigate to="/gare" replace />} />
-        </Route>
-      </Routes>
+      <ContenitoreErrore chiave={pathname}>
+        <Routes>
+          <Route element={<Shell />}>
+            <Route index element={<Navigate to="/gare" replace />} />
+            <Route path="gare" element={<Gare />} />
+            <Route path="gare/calendario/:anno" element={<CalendarioAnno />} />
+            <Route path="gare/storico" element={<StoricoGare />} />
+            <Route path="gare/:codice" element={<DettaglioGara />} />
+            <Route path="gare/:codice/risultati" element={<Risultati />} />
+            <Route path="atleti" element={<Atleti />} />
+            <Route path="atleti/:id" element={<SchedaAtleta />} />
+            <Route path="atleti/:id/prova/:serie" element={<ProvaAtleta />} />
+            <Route path="atleti/:id/gare" element={<GareAtleta />} />
+            <Route path="classifica" element={<Classifica />} />
+            <Route path="classifica/coppa-regioni" element={<CoppaRegioni />} />
+            <Route
+              path="classifica/:tipo/:divisione/:classe/:genere"
+              element={<ClassificaCompleta />}
+            />
+            <Route path="allenamento" element={<Allenamento />} />
+            <Route path="allenamento/rosata" element={<Rosata />} />
+            <Route path="allenamento/:giorno" element={<GiornoAllenamentoPagina />} />
+            <Route path="allenamento/:giorno/orologio" element={<SessioniOrologioPagina />} />
+            <Route path="allenamento/:giorno/nuova" element={<NuovaSimulazionePagina />} />
+            <Route path="allenamento/:giorno/simulazione/:id" element={<SimulazionePagina />} />
+            <Route path="allenatore" element={<MieiAtleti />} />
+            <Route path="allenatore/:atleta" element={<SettimanaSeguito />} />
+            <Route path="allenatore/:atleta/:giorno" element={<GiornoSeguito />} />
+            <Route
+              path="allenatore/:atleta/:giorno/simulazione/:id"
+              element={<SimulazioneSeguito />}
+            />
+            <Route path="impostazioni" element={<Impostazioni />} />
+            <Route path="impostazioni/orologio" element={<OrologioPagina />} />
+            <Route path="amministrazione" element={<Amministrazione />} />
+            <Route path="amministrazione/atleti/:id" element={<DettaglioAtleta />} />
+            <Route path="accesso" element={<Benvenuto />} />
+            <Route path="*" element={<Navigate to="/gare" replace />} />
+          </Route>
+        </Routes>
+      </ContenitoreErrore>
     </Sincronizzazione>
   )
 }

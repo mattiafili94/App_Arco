@@ -142,7 +142,7 @@ export interface RigaRosata {
   posizioni: Posizione[]
 }
 
-/** Le rosate nel tempo di uno stesso tipo di prova (stesso bersaglio e stessa distanza). */
+/** Le rosate nel tempo di uno stesso tipo di prova (stesso bersaglio, stessa distanza, compound o no). */
 export interface GruppoRosata {
   /** "singolo|18". */
   chiave: string
@@ -176,12 +176,13 @@ export function rosateNelTempo(
     if (!eBersaglioConAnelli(s.bersaglio)) continue
     for (const r of rosateDiSimulazione(s)) {
       if (r.rosata === null) continue
-      const chiave = `${s.bersaglio}|${r.distanza ?? ''}`
+      const compound = s.compound === true
+      const chiave = `${s.bersaglio}|${r.distanza ?? ''}${compound ? '|compound' : ''}`
       const gruppo = gruppi.get(chiave) ?? {
         chiave,
         bersaglio: s.bersaglio,
         distanza: r.distanza,
-        nome: `${r.distanza === null ? '' : `${r.distanza} m · `}${ETICHETTE_BERSAGLIO[s.bersaglio]}`,
+        nome: `${r.distanza === null ? '' : `${r.distanza} m · `}${ETICHETTE_BERSAGLIO[s.bersaglio]}${compound ? ' · Compound' : ''}`,
         righe: [],
         posizioni: [],
       }

@@ -200,6 +200,17 @@ describe('rosateNelTempo', () => {
     ])
   })
 
+  it('compound e olimpico all’indoor sono gruppi diversi', () => {
+    const gruppi = rosateNelTempo([
+      sim('18m', 'singolo', attorno(0, 0, 0.1), { id: 'a' }),
+      sim('18m', 'singolo', attorno(0, 0, 0.1), { id: 'b', compound: true }),
+    ])
+    expect(gruppi.map((g) => g.nome)).toEqual([
+      '18 m · Bersaglio singolo',
+      '18 m · Bersaglio singolo · Compound',
+    ])
+  })
+
   it('periodo: estremi compresi, cancellate escluse, prove corte escluse', () => {
     const lista = [
       giorno('2026-11-30', 'prima'),
