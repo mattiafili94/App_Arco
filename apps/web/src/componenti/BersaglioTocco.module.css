@@ -118,3 +118,16 @@
   stroke: var(--text-primary);
   stroke-width: 0.01;
 }
+
+/* Il centro della rosata: un rombo pieno con il bordo, forma diversa dai punti delle frecce (non solo colore). */
+.centro {
+  fill: var(--accent-default);
+  stroke: var(--target-line-dark);
+  stroke-width: 0.02;
+  paint-order: stroke;
+}
+.centroBordo {
+  fill: none;
+  stroke: var(--target-line-light);
+  stroke-width: 0.008;
+}

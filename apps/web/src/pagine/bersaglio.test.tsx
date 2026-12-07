@@ -394,6 +394,50 @@ describe('segnare toccando il bersaglio, nella pagina', () => {
     expect(within(mappa).getByRole('img', { name: 'Bersaglio con 2 frecce' })).toBeInTheDocument()
   })
 
+  it('con 6 frecce con la posizione: rombo del centro e righe Centro e Larghezza', async () => {
+    // Singolo (20 cm per unità): centro a 0,15 a destra e 0,1 in alto = 3 cm a destra e 2 in alto.
+    const pos: [number, number][] = [
+      [0.17, -0.1],
+      [0.13, -0.1],
+      [0.15, -0.08],
+      [0.15, -0.12],
+      [0.17, -0.1],
+      [0.13, -0.1],
+    ]
+    await apri(
+      await preparaSimulazione({ bersaglio: 'singolo', frecce: ripeti('9', 6), posizioni: pos }),
+    )
+    const mappa = screen.getByRole('region', { name: 'Dove sono arrivate le frecce' })
+    expect(
+      within(mappa).getByRole('img', { name: 'Bersaglio con 6 frecce e il centro della rosata' }),
+    ).toBeInTheDocument()
+    expect(mappa.querySelector('path title')).toHaveTextContent(
+      'Centro della rosata: 2 cm in alto e 3 a destra',
+    )
+    const rosata = screen.getByRole('region', { name: 'Rosata' })
+    expect(
+      within(rosata).getByText('In media 2 cm in alto e 3 a destra.', { exact: false }),
+    ).toBeInTheDocument()
+    expect(within(rosata).getByText('Larghezza')).toBeInTheDocument()
+    expect(within(rosata).getByText(/6 frecce dal centro/)).toBeInTheDocument()
+  })
+
+  it('con meno di 6 frecce con la posizione niente rosata', async () => {
+    await apri(
+      await preparaSimulazione({
+        frecce: ripeti('9', 5),
+        posizioni: Array.from({ length: 5 }, () => [0.1, 0.1] as [number, number]),
+      }),
+    )
+    expect(screen.getByRole('img', { name: 'Bersaglio con 5 frecce' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: /Rosata/ })).not.toBeInTheDocument()
+  })
+
+  it('senza posizioni (tastierino) niente rosata', async () => {
+    await apri(await preparaSimulazione({ frecce: ripeti('9', 8) }))
+    expect(screen.queryByRole('region', { name: /Rosata/ })).not.toBeInTheDocument()
+  })
+
   it('25+18: una mappa per ogni prova, solo con le sue frecce', async () => {
     await apri(
       await preparaSimulazione({

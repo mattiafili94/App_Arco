@@ -924,6 +924,17 @@ del mirino (0-12), da avere sotto mano in gara e in allenamento.
   non conosce l'arco: indoor usa `compound` per scegliere, altrimenti mostra la tacca di ogni arco che ce l'ha.
 - Dexie versione 10. Non fatto (non chiesto): vista delle tacche per l'allenatore.
 
+## Analisi della rosata (scheda D del piano di dicembre, 7/12/2026)
+
+- Logica pura in `packages/shared/src/rosata.ts`: centro (media delle posizioni) e larghezza (distanza media dal
+  centro) in cm, solo con almeno 6 frecce con la posizione, per prova. Nessuna migrazione: usa `simulazioni.posizioni`.
+- Faccia vera in cm (`FACCIA_CM`, anelli da 2 / 4 / 6,1 cm secondo le regole World Archery): singolo 40, trispot 20
+  (5 anelli interni), 122 cm, 80 cm ridotto 48 (6 anelli). "Al centro" = entro mezzo anello.
+- Riepilogo: rombo del centro sul bersaglio (forma diversa dai punti) e righe "Centro" e "Larghezza".
+- Nel tempo: pagina `/allenamento/rosata` (link nel tab Allenamento), una sezione per bersaglio e distanza (la
+  larghezza non si confronta tra prove diverse), filtro periodo (ultimi 30 giorni, anno, tutto), grafico della
+  larghezza come `GraficoAndamento` (ora con `unita` e `formato`) e tabella. Solo dati del telefono.
+
 ## Avvisi del server all'amministratore (7/12/2026, scheda B di dicembre)
 
 Mattia vuole una notifica sul telefono quando il server ha un problema, invece di guardare il diario `letture`.
