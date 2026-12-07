@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import {
   archiDallaStoria,
+  calcolaMirini,
   DISCIPLINE_MIRINO,
   distanzeDaMostrare,
+  distanzeMancantiPerCalcolo,
   DIVISIONI,
   ETICHETTE_DISCIPLINA_MIRINO,
   formattaValoreTacca,
@@ -11,11 +13,12 @@ import {
   POSIZIONI_MIRINO,
   tacheCampagna,
   type DisciplinaMirino,
+  type TaccaFuoriCurva,
 } from '@arco/shared'
 import { useAtletaCorrente } from '../accesso/contesto'
 import { usePosizioniMirino, useTacche } from '../allenamento/dati'
 import { useInvioDifferito } from '../allenamento/invioDifferito'
-import { salvaPosizioneMirino, salvaTacca } from '../allenamento/scrittura'
+import { salvaMiriniCalcolati, salvaPosizioneMirino, salvaTacca } from '../allenamento/scrittura'
 import { useAtleta, usePartecipazioniDi } from '../atleti/dati'
 import { Button } from '../componenti/Button'
 import { EmptyState } from '../componenti/EmptyState'
@@ -28,7 +31,10 @@ import { useSincronizzazione } from '../sync/contesto'
 import type { PosizioneSalvata, TaccaSalvata } from '../sync/righe'
 import styles from './Tacche.module.css'
 
-/** Una distanza: il campo con il valore (modifica sul posto) e, in campagna, la stima delle distanze in mezzo. */
+/**
+ * Una distanza: il campo con il valore (modifica sul posto) e, in campagna, sotto l'etichetta: "Calcolata" (da
+ * "Calcola mirini"), "Fuori curva" (scritta a mano ma lontana dalla curva) o la stima delle distanze in mezzo.
+ */
 function CampoTacca({
   atletaId,
   divisione,
@@ -36,6 +42,7 @@ function CampoTacca({
   distanza,
   tacca,
   stimata,
+  fuoriCurva,
 }: {
   atletaId: string
   divisione: string
@@ -44,6 +51,8 @@ function CampoTacca({
   tacca: TaccaSalvata | undefined
   /** Il valore calcolato in mezzo a due tacche scritte (solo campagna). */
   stimata: number | null
+  /** Con più di tre tacche scritte: questa dista dalla curva più della soglia. */
+  fuoriCurva: TaccaFuoriCurva | null
 }) {
   const { db } = useSincronizzazione()
   const programmaInvio = useInvioDifferito()
@@ -57,14 +66,20 @@ function CampoTacca({
   if (salvato !== visto) {
     setVisto(salvato)
     const scritto = valore === null ? '' : formattaValoreTacca(valore)
-    if (!daInviare && salvato !== scritto) setTesto(salvato)
+    // Una tacca calcolata la scrive "Calcola mirini", mai chi digita: il campo la adotta anche se è da inviare.
+    if ((!daInviare || tacca?.calcolata) && salvato !== scritto) setTesto(salvato)
   }
   const errore =
     testo.trim() !== '' && valore === null
       ? 'Scrivi un numero da 0 a 999,99, con al massimo due decimali.'
       : undefined
-  const suggerimento =
-    stimata !== null && testo.trim() === '' ? `Stimata: ${formattaValoreTacca(stimata)}` : undefined
+  // Una sola scritta alla volta: calcolata, fuori curva e stimata non stanno mai insieme.
+  let suggerimento: string | undefined
+  if (tacca && !tacca.eliminata && tacca.calcolata) suggerimento = 'Calcolata'
+  else if (fuoriCurva)
+    suggerimento = `Fuori curva: attesa circa ${formattaValoreTacca(fuoriCurva.atteso)}. Controllala`
+  else if (stimata !== null && testo.trim() === '')
+    suggerimento = `Stimata: ${formattaValoreTacca(stimata)}`
 
   const cambia = (nuovo: string) => {
     setTesto(nuovo)
@@ -114,12 +129,35 @@ function Disciplina({
   const distanze = distanzeDaMostrare(disciplina, divisione, classe)
   const stime = new Map(
     disciplina === 'campagna'
-      ? tacheCampagna(proprie)
+      ? tacheCampagna(proprie.filter((t) => !t.calcolata))
           .filter((v) => v.stimata)
           .map((v) => [v.distanza, v.valore] as const)
       : [],
   )
   const titolo = ETICHETTE_DISCIPLINA_MIRINO[disciplina]
+  // Campagna: "Calcola mirini" parte solo dalle tacche scritte a mano (non quelle già calcolate).
+  const scritte = proprie.filter((t) => !t.calcolata)
+  const mancanti = distanzeMancantiPerCalcolo(scritte)
+  const fuoriCurva = new Map(
+    (mancanti.length === 0 ? (calcolaMirini(scritte)?.fuoriCurva ?? []) : []).map(
+      (f) => [f.distanza, f] as const,
+    ),
+  )
+  const idEsito = useId()
+  const [esito, setEsito] = useState<string | null>(null)
+  const calcola = () => {
+    void salvaMiriniCalcolati(db, atletaId, divisione).then((salvate) => {
+      if (salvate === null) return
+      setEsito(
+        salvate === 0
+          ? 'Niente da aggiornare.'
+          : salvate === 1
+            ? 'Calcolata 1 tacca.'
+            : `Calcolate ${salvate} tacche.`,
+      )
+      if (salvate > 0) programmaInvio()
+    })
+  }
 
   return (
     <section className={styles.disciplina}>
@@ -149,9 +187,24 @@ function Disciplina({
       />
       {disciplina === 'campagna' && (
         <p className={`type-caption ${styles.nota}`}>
-          Scrivi le tacche che conosci (per esempio ogni 5 m): quelle in mezzo si calcolano da sole
-          e sono segnate come stimate.
+          Scrivi le tacche che conosci, almeno a 10, 30 e 60 m: con «Calcola mirini» le altre si
+          calcolano da sole e sono segnate come calcolate. Le tue non si toccano mai.
         </p>
+      )}
+      {disciplina === 'campagna' && (
+        <div className={styles.calcola}>
+          <Button
+            variant="secondary"
+            disabled={mancanti.length > 0}
+            aria-describedby={idEsito}
+            onClick={calcola}
+          >
+            Calcola mirini
+          </Button>
+          <p id={idEsito} role="status" className={`type-caption ${styles.nota}`}>
+            {mancanti.length > 0 ? 'Scrivi almeno le tacche a 10, 30 e 60 m' : esito}
+          </p>
+        </div>
       )}
       <div className={styles.distanze}>
         {distanze.map((d) => (
@@ -163,6 +216,7 @@ function Disciplina({
             distanza={d}
             tacca={proprie.find((t) => t.distanza === d)}
             stimata={stime.get(d) ?? null}
+            fuoriCurva={fuoriCurva.get(d) ?? null}
           />
         ))}
       </div>

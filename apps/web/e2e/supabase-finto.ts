@@ -655,6 +655,8 @@ export async function simulaSupabase(
         valore: p.p_valore,
         nota: p.p_nota,
         eliminata: p.p_eliminata,
+        // Come il server: l'app vecchia non manda `p_calcolata` e salva una tacca scritta a mano.
+        calcolata: p.p_calcolata === true,
         modificato_il: p.p_modificato_il,
         aggiornato_il: new Date().toISOString(),
       }
@@ -668,7 +670,9 @@ export async function simulaSupabase(
       const esistente = tacche[i]
       if (
         esistente &&
-        Date.parse(String(esistente.modificato_il)) >= Date.parse(String(riga.modificato_il))
+        (Date.parse(String(esistente.modificato_il)) >= Date.parse(String(riga.modificato_il)) ||
+          // Una calcolata non prende il posto di una scritta a mano.
+          (riga.calcolata && !esistente.calcolata && !esistente.eliminata))
       ) {
         return json(route, esistente)
       }

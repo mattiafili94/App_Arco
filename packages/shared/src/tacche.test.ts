@@ -2,8 +2,15 @@ import { describe, expect, it } from 'vitest'
 import type { Gara } from './gare'
 import type { Partecipazione } from './atleti'
 import {
+  adattaCurvaMirino,
   archiDallaStoria,
+  calcolaMirini,
   descriviTacche,
+  distanzeMancantiPerCalcolo,
+  QUOTA_ESCURSIONE_FUORI_CURVA,
+  SCARTO_MINIMO_FUORI_CURVA,
+  sogliaFuoriCurva,
+  valoreSullaCurva,
   distanzeDaMostrare,
   formattaValoreTacca,
   leggiValoreTacca,
@@ -20,6 +27,7 @@ const tacca = (dati: Partial<TaccaMirino> = {}): TaccaMirino => ({
   valore: 4.25,
   nota: '',
   eliminata: false,
+  calcolata: false,
   modificato_il: '2026-12-07T10:00:00.000Z',
   ...dati,
 })
@@ -233,5 +241,150 @@ describe('descriviTacche', () => {
 
   it('nessuna tacca: testo vuoto', () => {
     expect(descriviTacche([])).toBe('')
+  })
+})
+
+describe('calcolo dei mirini di campagna: tacca(d) = A + B/d + C·d', () => {
+  // Una curva vera: A = 1, B = 10 (occhio sopra la freccia), C = 0,02 (caduta).
+  const vera = (d: number) => 1 + 10 / d + 0.02 * d
+  const daCurva = (distanze: number[], f: (d: number) => number = vera) =>
+    distanze.map((distanza) => ({ distanza, valore: Math.round(f(distanza) * 100) / 100 }))
+
+  it('le soglie di "fuori curva" sono 0,05 e il 3% dell’escursione, la più alta delle due', () => {
+    expect(SCARTO_MINIMO_FUORI_CURVA).toBe(0.05)
+    expect(QUOTA_ESCURSIONE_FUORI_CURVA).toBe(0.03)
+    // Escursione piccola (0,10): vale il minimo.
+    expect(sogliaFuoriCurva([2, 2.1])).toBe(0.05)
+    // Escursione grande (10): il 3% è 0,30.
+    expect(sogliaFuoriCurva([1, 11, 5])).toBeCloseTo(0.3, 10)
+    // Al confine: il 3% di 5/3 è proprio 0,05.
+    expect(sogliaFuoriCurva([0, 5 / 3])).toBeCloseTo(0.05, 10)
+  })
+
+  it('servono le tacche a 10, 30 e 60 m: dice quali mancano', () => {
+    expect(distanzeMancantiPerCalcolo([])).toEqual([10, 30, 60])
+    expect(distanzeMancantiPerCalcolo(daCurva([10, 30]))).toEqual([60])
+    expect(distanzeMancantiPerCalcolo(daCurva([5, 15, 20, 25, 45]))).toEqual([10, 30, 60])
+    expect(distanzeMancantiPerCalcolo(daCurva([30, 10, 60]))).toEqual([])
+  })
+
+  it('con tre tacche la curva è esatta', () => {
+    const curva = adattaCurvaMirino(daCurva([10, 30, 60], vera))!
+    // Le tre tacche stanno su due decimali: la curva ci passa quasi per forza, i coefficienti no.
+    for (const d of [10, 30, 60]) {
+      expect(valoreSullaCurva(curva, d)).toBeCloseTo(vera(d), 1)
+    }
+    const esatta = adattaCurvaMirino([
+      { distanza: 10, valore: 2.2 },
+      { distanza: 30, valore: 1.93 },
+      { distanza: 60, valore: 2.37 },
+    ])!
+    expect(valoreSullaCurva(esatta, 10)).toBe(2.2)
+    expect(valoreSullaCurva(esatta, 30)).toBe(1.93)
+    expect(valoreSullaCurva(esatta, 60)).toBe(2.37)
+  })
+
+  it('ritrova i coefficienti di una curva senza arrotondamenti', () => {
+    const curva = adattaCurvaMirino(
+      [10, 20, 30, 45, 60].map((distanza) => ({ distanza, valore: vera(distanza) })),
+    )!
+    expect(curva.a).toBeCloseTo(1, 8)
+    expect(curva.b).toBeCloseTo(10, 8)
+    expect(curva.c).toBeCloseTo(0.02, 8)
+  })
+
+  it('senza almeno tre distanze diverse non c’è curva', () => {
+    expect(adattaCurvaMirino([])).toBeNull()
+    expect(adattaCurvaMirino(daCurva([10, 30]))).toBeNull()
+    expect(
+      adattaCurvaMirino([
+        { distanza: 10, valore: 2 },
+        { distanza: 10, valore: 2.1 },
+        { distanza: 30, valore: 2 },
+      ]),
+    ).toBeNull()
+  })
+
+  it('calcola tutte le distanze di campagna senza tacca scritta, a due decimali', () => {
+    const scritte = daCurva([10, 30, 60])
+    const r = calcolaMirini(scritte)!
+    expect(r.calcolate.map((c) => c.distanza)).toEqual([5, 15, 20, 25, 35, 40, 45, 50, 55])
+    for (const c of r.calcolate) {
+      expect(c.valore).toBeCloseTo(vera(c.distanza), 1)
+      expect(c.valore).toBe(Math.round(c.valore * 100) / 100)
+    }
+    expect(r.fuoriCurva).toEqual([])
+  })
+
+  it('non calcola mai una distanza che ha già una tacca scritta', () => {
+    const scritte = daCurva([5, 10, 20, 30, 60])
+    const r = calcolaMirini(scritte)!
+    expect(r.calcolate.map((c) => c.distanza)).toEqual([15, 25, 35, 40, 45, 50, 55])
+  })
+
+  it('senza le tacche a 10, 30 e 60 m non calcola niente', () => {
+    expect(calcolaMirini(daCurva([10, 30]))).toBeNull()
+    expect(calcolaMirini(daCurva([5, 20, 30, 60]))).toBeNull()
+    expect(calcolaMirini([])).toBeNull()
+  })
+
+  it('i minimi quadrati usano tutte le tacche scritte', () => {
+    const scritte = daCurva([10, 20, 30, 45, 60])
+    // Tutte sulla curva: stesso risultato che con le sole tre.
+    const con5 = calcolaMirini(scritte)!
+    const con3 = calcolaMirini(daCurva([10, 30, 60]))!
+    expect(con5.calcolate.map((c) => c.distanza)).toEqual([5, 15, 25, 35, 40, 50, 55])
+    for (const c of con5.calcolate) {
+      const uguale = con3.calcolate.find((x) => x.distanza === c.distanza)!
+      expect(c.valore).toBeCloseTo(uguale.valore, 1)
+    }
+    // Una tacca storta sposta la curva: ora il valore a 20 m non è più quello della curva vera.
+    const storta = scritte.map((t) => (t.distanza === 45 ? { ...t, valore: t.valore + 0.5 } : t))
+    const r = calcolaMirini(storta)!
+    const a50 = r.calcolate.find((c) => c.distanza === 50)!.valore
+    expect(Math.abs(a50 - vera(50))).toBeGreaterThan(0.05)
+  })
+
+  it('con più di tre tacche segnala quelle fuori curva, con il valore atteso', () => {
+    const scritte = daCurva([10, 20, 30, 45, 60]).map((t) =>
+      t.distanza === 45 ? { ...t, valore: t.valore + 0.5 } : t,
+    )
+    const r = calcolaMirini(scritte)!
+    const fuori = r.fuoriCurva.find((f) => f.distanza === 45)!
+    expect(fuori.valore).toBeCloseTo(vera(45) + 0.5, 2)
+    // Attesa dalla curva dei minimi quadrati: tra quella vera e quella scritta.
+    expect(fuori.atteso).toBeGreaterThan(vera(45))
+    expect(fuori.atteso).toBeLessThan(fuori.valore)
+    expect(fuori.atteso).toBe(Math.round(fuori.atteso * 100) / 100)
+  })
+
+  it('uno scarto sotto la soglia (0,02) non si segnala; con sole tre tacche non si segnala niente', () => {
+    const scritte = daCurva([10, 20, 30, 45, 60]).map((t) =>
+      t.distanza === 45 ? { ...t, valore: t.valore + 0.02 } : t,
+    )
+    expect(calcolaMirini(scritte)!.fuoriCurva).toEqual([])
+    expect(calcolaMirini(daCurva([10, 30, 60]))!.fuoriCurva).toEqual([])
+  })
+
+  it('con un’escursione grande la soglia sale al 3%', () => {
+    // Una curva con grande caduta: da circa 1 a circa 11 (soglia 0,30).
+    const ripida = (d: number) => 1 + 0.1 * d + 0.5 / d
+    const scritte = daCurva([10, 20, 30, 45, 60], ripida).map((t) =>
+      t.distanza === 45 ? { ...t, valore: t.valore + 0.2 } : t,
+    )
+    // Scarto circa 0,12 su 0,2: sotto il 3% dell'escursione (circa 5 → 0,15): niente avviso.
+    expect(calcolaMirini(scritte)!.fuoriCurva).toEqual([])
+  })
+
+  it('non propone valori che il database non ammette (negativi o oltre 999,99)', () => {
+    // A = 2, B = -20, C = 0,1: a 5 m la curva dà -1,5.
+    const f = (d: number) => 2 - 20 / d + 0.1 * d
+    const r = calcolaMirini(daCurva([10, 30, 60], f))!
+    expect(r.calcolate.some((c) => c.distanza === 5)).toBe(false)
+    expect(r.calcolate.some((c) => c.distanza === 15)).toBe(true)
+    for (const c of r.calcolate) {
+      expect(c.valore).toBeGreaterThanOrEqual(0)
+      expect(c.valore).toBeLessThanOrEqual(999.99)
+    }
   })
 })

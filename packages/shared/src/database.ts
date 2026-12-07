@@ -1072,6 +1072,7 @@ export type Database = {
         Row: {
           aggiornato_il: string
           atleta_id: string
+          calcolata: boolean
           disciplina: string
           distanza: number
           divisione: string
@@ -1083,6 +1084,7 @@ export type Database = {
         Insert: {
           aggiornato_il?: string
           atleta_id: string
+          calcolata?: boolean
           disciplina: string
           distanza: number
           divisione: string
@@ -1094,6 +1096,7 @@ export type Database = {
         Update: {
           aggiornato_il?: string
           atleta_id?: string
+          calcolata?: boolean
           disciplina?: string
           distanza?: number
           divisione?: string
@@ -1461,35 +1464,68 @@ export type Database = {
         Args: { p_atleta: string; p_righe: Json }
         Returns: number
       }
-      salva_tacca_mirino: {
-        Args: {
-          p_atleta: string
-          p_disciplina: string
-          p_distanza: number
-          p_divisione: string
-          p_eliminata: boolean
-          p_modificato_il: string
-          p_nota: string
-          p_valore: number
-        }
-        Returns: {
-          aggiornato_il: string
-          atleta_id: string
-          disciplina: string
-          distanza: number
-          divisione: string
-          eliminata: boolean
-          modificato_il: string
-          nota: string
-          valore: number
-        }
-        SetofOptions: {
-          from: "*"
-          to: "tacche_mirino"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
+      salva_tacca_mirino:
+        | {
+            Args: {
+              p_atleta: string
+              p_disciplina: string
+              p_distanza: number
+              p_divisione: string
+              p_eliminata: boolean
+              p_modificato_il: string
+              p_nota: string
+              p_valore: number
+            }
+            Returns: {
+              aggiornato_il: string
+              atleta_id: string
+              calcolata: boolean
+              disciplina: string
+              distanza: number
+              divisione: string
+              eliminata: boolean
+              modificato_il: string
+              nota: string
+              valore: number
+            }
+            SetofOptions: {
+              from: "*"
+              to: "tacche_mirino"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: {
+              p_atleta: string
+              p_calcolata: boolean
+              p_disciplina: string
+              p_distanza: number
+              p_divisione: string
+              p_eliminata: boolean
+              p_modificato_il: string
+              p_nota: string
+              p_valore: number
+            }
+            Returns: {
+              aggiornato_il: string
+              atleta_id: string
+              calcolata: boolean
+              disciplina: string
+              distanza: number
+              divisione: string
+              eliminata: boolean
+              modificato_il: string
+              nota: string
+              valore: number
+            }
+            SetofOptions: {
+              from: "*"
+              to: "tacche_mirino"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
       scollega_orologio: { Args: { p_id: string }; Returns: boolean }
       segui_atleta: {
         Args: { p_atleta: string; p_segui: boolean }

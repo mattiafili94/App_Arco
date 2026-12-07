@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(25);
+select plan(31);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a9', 'amministratore9@test.invalid'),
@@ -51,6 +51,37 @@ select is(
   (select eliminata from public.salva_tacca_mirino(
     '10000000-0000-0000-0000-0000000000c9', 'OL', 'outdoor', 70, 4.3, 'vento', true, '2027-03-01 12:00+00')),
   true, 'una tacca tolta resta come riga eliminata'
+);
+
+-- Tacche calcolate ("Calcola mirini") --------------------------------------------------------------------------
+select is(
+  (select calcolata from public.salva_tacca_mirino(
+    '10000000-0000-0000-0000-0000000000c9', 'OL', 'outdoor', 70, 4.4, '', false, '2027-03-01 13:00+00')),
+  false, 'la versione a 8 parametri (app vecchie) salva una tacca scritta a mano'
+);
+select is(
+  (select (r.valore, r.calcolata)::text from public.salva_tacca_mirino(
+    '10000000-0000-0000-0000-0000000000c9', 'OL', 'outdoor', 70, 9, '', false, true, '2027-03-01 14:00+00') r),
+  '(4.40,f)', 'una tacca calcolata, anche se più recente, non sovrascrive una scritta a mano'
+);
+select is(
+  (select (r.valore, r.calcolata)::text from public.salva_tacca_mirino(
+    '10000000-0000-0000-0000-0000000000c9', 'OL', 'outdoor', 70, 4.4, '', true, false, '2027-03-01 15:00+00') r),
+  '(4.40,f)', 'la tacca scritta a mano si toglie come sempre');
+select is(
+  (select (r.valore, r.calcolata)::text from public.salva_tacca_mirino(
+    '10000000-0000-0000-0000-0000000000c9', 'OL', 'outdoor', 70, 5.5, '', false, true, '2027-03-01 16:00+00') r),
+  '(5.50,t)', 'una tacca calcolata prende il posto di una tolta, ed è segnata calcolata'
+);
+select is(
+  (select calcolata from public.salva_tacca_mirino(
+    '10000000-0000-0000-0000-0000000000c9', 'OL', 'outdoor', 70, 9, '', false, true, '2027-03-01 15:30+00')),
+  true, 'una modifica più vecchia non cambia una calcolata'
+);
+select is(
+  (select (r.valore, r.calcolata)::text from public.salva_tacca_mirino(
+    '10000000-0000-0000-0000-0000000000c9', 'OL', 'outdoor', 70, 5.6, '', false, '2027-03-01 17:00+00') r),
+  '(5.60,f)', 'una calcolata modificata a mano diventa scritta a mano'
 );
 
 -- La posizione del mirino -----------------------------------------------------------------------------------

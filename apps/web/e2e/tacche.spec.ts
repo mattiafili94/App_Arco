@@ -71,6 +71,42 @@ test.describe('tacche del mirino', () => {
     await expect(campagna.getByText('Stimata: 3,50')).toBeVisible()
   })
 
+  test('"Calcola mirini": serve 10, 30 e 60 m; le calcolate arrivano al server segnate, le scritte restano', async ({
+    page,
+  }) => {
+    const { tacche } = await simulaSupabase(page)
+    await apriTacche(page)
+    const campagna = page.getByRole('heading', { name: 'Campagna' }).locator('..')
+    const calcola = campagna.getByRole('button', { name: 'Calcola mirini' })
+    await expect(calcola).toBeDisabled()
+    await expect(campagna.getByText('Scrivi almeno le tacche a 10, 30 e 60 m')).toBeVisible()
+
+    // Tre mirini veri di una curva A + B/d + C·d (A = 1, B = 10, C = 0,02).
+    await campagna.getByLabel('10 m', { exact: true }).fill('2,2')
+    await campagna.getByLabel('30 m', { exact: true }).fill('1,93')
+    await expect(calcola).toBeDisabled()
+    await campagna.getByLabel('60 m', { exact: true }).fill('2,37')
+    await expect(calcola).toBeEnabled()
+    await calcola.click()
+
+    await expect(campagna.getByText('Calcolate 9 tacche.')).toBeVisible()
+    await expect(campagna.getByText('Calcolata', { exact: true })).toHaveCount(9)
+    await expect(campagna.getByLabel('20 m', { exact: true })).toHaveValue('1,90')
+
+    // Al server: 3 scritte e 9 calcolate, e le scritte non sono cambiate.
+    await expect.poll(() => tacche.length, { timeout: 15_000 }).toBe(12)
+    expect(tacche.filter((t) => t.calcolata)).toHaveLength(9)
+    expect(tacche.find((t) => t.distanza === 30)).toMatchObject({ valore: 1.93, calcolata: false })
+    expect(tacche.find((t) => t.distanza === 20)).toMatchObject({ valore: 1.9, calcolata: true })
+
+    // Scrivendo a mano una calcolata diventa scritta a mano.
+    await campagna.getByLabel('20 m', { exact: true }).fill('2,5')
+    await expect
+      .poll(() => tacche.find((t) => t.distanza === 20), { timeout: 15_000 })
+      .toMatchObject({ valore: 2.5, calcolata: false })
+    await expect(campagna.getByText('Calcolata', { exact: true })).toHaveCount(8)
+  })
+
   test.describe('accessibilità', () => {
     test.use({ reducedMotion: 'reduce' })
 
@@ -84,6 +120,15 @@ test.describe('tacche del mirino', () => {
         const indoor = page.getByRole('heading', { name: 'Indoor' }).locator('..')
         await indoor.getByLabel('18 m').fill('3,155')
         await expect(page.getByText(/al massimo due decimali/)).toBeVisible()
+        // Campagna con le tacche calcolate (testo "Calcolata") e un avviso "Fuori curva".
+        const campagna = page.getByRole('heading', { name: 'Campagna' }).locator('..')
+        await campagna.getByLabel('10 m', { exact: true }).fill('2,2')
+        await campagna.getByLabel('20 m', { exact: true }).fill('3')
+        await campagna.getByLabel('30 m', { exact: true }).fill('1,93')
+        await campagna.getByLabel('60 m', { exact: true }).fill('2,37')
+        await campagna.getByRole('button', { name: 'Calcola mirini' }).click()
+        await expect(campagna.getByText('Calcolata', { exact: true }).first()).toBeVisible()
+        await expect(campagna.getByText(/^Fuori curva: attesa circa/).first()).toBeVisible()
         expect(await scorreInOrizzontale(page)).toBe(false)
         await controllaAccessibilita(page)
       })

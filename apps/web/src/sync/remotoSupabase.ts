@@ -100,6 +100,8 @@ export function creaRemotoSupabase(supabase: SupabaseClient): Remoto {
           p_valore: x.valore,
           p_nota: x.nota,
           p_eliminata: x.eliminata,
+          // Una riga scritta prima della colonna non ha `calcolata`: senza il parametro vale la versione vecchia (falso).
+          p_calcolata: x.calcolata,
           p_modificato_il: x.modificato_il,
         }),
       ) as Riga
