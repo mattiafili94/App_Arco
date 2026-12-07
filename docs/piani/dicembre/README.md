@@ -8,13 +8,13 @@ Approvato da Mattia il 7/12/2026. Una sessione nuova per ogni scheda, col modell
 
 | Scheda | Cosa | Modello e sforzo | Dipende da |
 |---|---|---|---|
-| [A](a-errori-versione.md) | 1a pagina d'errore e dati offline al sicuro; 1e versione che cresce da sola e versione minima | Sonnet 5.5 medio | — |
-| [B](b-avvisi-server.md) | 1b avvisi del server all'amministratore (blocchi Fitarco, anomalie) | Sonnet 5.5 alto | — |
-| [C](c-backup.md) | 1c backup settimanale cifrato del database | Sonnet 5.5 medio | Mattia: spazio R2 e segreti |
-| [D](d-rosata.md) | 2a analisi della rosata | Sonnet 5.5 alto | — |
-| [E](e-handicap.md) | 2b handicap e formati di gara come dati | **Opus 5.5 alto** (formule), poi Sonnet 5.5 alto (schermate) | D unita (file del segnapunti) |
-| [F](f-tacche-mirino.md) | 2c tacche del mirino | Sonnet 5.5 alto | — |
-| A2 | 1e seconda parte: togliere le versioni vecchie delle funzioni del database | Sonnet 5.5 medio | A unita **e 2 settimane** dopo la versione minima alzata |
+| A | 1a pagina d'errore e dati offline al sicuro; 1e versione che cresce da sola e versione minima | — | **fatta** (PR #76) |
+| B | 1b avvisi del server all'amministratore (blocchi Fitarco, anomalie) | — | **fatta** (PR #77) |
+| C | 1c backup settimanale cifrato del database | — | **fatta** (PR #75; prima copia su R2 il 7/12) |
+| D | 2a analisi della rosata | — | **fatta** (PR #78) |
+| [E](e-handicap.md) | 2b handicap e formati di gara come dati | parte 1 **fatta** (PR #80); parte 2 (schermate) Sonnet 5.5 alto | — |
+| F | 2c tacche del mirino | — | **fatta** (PR #79) |
+| A2 | 1e seconda parte: togliere le versioni vecchie delle funzioni del database | Sonnet 5.5 medio | **non prima del 21/12/2026** (`versione_minima` = `2026.12.07.1126` dal 7/12) |
 
 Si possono fare insieme: A, B, C, D, F (file diversi). La E parte dopo la D. Conflitti attesi solo su
 `packages/shared/src/database.ts` (B ed F hanno migrazioni: si risolve rigenerando con `npm run tipi:db`), sulla
