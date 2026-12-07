@@ -4,9 +4,13 @@ import { useLocation, useParams } from 'react-router'
 import {
   etichettaTipologia,
   formattaDate,
+  handicapDellaProva,
   idSerie,
   medieAnnuali,
+  migliorHandicap,
   nomeDivisione,
+  nomeProva,
+  proveConHandicap,
   proveDiAtleta,
   recordPersonali,
   riconosciTipologia,
@@ -15,10 +19,11 @@ import {
   storicoPerAnnoDellaSerie,
   type Gara,
   type Partecipazione,
+  type ProvaConHandicap,
   type ProvaGara,
   type RigaClassifica,
 } from '@arco/shared'
-import { Andamento } from './Andamento'
+import { Andamento, AndamentoHandicap } from './Andamento'
 import {
   nomeAtleta,
   useAtleta,
@@ -85,6 +90,45 @@ function useDatiAtleta(
   return { dati: { atleta, partecipazioni, classifiche, gare } }
 }
 
+/** "Gubbio (PG) · 14 mar 2026": dove e quando. */
+const doveQuando = (p: ProvaGara, gare: readonly Gara[]) =>
+  `${gare.find((g) => g.codice === p.gara_codice)?.localita ?? p.gara_codice} · ${formattaDate(p.data, p.data)}`
+
+/**
+ * Il miglior handicap della stagione in corso e di tutta la carriera, con la prova e la gara. Non c'è senza prove
+ * con un handicap (campagna e 3D non lo hanno). Più basso = meglio.
+ */
+function MigliorHandicap({
+  prove,
+  gare,
+}: {
+  prove: readonly ProvaConHandicap[]
+  gare: readonly Gara[]
+}) {
+  const anno = Number(oggiIn().slice(0, 4))
+  const carriera = migliorHandicap(prove)
+  if (!carriera) return null
+  const stagione = migliorHandicap(prove, anno)
+  const riga = (etichetta: string, m: ProvaConHandicap) => (
+    <ListRow
+      label={etichetta}
+      value={String(m.handicap)}
+      description={`${nomeProva(m.prova)} · ${nomeDivisione(m.prova.divisione)} · ${doveQuando(m.prova, gare)}${m.prova.provvisoria ? ' · provvisorio' : ''}`}
+      href={`/gare/${m.prova.gara_codice}`}
+    />
+  )
+  return (
+    <ListGroup title="Handicap">
+      {stagione && riga(`Miglior handicap ${anno}`, stagione)}
+      {riga('Miglior handicap della carriera', carriera)}
+      <ListRow
+        label="Più basso = meglio"
+        description="L'handicap Archery GB è un numero solo per il livello, uguale per 18 m, 25 m e outdoor."
+      />
+    </ListGroup>
+  )
+}
+
 /**
  * Scheda di un atleta (`/atleti/:id`): un pulsante per ogni prova con il suo arco ("18 m · Ricurvo") e, in fondo,
  * "Tutte le gare". Ogni prova apre la sua pagina con record, andamento, media per anno e storico (Mattia,
@@ -95,7 +139,9 @@ export function SchedaAtleta() {
   const r = useDatiAtleta(id, 'Atleta', ATLETI)
   if ('pagina' in r) return r.pagina
   const { atleta, partecipazioni, classifiche, gare } = r.dati
-  const serie = serieAtleta(proveDiAtleta(id, partecipazioni, gare, classifiche))
+  const prove = proveDiAtleta(id, partecipazioni, gare, classifiche)
+  const serie = serieAtleta(prove)
+  const conHandicap = proveConHandicap(prove)
 
   return (
     <>
@@ -117,6 +163,8 @@ export function SchedaAtleta() {
             />
           </ListGroup>
         )}
+        <MigliorHandicap prove={conHandicap} gare={gare} />
+        <AndamentoHandicap prove={conHandicap} gare={gare} />
         <div className={styles.pulsanti}>
           <LinkButton to={`/atleti/${id}/gare`}>Tutte le gare</LinkButton>
         </div>
@@ -164,9 +212,11 @@ export function ProvaAtleta() {
   const descrizione = (p: ProvaGara) => {
     const g = gara(p)
     const composta = g && (riconosciTipologia(g.tipologia)?.prove.length ?? 1) > 1
+    const handicap = handicapDellaProva(p)
     return [
       g ? formattaDate(g.dal, g.al, annoCorrente) : null,
       composta ? `gara ${etichettaTipologia(g.tipologia)}` : null,
+      handicap === null ? null : `handicap ${handicap}`,
       p.provvisoria ? 'provvisorio' : null,
     ]
       .filter(Boolean)

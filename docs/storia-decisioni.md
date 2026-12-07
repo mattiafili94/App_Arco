@@ -966,3 +966,16 @@ Mattia vuole una notifica sul telefono quando il server ha un problema, invece d
   WA 720 a 70/60/50/40/30 m e 6-zone; i test confrontano ogni valore (e i decimali dell'outdoor).
 - **Campagna no**: `archeryutils` usa distanze medie per le piazzole sconosciute, ha dati diversi tra 12 e 24
   piazzole (picchetto rosso, 40 cm: 20 m o 25 m) e serve il colore del picchetto, che non salviamo. **3D no.**
+
+## Handicap, parte 2: dove si vede (scheda E di dicembre, 7/12/2026)
+
+- **Gare vere** (`handicap.prove.ts`): le prove non dicono che faccia si è usata, quindi si **assume**: indoor sul
+  bersaglio singolo (60 frecce; compound = 10 interno), outdoor 72 frecce, compound sull'80 cm ridotto e gli altri
+  archi sul 122 cm. Nessun handicap per campagna, 3D, outdoor sotto i 30 m, indoor a distanze diverse da 18 e 25 m.
+- **Scheda atleta**: gruppo "Handicap" (miglior valore della stagione e della carriera, con prova e gara;
+  "più basso = meglio") e "Andamento dell'handicap": **una serie** con tutte le prove insieme e tutti gli archi, un
+  solo asse. Nella pagina di una prova l'handicap è accanto al punteggio (record e storico).
+- **Confronto simulazione/gare** (`confronto.ts`, campo `handicap`): dalla media per freccia portata a tutta la prova,
+  sempre sul round della simulazione (stessa faccia: confronto ad armi pari). Per "questa simulazione" solo a prova
+  finita. La riga non cambia per campagna e 3D.
+- Classifica interna: no (da chiedere a Mattia in futuro). Licenza di `archeryutils`: `THIRD_PARTY_NOTICES.md`.
