@@ -27,3 +27,20 @@
 .error {
   color: var(--status-error);
 }
+
+/* Campo con un testo in sola lettura accanto: va a capo da solo se lo spazio non basta (320 px, testo grande). */
+.riga {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+}
+
+.riga .input {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.accanto {
+  color: var(--text-secondary);
+}

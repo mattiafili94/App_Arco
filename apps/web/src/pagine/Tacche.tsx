@@ -32,8 +32,9 @@ import type { PosizioneSalvata, TaccaSalvata } from '../sync/righe'
 import styles from './Tacche.module.css'
 
 /**
- * Una distanza: il campo con il valore (modifica sul posto) e, in campagna, sotto l'etichetta: "Calcolata" (da
- * "Calcola mirini"), "Fuori curva" (scritta a mano ma lontana dalla curva) o la stima delle distanze in mezzo.
+ * Una distanza: il campo con il valore scritto a mano (modifica sul posto). In campagna, accanto al campo il valore
+ * calcolato da "Calcola mirini" in sola lettura ("4,30 calcolata"); sotto l'etichetta "Fuori curva" (scritta a mano
+ * ma lontana dalla curva) o la stima delle distanze in mezzo.
  */
 function CampoTacca({
   atletaId,
@@ -56,7 +57,11 @@ function CampoTacca({
 }) {
   const { db } = useSincronizzazione()
   const programmaInvio = useInvioDifferito()
-  const salvato = tacca && !tacca.eliminata ? formattaValoreTacca(tacca.valore) : ''
+  // Una tacca calcolata non va nel campo (Mattia, 7/12/2026): il campo resta per la tacca vera e il valore
+  // calcolato si legge accanto, in sola lettura.
+  const calcolata = tacca && !tacca.eliminata && tacca.calcolata ? tacca : undefined
+  const salvato =
+    tacca && !tacca.eliminata && !tacca.calcolata ? formattaValoreTacca(tacca.valore) : ''
   const daInviare = tacca?.da_inviare === 1
   const [testo, setTesto] = useState(salvato)
   const [visto, setVisto] = useState(salvato)
@@ -66,20 +71,25 @@ function CampoTacca({
   if (salvato !== visto) {
     setVisto(salvato)
     const scritto = valore === null ? '' : formattaValoreTacca(valore)
-    // Una tacca calcolata la scrive "Calcola mirini", mai chi digita: il campo la adotta anche se è da inviare.
-    if ((!daInviare || tacca?.calcolata) && salvato !== scritto) setTesto(salvato)
+    if (!daInviare && salvato !== scritto) setTesto(salvato)
   }
   const errore =
     testo.trim() !== '' && valore === null
       ? 'Scrivi un numero da 0 a 999,99, con al massimo due decimali.'
       : undefined
-  // Una sola scritta alla volta: calcolata, fuori curva e stimata non stanno mai insieme.
+  // Sotto l'etichetta una sola scritta alla volta: fuori curva o stimata (la stimata solo se non c'è la calcolata).
   let suggerimento: string | undefined
-  if (tacca && !tacca.eliminata && tacca.calcolata) suggerimento = 'Calcolata'
-  else if (fuoriCurva)
+  if (fuoriCurva)
     suggerimento = `Fuori curva: attesa circa ${formattaValoreTacca(fuoriCurva.atteso)}. Controllala`
-  else if (stimata !== null && testo.trim() === '')
+  else if (!calcolata && stimata !== null && testo.trim() === '')
     suggerimento = `Stimata: ${formattaValoreTacca(stimata)}`
+  // In campagna sempre una stringa (anche vuota): il campo non cambia posto e non perde il fuoco mentre si scrive.
+  const accanto =
+    disciplina !== 'campagna'
+      ? undefined
+      : calcolata
+        ? `${formattaValoreTacca(calcolata.valore)} calcolata`
+        : ''
 
   const cambia = (nuovo: string) => {
     setTesto(nuovo)
@@ -96,6 +106,7 @@ function CampoTacca({
     <Field
       label={`${distanza} m`}
       hint={suggerimento}
+      accanto={accanto}
       inputMode="decimal"
       autoComplete="off"
       value={testo}
@@ -188,7 +199,8 @@ function Disciplina({
       {disciplina === 'campagna' && (
         <p className={`type-caption ${styles.nota}`}>
           Scrivi le tacche che conosci, almeno a 10, 30 e 60 m: con «Calcola mirini» le altre si
-          calcolano da sole e sono segnate come calcolate. Le tue non si toccano mai.
+          calcolano e compaiono accanto al campo vuoto, segnate «calcolata». Le tue non si toccano
+          mai.
         </p>
       )}
       {disciplina === 'campagna' && (
