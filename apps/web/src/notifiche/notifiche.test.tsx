@@ -201,9 +201,11 @@ describe('Impostazioni → Notifiche', () => {
         programma: false,
         sondaggi: false,
         risposte: false,
+        sistema: false,
       }),
     )
     expect(screen.queryByRole('button', { name: /Risposte ai sondaggi/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Avvisi del server/ })).not.toBeInTheDocument()
   })
 
   it('l’amministratore spegne le risposte e tiene il resto', async () => {
@@ -216,10 +218,31 @@ describe('Impostazioni → Notifiche', () => {
         programma: false,
         sondaggi: true,
         risposte: false,
+        sistema: true,
       }),
     )
     expect(
       await screen.findByText(/arrivano risposte ai sondaggi. Tocca per accenderle/),
+    ).toBeInTheDocument()
+  })
+
+  it('"Avvisi del server" solo per l’amministratore: si spegne e si riaccende, tenendo il resto', async () => {
+    const notifiche = notificheFinte('accese')
+    await apriImpostazioni(notifiche, AMMINISTRATORE)
+    await userEvent.click(await screen.findByRole('button', { name: /Avvisi del server/ }))
+    await waitFor(() =>
+      expect(notifiche.imposta).toHaveBeenCalledWith({
+        inviti: true,
+        programma: false,
+        sondaggi: true,
+        risposte: true,
+        sistema: false,
+      }),
+    )
+    expect(
+      await screen.findByText(
+        /Fitarco blocca le letture o i dati sono strani. Tocca per accenderle/,
+      ),
     ).toBeInTheDocument()
   })
 

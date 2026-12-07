@@ -12,6 +12,7 @@ import {
 import { type AtletaNoto } from './atleti.ts'
 import { type Lettura, type StatoPianificazione, type TipoLettura } from './pianifica.ts'
 import { type NotificaInvito } from './notifiche.ts'
+import { type NuovoAvvisoSistema } from './avvisi-sistema.ts'
 import { type ClassificaScaricata, type FiltroClassifica } from './classifica.ts'
 import { type RigaGara, type RigaInvito, type RigaPartecipazione } from './righe.ts'
 
@@ -85,6 +86,11 @@ export interface Archivio {
   salvaInvito(riga: RigaInvito): Promise<void>
   /** Mette in coda la notifica push "nuovo invito" (una sola per gara: se c'è già, non fa niente). */
   accodaNotifica(notifica: NotificaInvito): Promise<void>
+  /**
+   * Mette in coda un avviso del server per gli amministratori. Se per la stessa cosa (tipo e chiave) ce n'è già uno
+   * di meno di 7 giorni non ne mette un altro.
+   */
+  accodaAvvisoSistema(avviso: NuovoAvvisoSistema): Promise<void>
   /** Solo gli atleti attivi. */
   atleti(): Promise<AtletaArchivio[]>
   aggiornaAtleta(id: string, campi: Record<string, unknown>): Promise<void>

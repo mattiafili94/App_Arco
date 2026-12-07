@@ -10,6 +10,13 @@ import {
   statoPianificazione,
 } from './archivio.ts'
 import { combinazioni, ESECUTORI } from './letture.ts'
+import {
+  avvisoAnomalia,
+  avvisoBlocco,
+  avvisoErroreRipetuto,
+  TENTATIVI_PER_AVVISO,
+  type NuovoAvvisoSistema,
+} from './avvisi-sistema.ts'
 
 /**
  * Letture che richiedono molto calcolo (PDF, calendari, classifiche di centinaia di atleti): poche per
@@ -57,6 +64,15 @@ export interface Riepilogo {
 /** Ritardo prima di riprovare una lettura fallita: 1 ora, 2, 4… fino a un giorno. */
 export function ritardoNuovoTentativo(tentativi: number): number {
   return Math.min(24, 2 ** tentativi) * 3_600_000
+}
+
+/** Mette in coda un avviso per l'amministratore. Se non ci riesce la lettura va avanti lo stesso. */
+async function avvisa(ctx: Contesto, avviso: NuovoAvvisoSistema) {
+  try {
+    await ctx.archivio.accodaAvvisoSistema(avviso)
+  } catch {
+    // L'avviso è un di più: non deve fermare le letture.
+  }
 }
 
 export async function giro(ctx: Contesto, opzioni: OpzioniGiro): Promise<Riepilogo> {
@@ -138,6 +154,10 @@ export async function giro(ctx: Contesto, opzioni: OpzioniGiro): Promise<Riepilo
         richieste: fatte(),
       })
       riepilogo.eseguite.push({ tipo: lavoro.tipo, chiave: lavoro.chiave, ...r })
+      // Dati strani, non salvati: l'amministratore lo viene a sapere subito.
+      if (r.esito === 'anomalia') {
+        await avvisa(ctx, avvisoAnomalia(lavoro.tipo, lavoro.chiave, r.messaggio))
+      }
     } catch (errore) {
       const testo = errore instanceof Error ? errore.message : String(errore)
       // Il prefisso segna nel diario i "blocchi": servono per la pausa generale.
@@ -159,8 +179,12 @@ export async function giro(ctx: Contesto, opzioni: OpzioniGiro): Promise<Riepilo
         messaggio,
       })
       if (errore instanceof FitarcoNonRisponde) {
+        await avvisa(ctx, avvisoBlocco(new Date(adesso()), PAUSA_DOPO_BLOCCO_MS))
         riepilogo.fermato = messaggio
         break
+      }
+      if (tentativi >= TENTATIVI_PER_AVVISO) {
+        await avvisa(ctx, avvisoErroreRipetuto(lavoro.tipo, lavoro.chiave, tentativi, testo))
       }
     }
   }

@@ -50,7 +50,7 @@ export function Impostazioni() {
   const chiMiSegue = useChiMiSegue()
   const haAllenatore = (chiMiSegue?.length ?? 0) > 0
   const amministratore = atleta.ruolo === 'amministratore'
-  const notifiche = useNotifiche(haAllenatore, amministratore)
+  const notifiche = useNotifiche(haAllenatore, amministratore, amministratore)
   const altriInterruttori = notifiche.stato === 'spente' || notifiche.stato === 'accese'
   const daInviare = useModificheDaInviare()
   const interruttoreUtilizzabile =
@@ -122,6 +122,20 @@ export function Impostazioni() {
               }
               onSelect={
                 interruttoreUtilizzabile ? () => void notifiche.cambia('risposte') : undefined
+              }
+            />
+          )}
+          {amministratore && altriInterruttori && (
+            <ListRow
+              label="Avvisi del server"
+              value={notifiche.acceso('sistema') ? 'Accese' : 'Spente'}
+              description={
+                notifiche.acceso('sistema')
+                  ? 'Ti avvisiamo quando Fitarco blocca le letture o i dati sono strani. Tocca per spegnerle.'
+                  : 'Ricevi un avviso quando Fitarco blocca le letture o i dati sono strani. Tocca per accenderle.'
+              }
+              onSelect={
+                interruttoreUtilizzabile ? () => void notifiche.cambia('sistema') : undefined
               }
             />
           )}
