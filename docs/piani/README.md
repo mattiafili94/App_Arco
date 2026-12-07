@@ -23,6 +23,8 @@ Regole comuni a tutte le schede:
 - aggiornare `CLAUDE.md` solo se cambia una regola in vigore (la storia va in `docs/storia-decisioni.md`, in fondo).
 
 Altri piani:
+- [dicembre/README.md](dicembre/README.md): **piano di dicembre 2026** (robustezza, rosata, handicap, tacche del
+  mirino), approvato il 7/12/2026, una scheda per sessione, con regia.
 - [ottimizzazioni-rimandate.md](ottimizzazioni-rimandate.md): proposte messe da parte (rallenterebbero i dati).
 - [orologio/README.md](orologio/README.md): **app per l'orologio** (Garmin, poi Wear OS), approvata il 29/11/2026,
   una scheda per PR.

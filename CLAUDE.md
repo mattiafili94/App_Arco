@@ -141,5 +141,5 @@ un'informazione.
 
 Fatte: Base, Lettore Fitarco, tab Gare (con sondaggi e turni), Atleti, Classifica, Allenamento (segnapunti
 completo), ruolo allenatore, ruolo tecnico regionale, app Garmin 1.0 (collegamento, segnapunti, contafrecce). In
-corso: ottimizzazioni (`docs/piani/`). Orologio, da fare (`docs/piani/orologio/`): 1.1 Wear OS e 1.2 conteggio
+corso: piano di dicembre (`docs/piani/dicembre/`: robustezza, rosata, handicap, tacche del mirino). Orologio, da fare (`docs/piani/orologio/`): 1.1 Wear OS e 1.2 conteggio
 automatico. In futuro: soglia di ammissione, foto della volée.
