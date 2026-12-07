@@ -8,7 +8,12 @@ andare in una sessione Sonnet 5.5 alto. Parte dopo l'unione della D (stessi file
 Un numero solo per il livello dell'atleta, confrontabile tra 18 m, 25 m, 70 m, simulazioni e gare: oggi 540 al
 18 m e 610 al 70 m non si confrontano.
 
-## Parte 1 — formule e formati (Opus)
+## Parte 1 — formule e formati (Opus) — fatta (PR in revisione)
+
+Per la parte 2: `roundDelleProve({ formato, distanza, bersaglio, compound })` dà un round per prova (`null` per
+campagna e 3D), `roundDellaProva({ bersaglio, distanza, frecce, compound })` per le gare (anche outdoor a 40 e
+30 m), poi `handicapDaPunteggio(punteggio, round)` (intero, `null` se non c'è). Tutto in `packages/shared/src/
+handicap.ts`. Campagna: **no** (motivi in `formati.ts` e `docs/storia-decisioni.md`).
 
 - **Handicap Archery GB (2023)**: le formule sono nella libreria `archeryutils` (licenza MIT,
   https://github.com/jatkinson1000/archeryutils; citarla nel codice e in `docs/storia-decisioni.md`). Portarle in

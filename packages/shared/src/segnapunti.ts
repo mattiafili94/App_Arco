@@ -14,10 +14,12 @@
  *   **piazzola**, 3 frecce a piazzola. Campagna: punteggi 6…1 (e M), 12+12 = 24 piazzole = 72 frecce, 24+24 =
  *   48 piazzole = 144 frecce (una prova sola, non si divide); in fondo si contano **6 e 5**. 3D: 24 piazzole =
  *   72 frecce, punteggi 11, 10, 8, 5 e 0 (M); in fondo si contano **11 e 10**. Solo tastierino, niente timer.
- * Solo i formati ufficiali.
+ * Solo i formati ufficiali. I numeri (volée, frecce, valori, conteggi) stanno come dati in `formati.ts`: qui si
+ * derivano le funzioni del segnapunti.
  */
 
 import type { Posizione } from './bersaglio'
+import { BERSAGLI, DISTANZE_SCELTA, FORMATI_GARA } from './formati.ts'
 
 export type FormatoSimulazione =
   '18m' | '25m' | '25+18m' | '70m' | 'doppio70m' | '12+12' | '24+24' | '3d'
@@ -57,45 +59,25 @@ export interface Simulazione {
   modificato_il: string
 }
 
-export const FORMATI: readonly FormatoSimulazione[] = [
-  '18m',
-  '25m',
-  '25+18m',
-  '70m',
-  'doppio70m',
-  '12+12',
-  '24+24',
-  '3d',
-]
+export const FORMATI = Object.keys(FORMATI_GARA) as readonly FormatoSimulazione[]
 
-export const ETICHETTE_FORMATO: Record<FormatoSimulazione, string> = {
-  '18m': '18 m',
-  '25m': '25 m',
-  '25+18m': '25+18 m',
-  '70m': 'Round 70/60/50 m',
-  doppio70m: 'Doppio round 70/60/50 m',
-  '12+12': 'Campagna 12+12',
-  '24+24': 'Campagna 24+24',
-  '3d': '3D',
-}
+export const ETICHETTE_FORMATO = Object.fromEntries(
+  FORMATI.map((f) => [f, FORMATI_GARA[f].etichetta]),
+) as Record<FormatoSimulazione, string>
 
-export const ETICHETTE_BERSAGLIO: Record<Bersaglio, string> = {
-  singolo: 'Bersaglio singolo',
-  trispot: 'Trispot',
-  '122': '122 cm',
-  '80': '80 cm ridotto',
-  campagna: 'Bersagli da campagna',
-  '3d': 'Sagome 3D',
-}
+export const ETICHETTE_BERSAGLIO = Object.fromEntries(
+  Object.entries(BERSAGLI).map(([b, d]) => [b, d.etichetta]),
+) as Record<Bersaglio, string>
 
-export const DISTANZE_OUTDOOR: readonly DistanzaOutdoor[] = [70, 60, 50]
+export const DISTANZE_OUTDOOR: readonly DistanzaOutdoor[] = DISTANZE_SCELTA
 
-export const eIndoor = (formato: FormatoSimulazione) =>
-  formato === '18m' || formato === '25m' || formato === '25+18m'
+export const eIndoor = (formato: FormatoSimulazione) => FORMATI_GARA[formato].tipo === 'indoor'
 
 /** Campagna e 3D: si tira per piazzola (3 frecce), niente volée a tempo. */
-export const eAPiazzole = (formato: FormatoSimulazione) =>
-  formato === '12+12' || formato === '24+24' || formato === '3d'
+export const eAPiazzole = (formato: FormatoSimulazione) => {
+  const tipo = FORMATI_GARA[formato].tipo
+  return tipo === 'campagna' || tipo === '3d'
+}
 
 /** Il timer della volée c'è solo per indoor e outdoor (per campagna e 3D non ci sono tempi). */
 export const haTimer = (formato: FormatoSimulazione) => !eAPiazzole(formato)
@@ -113,23 +95,13 @@ export const unitaDiTiro = (
     : { minuscolo: 'volée', maiuscolo: 'Volée', plurale: 'volée' }
 
 /** I bersagli tra cui scegliere per un formato. */
-export function bersagliAmmessi(formato: FormatoSimulazione): Bersaglio[] {
-  if (formato === '3d') return ['3d']
-  if (formato === '12+12' || formato === '24+24') return ['campagna']
-  return eIndoor(formato) ? ['singolo', 'trispot'] : ['122', '80']
-}
-
-const VALORI: Record<Bersaglio, ValoreFreccia[]> = {
-  singolo: ['10', '9', '8', '7', '6', '5', '4', '3', '2', '1', 'M'],
-  trispot: ['10', '9', '8', '7', '6', 'M'],
-  '122': ['X', '10', '9', '8', '7', '6', '5', '4', '3', '2', '1', 'M'],
-  '80': ['X', '10', '9', '8', '7', '6', '5', 'M'],
-  campagna: ['6', '5', '4', '3', '2', '1', 'M'],
-  '3d': ['11', '10', '8', '5', 'M'],
-}
+export const bersagliAmmessi = (formato: FormatoSimulazione): Bersaglio[] => [
+  ...FORMATI_GARA[formato].bersagli,
+]
 
 /** I valori che si possono segnare su un bersaglio, nell'ordine del tastierino. */
-export const valoriAmmessi = (bersaglio: Bersaglio): readonly ValoreFreccia[] => VALORI[bersaglio]
+export const valoriAmmessi = (bersaglio: Bersaglio): readonly ValoreFreccia[] =>
+  BERSAGLI[bersaglio].valori
 
 /** Quanti punti vale una freccia (la X vale 10, la M zero). */
 export const puntiFreccia = (v: ValoreFreccia): number =>
@@ -145,43 +117,20 @@ export interface Prova {
   frecceParziale: number
 }
 
-const PROVA_INDOOR = { frecceTotali: 60, frecceVolee: 3, frecceParziale: 30 }
-const PROVA_OUTDOOR = { frecceTotali: 72, frecceVolee: 6, frecceParziale: 36 }
-// Campagna e 3D: 3 frecce a piazzola. 12+12 e 3D = 24 piazzole; 24+24 = 48 piazzole (due metà da 24).
-const PROVA_CAMPAGNA_12 = { distanza: null, frecceTotali: 72, frecceVolee: 3, frecceParziale: 36 }
-const PROVA_CAMPAGNA_24 = { distanza: null, frecceTotali: 144, frecceVolee: 3, frecceParziale: 72 }
-const PROVA_3D = { distanza: null, frecceTotali: 72, frecceVolee: 3, frecceParziale: 36 }
-
-/** Le prove di un formato, nell'ordine in cui si tirano. */
+/** Le prove di un formato, nell'ordine in cui si tirano (l'outdoor senza distanza scelta tira a 70 m). */
 export function proveDelFormato(
   formato: FormatoSimulazione,
   distanza: DistanzaOutdoor | null = null,
 ): Prova[] {
-  const d = distanza ?? 70
-  switch (formato) {
-    case '18m':
-      return [{ distanza: 18, ...PROVA_INDOOR }]
-    case '25m':
-      return [{ distanza: 25, ...PROVA_INDOOR }]
-    case '25+18m':
-      return [
-        { distanza: 25, ...PROVA_INDOOR },
-        { distanza: 18, ...PROVA_INDOOR },
-      ]
-    case '70m':
-      return [{ distanza: d, ...PROVA_OUTDOOR }]
-    case 'doppio70m':
-      return [
-        { distanza: d, ...PROVA_OUTDOOR },
-        { distanza: d, ...PROVA_OUTDOOR },
-      ]
-    case '12+12':
-      return [{ ...PROVA_CAMPAGNA_12 }]
-    case '24+24':
-      return [{ ...PROVA_CAMPAGNA_24 }]
-    case '3d':
-      return [{ ...PROVA_3D }]
-  }
+  return FORMATI_GARA[formato].prove.map((p) => {
+    const frecceTotali = p.volee * p.frecceVolee
+    return {
+      distanza: p.distanza === 'scelta' ? (distanza ?? 70) : p.distanza,
+      frecceTotali,
+      frecceVolee: p.frecceVolee,
+      frecceParziale: frecceTotali / 2,
+    }
+  })
 }
 
 type FormaSimulazione = Pick<Simulazione, 'formato' | 'distanza' | 'bersaglio' | 'frecce'>
@@ -201,9 +150,8 @@ export const frecceTotaliSimulazione = (s: Pick<FormaSimulazione, 'formato' | 'd
  * campagna, "11 e 10" al 3D.
  */
 export function etichetteConteggi(formato: FormatoSimulazione): [string, string] {
-  if (formato === '3d') return ['11', '10']
-  if (formato === '12+12' || formato === '24+24') return ['6', '5']
-  return eIndoor(formato) ? ['10', '9'] : ['10+X', 'X']
+  const [primo, secondo] = FORMATI_GARA[formato].conteggi
+  return [primo.etichetta, secondo.etichetta]
 }
 
 export interface VoleeCalcolata {
@@ -260,14 +208,8 @@ export function riepilogoSimulazione(s: FormaSimulazione): RiepilogoSimulazione 
   })
   const tutte = s.frecce.slice(0, frecceTotaliSimulazione(s))
   const conta = (...valori: ValoreFreccia[]) => tutte.filter((v) => valori.includes(v)).length
-  const conteggi: [number, number] =
-    s.formato === '3d'
-      ? [conta('11'), conta('10')]
-      : eAPiazzole(s.formato)
-        ? [conta('6'), conta('5')]
-        : eIndoor(s.formato)
-          ? [conta('10'), conta('9')]
-          : [conta('10', 'X'), conta('X')]
+  const [primo, secondo] = FORMATI_GARA[s.formato].conteggi
+  const conteggi: [number, number] = [conta(...primo.valori), conta(...secondo.valori)]
   const totale = calcolate.reduce((t, p) => t + p.totale, 0)
   return {
     prove: calcolate,
@@ -329,7 +271,7 @@ export function aggiungiFreccia(
   s: FormaSimulazione,
   valore: ValoreFreccia,
 ): ValoreFreccia[] | null {
-  if (!VALORI[s.bersaglio].includes(valore)) return null
+  if (!valoriAmmessi(s.bersaglio).includes(valore)) return null
   if (s.frecce.length >= frecceTotaliSimulazione(s)) return null
   return [...s.frecce, valore]
 }
@@ -340,7 +282,7 @@ export function correggiFreccia(
   indice: number,
   valore: ValoreFreccia,
 ): ValoreFreccia[] | null {
-  if (!VALORI[s.bersaglio].includes(valore)) return null
+  if (!valoriAmmessi(s.bersaglio).includes(valore)) return null
   if (!Number.isInteger(indice) || indice < 0 || indice >= s.frecce.length) return null
   return s.frecce.map((v, i) => (i === indice ? valore : v))
 }
