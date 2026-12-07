@@ -908,3 +908,14 @@ una volta sola, togliendo dal diario la lettura del 2/12 e mettendolo in testa a
 - Migrazione `20261207120000`: il vincolo `gare_codice_check` accetta anche `^tmp[0-9]+$`.
 - App: `nomeCalendario` (shared) → "Calendario 2027 (provvisorio)" sul pulsante del tab Gare e sul titolo della
   pagina, finché l'anno ha gare temporanee.
+
+## Analisi della rosata (scheda D del piano di dicembre, 7/12/2026)
+
+- Logica pura in `packages/shared/src/rosata.ts`: centro (media delle posizioni) e larghezza (distanza media dal
+  centro) in cm, solo con almeno 6 frecce con la posizione, per prova. Nessuna migrazione: usa `simulazioni.posizioni`.
+- Faccia vera in cm (`FACCIA_CM`, anelli da 2 / 4 / 6,1 cm secondo le regole World Archery): singolo 40, trispot 20
+  (5 anelli interni), 122 cm, 80 cm ridotto 48 (6 anelli). "Al centro" = entro mezzo anello.
+- Riepilogo: rombo del centro sul bersaglio (forma diversa dai punti) e righe "Centro" e "Larghezza".
+- Nel tempo: pagina `/allenamento/rosata` (link nel tab Allenamento), una sezione per bersaglio e distanza (la
+  larghezza non si confronta tra prove diverse), filtro periodo (ultimi 30 giorni, anno, tutto), grafico della
+  larghezza come `GraficoAndamento` (ora con `unita` e `formato`) e tabella. Solo dati del telefono.

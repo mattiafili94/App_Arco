@@ -20,10 +20,19 @@ export interface PuntoSuBersaglio {
   stato: 'volee' | 'prima' | 'scelta'
 }
 
+/** Il centro della rosata: un rombo, forma diversa dai punti delle frecce. */
+export interface CentroRosata {
+  posizione: Posizione
+  /** Per i lettori di schermo: "Centro della rosata: 3 cm in alto…". */
+  etichetta: string
+}
+
 export interface BersaglioToccoProps {
   bersaglio: BersaglioConAnelli
   compound: boolean
   punti: readonly PuntoSuBersaglio[]
+  /** Il centro della rosata (analisi delle frecce), se c'è. */
+  centro?: CentroRosata
   /** Chiamata quando si alza il dito: il punto e il valore che ha. Senza, il bersaglio è solo da guardare. */
   onSegna?: (posizione: Posizione, valore: ValoreFreccia) => void
   disabilitato?: boolean
@@ -75,6 +84,21 @@ function Anelli({
   )
 }
 
+/** Il rombo del centro della rosata, grande abbastanza da vedersi sopra i punti delle frecce. */
+function Centro({ centro, limite }: { centro: CentroRosata; limite: number }) {
+  const [x, y] = limitaPosizione(centro.posizione, limite)
+  const r = 0.06
+  const rombo = `M ${x} ${y - r} L ${x + r} ${y} L ${x} ${y + r} L ${x - r} ${y} Z`
+  return (
+    <g>
+      <path d={rombo} className={styles.centro}>
+        <title>{centro.etichetta}</title>
+      </path>
+      <path d={rombo} className={styles.centroBordo} />
+    </g>
+  )
+}
+
 function Punti({
   punti,
   raggio,
@@ -117,6 +141,7 @@ export function BersaglioTocco({
   bersaglio,
   compound,
   punti,
+  centro,
   onSegna,
   disabilitato = false,
   etichetta,
@@ -208,6 +233,7 @@ export function BersaglioTocco({
       >
         <Anelli bersaglio={bersaglio} compound={compound} fuori={fuori} />
         <Punti punti={punti} raggio={0.035} limite={fuori} />
+        {centro && <Centro centro={centro} limite={fuori} />}
         {attivo && <circle cx={attivo[0]} cy={attivo[1]} r={0.03} className={styles.mirino} />}
       </svg>
     </div>

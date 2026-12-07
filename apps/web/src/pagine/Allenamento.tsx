@@ -246,6 +246,16 @@ export function SettimanaAllenamento({
             })}
           </ListGroup>
 
+          {!allenatore && (
+            <ListGroup title="Analisi">
+              <ListRow
+                label="La mia rosata"
+                description="Dove arrivano le frecce nelle simulazioni"
+                href="/allenamento/rosata"
+              />
+            </ListGroup>
+          )}
+
           <div className={styles.azioni}>
             <Button variant="secondary" onClick={() => void copia()}>
               Copia la settimana scorsa
