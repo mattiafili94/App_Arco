@@ -247,7 +247,12 @@ export function SettimanaAllenamento({
           </ListGroup>
 
           {!allenatore && (
-            <ListGroup title="Analisi">
+            <ListGroup title="Strumenti e analisi">
+              <ListRow
+                label="Tacche del mirino"
+                description="Per arco, disciplina e distanza"
+                href="/allenamento/tacche"
+              />
               <ListRow
                 label="La mia rosata"
                 description="Dove arrivano le frecce nelle simulazioni"

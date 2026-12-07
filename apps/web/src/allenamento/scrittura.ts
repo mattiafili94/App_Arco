@@ -4,8 +4,10 @@ import {
   giorniDellaSettimana,
   programmiDaCopiare,
   sessioneCorreggibile,
+  type DisciplinaMirino,
   type GiornoAllenamento,
   type SessioneFrecce,
+  type TaccaMirino,
 } from '@arco/shared'
 import { oggi as oggiIn } from '../gare/dati'
 import type { ArcoDb } from '../sync/db'
@@ -152,6 +154,70 @@ export async function correggiSessione(
       ...campi,
       modificato_il: dopo(adesso, attuale.modificato_il),
       padrone: 'telefono',
+      da_inviare: 1,
+    })
+    return true
+  })
+}
+
+/** Cosa si può cambiare di una tacca: il valore (`null` = toglierla) e la nota. */
+export interface CampiTacca {
+  valore: number | null
+  nota?: string
+}
+
+/**
+ * Salva sul telefono una tacca del mirino e la segna "da inviare". Con `valore: null` la tacca si toglie (la riga
+ * resta "eliminata": serve alla sincronizzazione); se non c'era niente, non si scrive niente. Restituisce `false`
+ * se non è cambiato niente.
+ */
+export async function salvaTacca(
+  db: ArcoDb,
+  atletaId: string,
+  divisione: string,
+  disciplina: DisciplinaMirino,
+  distanza: number,
+  campi: CampiTacca,
+  adesso: Date = new Date(),
+): Promise<boolean> {
+  return db.transaction('rw', db.tacche_mirino, async () => {
+    const attuale = await db.tacche_mirino.get([atletaId, divisione, disciplina, distanza])
+    if (campi.valore === null && (!attuale || attuale.eliminata)) return false
+    const nuova: TaccaMirino = {
+      atleta_id: atletaId,
+      divisione,
+      disciplina,
+      distanza,
+      valore: campi.valore ?? attuale?.valore ?? 0,
+      nota: campi.nota ?? attuale?.nota ?? '',
+      eliminata: campi.valore === null,
+      modificato_il: dopo(adesso, attuale?.modificato_il),
+    }
+    // `aggiornato_il` (ora del server) resta quello che c'era: lo cambia solo il server.
+    await db.tacche_mirino.put({ ...attuale, ...nuova, da_inviare: 1 })
+    return true
+  })
+}
+
+/** Salva sul telefono la posizione del mirino (0-12, `null` = non impostata) e la segna "da inviare". */
+export async function salvaPosizioneMirino(
+  db: ArcoDb,
+  atletaId: string,
+  divisione: string,
+  disciplina: DisciplinaMirino,
+  posizione: number | null,
+  adesso: Date = new Date(),
+): Promise<boolean> {
+  return db.transaction('rw', db.posizioni_mirino, async () => {
+    const attuale = await db.posizioni_mirino.get([atletaId, divisione, disciplina])
+    if ((attuale?.posizione ?? null) === posizione) return false
+    await db.posizioni_mirino.put({
+      ...attuale,
+      atleta_id: atletaId,
+      divisione,
+      disciplina,
+      posizione,
+      modificato_il: dopo(adesso, attuale?.modificato_il),
       da_inviare: 1,
     })
     return true

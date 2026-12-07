@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { aggiungiGiorni, simulazioniVisibili, type Simulazione } from '@arco/shared'
 import { useAtletaCorrente } from '../accesso/contesto'
 import { useSincronizzazione } from '../sync/contesto'
-import type { GiornoSalvato, SessioneSalvata } from '../sync/righe'
+import type { GiornoSalvato, PosizioneSalvata, SessioneSalvata, TaccaSalvata } from '../sync/righe'
 
 /** L'atleta di cui si guarda l'allenamento: quello collegato, o un atleta seguito (allenatore). */
 function useAtletaScelto(atletaId?: string): string {
@@ -123,4 +123,18 @@ export function useSimulazioniAtleta(): Simulazione[] | undefined {
     async () => simulazioniVisibili(await db.simulazioni.where('atleta_id').equals(id).toArray()),
     [db, id],
   )
+}
+
+/** Le tacche del mirino dell'atleta (anche quelle tolte: le filtra chi le usa), dal telefono. */
+export function useTacche(atletaId?: string): TaccaSalvata[] | undefined {
+  const { db } = useSincronizzazione()
+  const id = useAtletaScelto(atletaId)
+  return useLiveQuery(() => db.tacche_mirino.where('atleta_id').equals(id).toArray(), [db, id])
+}
+
+/** Le posizioni del mirino dell'atleta, dal telefono. */
+export function usePosizioniMirino(atletaId?: string): PosizioneSalvata[] | undefined {
+  const { db } = useSincronizzazione()
+  const id = useAtletaScelto(atletaId)
+  return useLiveQuery(() => db.posizioni_mirino.where('atleta_id').equals(id).toArray(), [db, id])
 }

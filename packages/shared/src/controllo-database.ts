@@ -16,6 +16,7 @@ import type { Orologio } from './orologi'
 import type { RigaClassifica } from './risultati'
 import type { Simulazione } from './segnapunti'
 import type { RispostaSondaggio, Sondaggio } from './sondaggi'
+import type { PosizioneMirino, TaccaMirino } from './tacche'
 
 type Tabelle = Database['public']['Tables']
 type Funzioni = Database['public']['Functions']
@@ -47,6 +48,10 @@ export type ControlloAllenamento = DeveEssereVuoto<
 >
 export type ControlloSessioniFrecce = DeveEssereVuoto<
   CampiSenzaColonna<SessioneFrecce, 'sessioni_frecce'>
+>
+export type ControlloTacche = DeveEssereVuoto<CampiSenzaColonna<TaccaMirino, 'tacche_mirino'>>
+export type ControlloPosizioniMirino = DeveEssereVuoto<
+  CampiSenzaColonna<PosizioneMirino, 'posizioni_mirino'>
 >
 export type ControlloSimulazioni = DeveEssereVuoto<CampiSenzaColonna<Simulazione, 'simulazioni'>>
 export type ControlloSondaggi = DeveEssereVuoto<CampiSenzaColonna<Sondaggio, 'sondaggi'>>

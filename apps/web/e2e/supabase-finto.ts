@@ -336,6 +336,9 @@ export async function simulaSupabase(
   }[] = []
   /** Le sessioni del contafrecce dell'orologio (nessuna all'inizio: le aggiunge il test). */
   const sessioniFrecce: Record<string, unknown>[] = []
+  // Le tacche e le posizioni del mirino di Bruno (private).
+  const tacche: Record<string, unknown>[] = []
+  const posizioniMirino: Record<string, unknown>[] = []
   const richiesteFunzione: unknown[] = []
   /** Le richieste di sincronizzazione ricevute (una per giro, se le novità stanno in una pagina). */
   const richiesteCambiamenti: unknown[] = []
@@ -454,6 +457,8 @@ export async function simulaSupabase(
         sondaggi,
         risposte_sondaggio: risposte,
         sessioni_frecce: sessioniFrecce,
+        tacche_mirino: tacche,
+        posizioni_mirino: posizioniMirino,
       }
       const tabelle = Object.fromEntries(
         Object.entries(elenchi)
@@ -639,6 +644,66 @@ export async function simulaSupabase(
       return json(route, riga)
     }
 
+    // Le tacche e la posizione del mirino: come sul server, vince la modifica più recente.
+    if (url.pathname === '/rest/v1/rpc/salva_tacca_mirino') {
+      const p = richiesta.postDataJSON() as Record<string, string | number | boolean>
+      const riga = {
+        atleta_id: p.p_atleta,
+        divisione: p.p_divisione,
+        disciplina: p.p_disciplina,
+        distanza: p.p_distanza,
+        valore: p.p_valore,
+        nota: p.p_nota,
+        eliminata: p.p_eliminata,
+        modificato_il: p.p_modificato_il,
+        aggiornato_il: new Date().toISOString(),
+      }
+      const i = tacche.findIndex(
+        (r) =>
+          r.atleta_id === riga.atleta_id &&
+          r.divisione === riga.divisione &&
+          r.disciplina === riga.disciplina &&
+          r.distanza === riga.distanza,
+      )
+      const esistente = tacche[i]
+      if (
+        esistente &&
+        Date.parse(String(esistente.modificato_il)) >= Date.parse(String(riga.modificato_il))
+      ) {
+        return json(route, esistente)
+      }
+      if (i >= 0) tacche[i] = riga
+      else tacche.push(riga)
+      return json(route, riga)
+    }
+    if (url.pathname === '/rest/v1/rpc/salva_posizione_mirino') {
+      const p = richiesta.postDataJSON() as Record<string, string | number | null>
+      const riga = {
+        atleta_id: p.p_atleta,
+        divisione: p.p_divisione,
+        disciplina: p.p_disciplina,
+        posizione: p.p_posizione,
+        modificato_il: p.p_modificato_il,
+        aggiornato_il: new Date().toISOString(),
+      }
+      const i = posizioniMirino.findIndex(
+        (r) =>
+          r.atleta_id === riga.atleta_id &&
+          r.divisione === riga.divisione &&
+          r.disciplina === riga.disciplina,
+      )
+      const esistente = posizioniMirino[i]
+      if (
+        esistente &&
+        Date.parse(String(esistente.modificato_il)) >= Date.parse(String(riga.modificato_il))
+      ) {
+        return json(route, esistente)
+      }
+      if (i >= 0) posizioniMirino[i] = riga
+      else posizioniMirino.push(riga)
+      return json(route, riga)
+    }
+
     // La correzione di una sessione del contafrecce: solo chiuse (o di un giorno passato), poi è del telefono.
     if (url.pathname === '/rest/v1/rpc/correggi_sessione_frecce') {
       const p = richiesta.postDataJSON() as {
@@ -717,5 +782,7 @@ export async function simulaSupabase(
     risposte,
     orologi,
     sessioniFrecce,
+    tacche,
+    posizioniMirino,
   }
 }

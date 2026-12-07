@@ -16,6 +16,7 @@ import { DettaglioAtleta } from './pagine/DettaglioAtleta'
 import { DettaglioGara } from './pagine/DettaglioGara'
 import { Risultati } from './pagine/Risultati'
 import { GareAtleta, ProvaAtleta, SchedaAtleta } from './pagine/SchedaAtleta'
+import { Tacche } from './pagine/Tacche'
 import { SimulazionePagina } from './pagine/SimulazionePagina'
 import { SessioniOrologioPagina } from './pagine/SessioniOrologio'
 import { Gare } from './pagine/Gare'
@@ -81,6 +82,7 @@ export function App() {
               element={<ClassificaCompleta />}
             />
             <Route path="allenamento" element={<Allenamento />} />
+            <Route path="allenamento/tacche" element={<Tacche />} />
             <Route path="allenamento/rosata" element={<Rosata />} />
             <Route path="allenamento/:giorno" element={<GiornoAllenamentoPagina />} />
             <Route path="allenamento/:giorno/orologio" element={<SessioniOrologioPagina />} />

@@ -89,5 +89,33 @@ export function creaRemotoSupabase(supabase: SupabaseClient): Remoto {
       // Come per le risposte: una sessione che non c'è più torna come riga vuota.
       return riga?.id ? riga : null
     },
+
+    async salvaTacca(x) {
+      return controlla(
+        await supabase.rpc('salva_tacca_mirino', {
+          p_atleta: x.atleta_id,
+          p_divisione: x.divisione,
+          p_disciplina: x.disciplina,
+          p_distanza: x.distanza,
+          p_valore: x.valore,
+          p_nota: x.nota,
+          p_eliminata: x.eliminata,
+          p_modificato_il: x.modificato_il,
+        }),
+      ) as Riga
+    },
+
+    async salvaPosizioneMirino(x) {
+      return controlla(
+        await supabase.rpc('salva_posizione_mirino', {
+          p_atleta: x.atleta_id,
+          p_divisione: x.divisione,
+          p_disciplina: x.disciplina,
+          // Non impostata = `null`: il database lo ammette, i tipi generati no.
+          p_posizione: x.posizione as number,
+          p_modificato_il: x.modificato_il,
+        }),
+      ) as Riga
+    },
   }
 }

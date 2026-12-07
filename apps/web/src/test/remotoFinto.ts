@@ -1,9 +1,11 @@
 import {
   sessioneCorreggibile,
   type GiornoAllenamento,
+  type PosizioneMirino,
   type RispostaSondaggio,
   type SessioneFrecce,
   type Simulazione,
+  type TaccaMirino,
 } from '@arco/shared'
 import type { Cambiamenti, Cursore, Remoto, RichiestaCambiamenti } from '../sync/remoto'
 import {
@@ -56,6 +58,8 @@ export class RemotoFinto implements Remoto {
     sondaggi: [],
     risposte_sondaggio: [],
     sessioni_frecce: [],
+    tacche_mirino: [],
+    posizioni_mirino: [],
   }
   registro: Eliminazione[] = []
   /** Le richieste di novità ricevute, per controllare che non si scarichi più del necessario. */
@@ -204,6 +208,28 @@ export class RemotoFinto implements Remoto {
     return this.salvaPiuRecente(
       'simulazioni',
       simulazione as unknown as Riga & { modificato_il: string },
+    )
+  }
+
+  /** Le tacche e le posizioni del mirino ricevute, nell'ordine. */
+  salvataggiTacche: TaccaMirino[] = []
+  salvataggiPosizioni: PosizioneMirino[] = []
+
+  async salvaTacca(tacca: TaccaMirino): Promise<Riga> {
+    this.controllaRete()
+    this.salvataggiTacche.push({ ...tacca })
+    return this.salvaPiuRecente(
+      'tacche_mirino',
+      tacca as unknown as Riga & { modificato_il: string },
+    )
+  }
+
+  async salvaPosizioneMirino(posizione: PosizioneMirino): Promise<Riga> {
+    this.controllaRete()
+    this.salvataggiPosizioni.push({ ...posizione })
+    return this.salvaPiuRecente(
+      'posizioni_mirino',
+      posizione as unknown as Riga & { modificato_il: string },
     )
   }
 

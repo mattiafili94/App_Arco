@@ -1,8 +1,10 @@
 import type {
   GiornoAllenamento,
+  PosizioneMirino,
   RispostaSondaggio,
   SessioneFrecce,
   Simulazione,
+  TaccaMirino,
 } from '@arco/shared'
 import type { Eliminazione, NomeTabella, Riga } from './tabelle'
 
@@ -67,4 +69,8 @@ export interface Remoto {
    * che vale adesso, o `null` se la sessione non c'è più.
    */
   correggiSessione(sessione: SessioneFrecce): Promise<Riga | null>
+  /** Salva (o toglie) una tacca del mirino: vince la modifica più recente. Restituisce la riga che vale adesso. */
+  salvaTacca(tacca: TaccaMirino): Promise<Riga>
+  /** Salva la posizione del mirino: vince la modifica più recente. Restituisce la riga che vale adesso. */
+  salvaPosizioneMirino(posizione: PosizioneMirino): Promise<Riga>
 }

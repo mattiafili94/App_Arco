@@ -34,6 +34,12 @@ export const servizioPredefinito: ServizioAccesso =
           correggiSessione: async () => {
             throw new Error('App non collegata al server.')
           },
+          salvaTacca: async () => {
+            throw new Error('App non collegata al server.')
+          },
+          salvaPosizioneMirino: async () => {
+            throw new Error('App non collegata al server.')
+          },
         },
         classifica: {
           miePosizioni: async () => [],

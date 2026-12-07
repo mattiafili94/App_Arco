@@ -1,0 +1,35 @@
+.pagina {
+  composes: pila-24 from '../styles/pila.module.css';
+}
+
+.disciplina {
+  composes: pila-16 from '../styles/pila.module.css';
+  padding: var(--space-16);
+  background: var(--background-surface);
+  border: 1px solid var(--border-group);
+  border-radius: var(--radius-surface);
+}
+
+.titolo {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.nota {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.distanze {
+  composes: pila-12 from '../styles/pila.module.css';
+}
+
+.aggiungi {
+  composes: pila-8 from '../styles/pila.module.css';
+}
+
+/* La tacca sotto il titolo della simulazione. */
+.tacca {
+  margin: 0;
+  color: var(--text-secondary);
+}

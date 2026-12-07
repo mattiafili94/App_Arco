@@ -831,6 +831,41 @@ export type Database = {
           },
         ]
       }
+      posizioni_mirino: {
+        Row: {
+          aggiornato_il: string
+          atleta_id: string
+          disciplina: string
+          divisione: string
+          modificato_il: string
+          posizione: number | null
+        }
+        Insert: {
+          aggiornato_il?: string
+          atleta_id: string
+          disciplina: string
+          divisione: string
+          modificato_il: string
+          posizione?: number | null
+        }
+        Update: {
+          aggiornato_il?: string
+          atleta_id?: string
+          disciplina?: string
+          divisione?: string
+          modificato_il?: string
+          posizione?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posizioni_mirino_atleta_id_fkey"
+            columns: ["atleta_id"]
+            isOneToOne: false
+            referencedRelation: "atleti"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       risposte_sondaggio: {
         Row: {
           aggiornato_il: string
@@ -1030,6 +1065,50 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "gare"
             referencedColumns: ["codice"]
+          },
+        ]
+      }
+      tacche_mirino: {
+        Row: {
+          aggiornato_il: string
+          atleta_id: string
+          disciplina: string
+          distanza: number
+          divisione: string
+          eliminata: boolean
+          modificato_il: string
+          nota: string
+          valore: number
+        }
+        Insert: {
+          aggiornato_il?: string
+          atleta_id: string
+          disciplina: string
+          distanza: number
+          divisione: string
+          eliminata?: boolean
+          modificato_il: string
+          nota?: string
+          valore: number
+        }
+        Update: {
+          aggiornato_il?: string
+          atleta_id?: string
+          disciplina?: string
+          distanza?: number
+          divisione?: string
+          eliminata?: boolean
+          modificato_il?: string
+          nota?: string
+          valore?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tacche_mirino_atleta_id_fkey"
+            columns: ["atleta_id"]
+            isOneToOne: false
+            referencedRelation: "atleti"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1313,6 +1392,29 @@ export type Database = {
         }
         Returns: undefined
       }
+      salva_posizione_mirino: {
+        Args: {
+          p_atleta: string
+          p_disciplina: string
+          p_divisione: string
+          p_modificato_il: string
+          p_posizione: number
+        }
+        Returns: {
+          aggiornato_il: string
+          atleta_id: string
+          disciplina: string
+          divisione: string
+          modificato_il: string
+          posizione: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "posizioni_mirino"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       salva_simulazione: {
         Args: {
           p_atleta: string
@@ -1358,6 +1460,35 @@ export type Database = {
       salva_storico: {
         Args: { p_atleta: string; p_righe: Json }
         Returns: number
+      }
+      salva_tacca_mirino: {
+        Args: {
+          p_atleta: string
+          p_disciplina: string
+          p_distanza: number
+          p_divisione: string
+          p_eliminata: boolean
+          p_modificato_il: string
+          p_nota: string
+          p_valore: number
+        }
+        Returns: {
+          aggiornato_il: string
+          atleta_id: string
+          disciplina: string
+          distanza: number
+          divisione: string
+          eliminata: boolean
+          modificato_il: string
+          nota: string
+          valore: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tacche_mirino"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       scollega_orologio: { Args: { p_id: string }; Returns: boolean }
       segui_atleta: {

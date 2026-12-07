@@ -1,0 +1,243 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nuovoId } from '../allenamento/simulazioni'
+import { dbPredefinito } from '../sync/db'
+import type { SimulazioneSalvata } from '../sync/righe'
+import { RemotoFinto } from '../test/remotoFinto'
+import { renderApp } from '../test/render'
+import { ATLETA, servizioFinto } from '../test/servizioFinto'
+
+// Oggi, per tutti i test: mercoledì 7 dicembre 2026 (solo la data è finta, i timer restano veri).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 7, 10, 0))
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+const AGGIORNATO = '2026-12-01T08:00:00+00:00'
+
+/** Bruno è Senior (SM) e nell'ultima stagione ha tirato con l'arco olimpico (OL). */
+function remotoConStorico(divisione = 'OL') {
+  const remoto = new RemotoFinto()
+  remoto.scrivi('atleti', {
+    id: ATLETA.id,
+    matricola: ATLETA.matricola,
+    nome: ATLETA.nome,
+    cognome: ATLETA.cognome,
+    ruolo: 'atleta',
+    attivo: true,
+    ha_accesso: true,
+    classe: 'SM',
+    genere: 'M',
+    aggiornato_il: AGGIORNATO,
+  })
+  remoto.scrivi('gare', {
+    codice: 'G1',
+    dal: '2026-10-10',
+    al: '2026-10-10',
+    localita: 'Gubbio (PG)',
+    tipologia: '18 m',
+    aggiornato_il: AGGIORNATO,
+  })
+  remoto.scrivi('partecipazioni', {
+    atleta_id: ATLETA.id,
+    gara_codice: 'G1',
+    divisione,
+    classe: 'SM',
+    posizione: 3,
+    totale: 500,
+    aggiornato_il: AGGIORNATO,
+  })
+  return remoto
+}
+
+const apri = async (remoto = remotoConStorico()) => {
+  await renderApp('/allenamento/tacche', { servizio: servizioFinto({ remoto }).servizio })
+  await screen.findByRole('heading', { level: 1, name: 'Tacche del mirino' })
+  // L'arco compare quando lo storico è sul telefono.
+  await screen.findByRole('radio', { name: 'Ricurvo' })
+  return remoto
+}
+const disciplina = (nome: string) => screen.getByRole('heading', { name: nome }).closest('section')!
+
+describe('tacche del mirino: la pagina', () => {
+  it('dal tab Allenamento c’è la riga che porta alle tacche', async () => {
+    await renderApp('/allenamento', { servizio: servizioFinto().servizio })
+    await userEvent.click(await screen.findByRole('link', { name: /Tacche del mirino/ }))
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Tacche del mirino' }),
+    ).toBeInTheDocument()
+  })
+
+  it('l’arco è quello dello storico, e si può aggiungerne un altro', async () => {
+    await apri()
+    expect(screen.getByRole('radio', { name: 'Ricurvo' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByRole('radio', { name: 'Compound' })).not.toBeInTheDocument()
+
+    await userEvent.selectOptions(screen.getByLabelText('Aggiungi arco'), 'CO')
+    await userEvent.click(screen.getByRole('button', { name: 'Aggiungi arco' }))
+    expect(screen.getByRole('radio', { name: 'Compound' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('senza storico non c’è nessun arco: lo si aggiunge', async () => {
+    await renderApp('/allenamento/tacche', { servizio: servizioFinto().servizio })
+    expect(await screen.findByText('Nessun arco')).toBeInTheDocument()
+  })
+
+  it('mostra solo le distanze del suo arco e della sua classe', async () => {
+    await apri()
+    // Senior olimpico: all'aperto solo 70 m.
+    const outdoor = within(disciplina('Outdoor'))
+    expect(outdoor.getByLabelText('70 m')).toBeInTheDocument()
+    // La classe arriva con gli atleti: prima le distanze sono tutte.
+    await waitFor(() => expect(outdoor.queryByLabelText('60 m')).not.toBeInTheDocument())
+    // Indoor: 18 e 25 m. Campagna: da 5 a 60 m.
+    const indoor = within(disciplina('Indoor'))
+    expect(indoor.getByLabelText('18 m')).toBeInTheDocument()
+    expect(indoor.getByLabelText('25 m')).toBeInTheDocument()
+    const campagna = within(disciplina('Campagna'))
+    expect(campagna.getByLabelText('5 m')).toBeInTheDocument()
+    expect(campagna.getByLabelText('60 m')).toBeInTheDocument()
+    expect(campagna.queryByLabelText('61 m')).not.toBeInTheDocument()
+  })
+
+  it('il valore si salva subito sul telefono, con due decimali, e poi va al server', async () => {
+    const remoto = await apri()
+    await userEvent.type(within(disciplina('Outdoor')).getByLabelText('70 m'), '4,25')
+    await waitFor(async () =>
+      expect(await dbPredefinito().tacche_mirino.toArray()).toMatchObject([
+        { divisione: 'OL', disciplina: 'outdoor', distanza: 70, valore: 4.25, da_inviare: 1 },
+      ]),
+    )
+    await waitFor(() => expect(remoto.righe.tacche_mirino).toHaveLength(1), { timeout: 4000 })
+    expect(remoto.righe.tacche_mirino[0]).toMatchObject({ valore: 4.25 })
+  })
+
+  it('un valore sbagliato dice cosa correggere e non si salva', async () => {
+    await apri()
+    await userEvent.type(within(disciplina('Outdoor')).getByLabelText('70 m'), '4,255')
+    expect(
+      screen.getByText('Scrivi un numero da 0 a 999,99, con al massimo due decimali.'),
+    ).toBeInTheDocument()
+    // Resta l'ultimo valore valido: il terzo decimale non si salva.
+    await waitFor(async () =>
+      expect(await dbPredefinito().tacche_mirino.toArray()).toMatchObject([{ valore: 4.25 }]),
+    )
+  })
+
+  it('cancellando il valore la tacca si toglie', async () => {
+    await apri()
+    const campo = within(disciplina('Outdoor')).getByLabelText('70 m')
+    await userEvent.type(campo, '4')
+    await waitFor(async () => expect(await dbPredefinito().tacche_mirino.count()).toBe(1))
+    await userEvent.clear(campo)
+    await waitFor(async () =>
+      expect(await dbPredefinito().tacche_mirino.toArray()).toMatchObject([{ eliminata: true }]),
+    )
+  })
+
+  it('la posizione del mirino si sceglie da 0 a 12 e si salva', async () => {
+    await apri()
+    const scelta = within(disciplina('Indoor')).getByLabelText('Posizione del mirino')
+    expect(within(scelta).getAllByRole('option')).toHaveLength(14)
+    await userEvent.selectOptions(scelta, '7')
+    await waitFor(async () =>
+      expect(await dbPredefinito().posizioni_mirino.toArray()).toMatchObject([
+        { divisione: 'OL', disciplina: 'indoor', posizione: 7, da_inviare: 1 },
+      ]),
+    )
+  })
+
+  it('campagna: le tacche in mezzo a due scritte si calcolano e sono segnate "stimata"', async () => {
+    await apri()
+    const campagna = within(disciplina('Campagna'))
+    await userEvent.type(campagna.getByLabelText('5 m'), '3')
+    await userEvent.type(campagna.getByLabelText('10 m'), '4')
+    expect(await campagna.findByText('Stimata: 3,40')).toBeInTheDocument()
+    // Oltre l'ultima scritta niente stima.
+    expect(campagna.getAllByText(/^Stimata:/)).toHaveLength(4)
+    expect(campagna.getByLabelText('7 m')).toHaveValue('')
+  })
+
+  it('le tacche arrivate dal server si vedono nei campi', async () => {
+    const remoto = remotoConStorico()
+    remoto.scrivi('tacche_mirino', {
+      atleta_id: ATLETA.id,
+      divisione: 'OL',
+      disciplina: 'outdoor',
+      distanza: 70,
+      valore: 4.5,
+      nota: '',
+      eliminata: false,
+      modificato_il: '2026-12-01T08:00:00.000Z',
+      aggiornato_il: AGGIORNATO,
+    })
+    await apri(remoto)
+    await waitFor(() =>
+      expect(within(disciplina('Outdoor')).getByLabelText('70 m')).toHaveValue('4,50'),
+    )
+  })
+})
+
+describe('tacche del mirino: sotto il titolo di una simulazione', () => {
+  const GIORNO = '2026-12-07'
+  const simulazione = (dati: Partial<SimulazioneSalvata>): SimulazioneSalvata => ({
+    id: nuovoId(),
+    atleta_id: ATLETA.id,
+    giorno: GIORNO,
+    formato: '70m',
+    distanza: 70,
+    bersaglio: '122',
+    frecce: [],
+    conclusa: false,
+    eliminata: false,
+    creata_il: '2026-12-07T08:00:00.000Z',
+    modificato_il: '2026-12-07T08:00:00.000Z',
+    ...dati,
+  })
+  const conTacca = (distanza: number, disciplina: 'indoor' | 'outdoor', valore: number) => {
+    const remoto = new RemotoFinto()
+    remoto.scrivi('tacche_mirino', {
+      atleta_id: ATLETA.id,
+      divisione: 'OL',
+      disciplina,
+      distanza,
+      valore,
+      nota: '',
+      eliminata: false,
+      modificato_il: '2026-12-01T08:00:00.000Z',
+      aggiornato_il: AGGIORNATO,
+    })
+    return remoto
+  }
+  const apriSimulazione = async (s: SimulazioneSalvata, remoto: RemotoFinto) => {
+    await dbPredefinito().simulazioni.put(s)
+    await renderApp(`/allenamento/${s.giorno}/simulazione/${s.id}`, {
+      servizio: servizioFinto({ remoto }).servizio,
+    })
+    await screen.findByRole('group', { name: 'Valore della freccia' })
+  }
+
+  it('la tacca della distanza della simulazione', async () => {
+    await apriSimulazione(simulazione({}), conTacca(70, 'outdoor', 4.25))
+    expect(await screen.findByText('Tacca del mirino · 70 m: 4,25')).toBeInTheDocument()
+  })
+
+  it('indoor: la tacca di quella distanza', async () => {
+    await apriSimulazione(
+      simulazione({ formato: '18m', distanza: null, bersaglio: 'trispot' }),
+      conTacca(18, 'indoor', 3.1),
+    )
+    expect(await screen.findByText('Tacca del mirino · 18 m: 3,10')).toBeInTheDocument()
+  })
+
+  it('senza tacca scritta non si mostra niente', async () => {
+    await apriSimulazione(simulazione({}), conTacca(60, 'outdoor', 5))
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByText(/Tacca del mirino/)).not.toBeInTheDocument()
+  })
+})
