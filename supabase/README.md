@@ -134,12 +134,19 @@ gpg (AES256) e lo carica nel bucket privato R2 `arcieri-eugubini-backup`. Restan
 3. Nel progetto nuovo applica prima le migrazioni (`npx supabase link …`, `npx supabase db push`), così ci sono
    schema, ruoli e funzioni. Poi, con la stringa di connessione del progetto nuovo (`$NUOVO`):
    - `pg_restore --data-only --no-owner -d "$NUOVO" auth.dump`
-   - `pg_restore --data-only --disable-triggers --no-owner -d "$NUOVO" public.dump`
+   - `pg_restore --data-only --no-owner -d "$NUOVO" public.dump` **da ripetere 3 volte** (vedi sotto)
+
+   Il dump non ha l'ordine giusto tra tabelle collegate: alla prima passata alcune tabelle falliscono ("COPY
+   failed … violates foreign key"), alla seconda e alla terza si riempiono. Gli errori "COPY failed" e
+   "duplicate key" delle ripetizioni sono normali. **Non usare `--disable-triggers`**: l'utente `postgres` di
+   Supabase non è superutente e il comando dà "permission denied: … is a system trigger", lasciando tabelle vuote.
+   Alla fine controlla che le tabelle abbiano righe (`select count(*) from public.atleti;` ecc.).
 4. Aggiorna `VITE_SUPABASE_URL` e la chiave su Cloudflare Pages, i segreti delle funzioni (`npx supabase secrets
 set …`), pubblica le funzioni e il Worker (`workers/controllo`). I telefoni rifanno il primo giro da soli.
 
-> Il ripristino non è ancora stato provato (serve PostgreSQL 17 in locale): va provato una volta dopo la prima copia
-> vera, prima di fidarsi.
+> Provato il 7/12/2026 su un Supabase locale con la copia vera del bucket: decifratura, apertura e ripristino
+> riusciti (tutte le tabelle piene tranne una che è vuota anche nell'originale; 5 righe in più rispetto a un
+> ripristino da superutente, create dai trigger). Non provato su un progetto Supabase vero nel cloud.
 
 ## Comandi utili
 
