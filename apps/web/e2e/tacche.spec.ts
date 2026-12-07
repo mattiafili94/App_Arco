@@ -78,7 +78,7 @@ test.describe('tacche del mirino', () => {
       test(`accessibilità della pagina, tema ${scelta}, a 320 px`, async ({ page }) => {
         await simulaSupabase(page)
         await conTema(page, scelta)
-        await page.setViewportSize({ width: 320, height: 4000 })
+        await page.setViewportSize({ width: 320, height: 12000 })
         await apriTacche(page)
         await expect(page.locator('html')).toHaveAttribute('data-theme', attributo)
         const indoor = page.getByRole('heading', { name: 'Indoor' }).locator('..')
