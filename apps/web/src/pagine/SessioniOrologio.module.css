@@ -17,11 +17,7 @@
 
 .sessione {
   composes: pila-8 from '../styles/pila.module.css';
-  padding: var(--space-12) var(--space-16);
-  background: var(--background-surface);
-  border: 1px solid var(--border-group);
-  border-radius: var(--radius-surface);
-  color: var(--text-primary);
+  composes: riquadro-voce from '../styles/riquadro.module.css';
   overflow-wrap: anywhere;
 }
 

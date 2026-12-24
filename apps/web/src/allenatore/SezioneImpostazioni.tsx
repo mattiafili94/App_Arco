@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { perCognome } from '@arco/shared'
 import { useAccesso, useAtletaCorrente } from '../accesso/contesto'
 import { nomeAtleta, useAtleti } from '../atleti/dati'
 import { Checkbox } from '../componenti/Checkbox'
@@ -27,9 +28,7 @@ export function AtletiCheSegui() {
   const [scelte, setScelte] = useState<Record<string, boolean>>({})
   if (!allenatore || atleti === undefined || seguiti === undefined) return null
 
-  const altri = atleti
-    .filter((a) => a.id !== io.id)
-    .sort((a, b) => a.cognome.localeCompare(b.cognome) || a.nome.localeCompare(b.nome))
+  const altri = atleti.filter((a) => a.id !== io.id).sort(perCognome)
   const segui = async (atletaId: string, valore: boolean) => {
     setErrore(null)
     setInCorso(atletaId)

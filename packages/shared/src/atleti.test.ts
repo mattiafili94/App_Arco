@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  perCognome,
   distanzaOutdoor,
   nomeDivisione,
   nomeProva,
@@ -459,5 +460,25 @@ describe('storico con le gare che si conoscono solo dal PDF', () => {
     expect(storicoAtleta('a1', partecipazioniConPdf([], classifiche), gare)).toEqual([
       expect.objectContaining({ totale: 533, posizione: 3 }),
     ])
+  })
+})
+
+describe('perCognome', () => {
+  it('ordina per cognome e, a parità, per nome', () => {
+    const persone = [
+      { cognome: 'Verdi', nome: 'Anna' },
+      { cognome: 'Bianchi', nome: 'Ugo' },
+      { cognome: 'Bianchi', nome: 'Carla' },
+    ]
+    expect(persone.sort(perCognome).map((p) => `${p.cognome} ${p.nome}`)).toEqual([
+      'Bianchi Carla',
+      'Bianchi Ugo',
+      'Verdi Anna',
+    ])
+  })
+
+  it('le lettere accentate stanno vicino a quelle senza accento', () => {
+    const persone = ['Zeta', 'Èrcoli', 'Fabbri'].map((cognome) => ({ cognome, nome: 'A' }))
+    expect(persone.sort(perCognome).map((p) => p.cognome)).toEqual(['Èrcoli', 'Fabbri', 'Zeta'])
   })
 })

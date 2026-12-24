@@ -15,6 +15,15 @@ import { garaPassata, type Gara } from './gare'
 import type { RigaClassifica } from './risultati'
 import { riconosciTipologia, type Famiglia } from './tipologie'
 
+interface ConNome {
+  nome: string
+  cognome: string
+}
+
+/** Ordine degli elenchi di persone: per cognome, poi per nome (alfabeto italiano). */
+export const perCognome = (a: ConNome, b: ConNome) =>
+  a.cognome.localeCompare(b.cognome, 'it') || a.nome.localeCompare(b.nome, 'it')
+
 /** Una gara dello storico di un atleta (tabella `partecipazioni`). */
 export interface Partecipazione {
   atleta_id: string

@@ -1,11 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { controlla } from '../accesso/rispostaSupabase'
 import type { Cambiamenti, Remoto } from './remoto'
 import type { Riga } from './tabelle'
-
-function controlla<T>(r: { data: T | null; error: { message: string } | null }): T {
-  if (r.error) throw new Error(r.error.message)
-  return r.data as T
-}
 
 /** La sincronizzazione sul server vero (Supabase): le regole di accesso decidono cosa vede ognuno. */
 export function creaRemotoSupabase(supabase: SupabaseClient): Remoto {

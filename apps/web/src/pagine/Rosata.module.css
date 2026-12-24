@@ -13,14 +13,9 @@
 }
 
 .riquadro {
-  display: flex;
-  flex-direction: column;
+  composes: pila-16 from '../styles/pila.module.css';
+  composes: riquadro from '../styles/riquadro.module.css';
   align-items: center;
-  gap: var(--space-16);
-  padding: var(--space-16);
-  background: var(--background-surface);
-  border: 1px solid var(--border-group);
-  border-radius: var(--radius-surface);
 }
 
 .legenda {

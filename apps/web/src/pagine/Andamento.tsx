@@ -17,6 +17,28 @@ import { SceltaMultipla } from '../componenti/SceltaMultipla'
 import { oggi as oggiIn } from '../gare/dati'
 import styles from './Andamento.module.css'
 
+/** La tendina "Anni" dei grafici: uno o più anni, oppure tutta la carriera. */
+function SceltaAnni({
+  anni,
+  scelti,
+  onChange,
+}: {
+  anni: readonly number[]
+  scelti: AnniScelti
+  onChange: (scelti: AnniScelti) => void
+}) {
+  return (
+    <SceltaMultipla
+      label="Anni"
+      tutto="Tutta la carriera"
+      opzioni={anni.map((a) => ({ valore: String(a), etichetta: String(a) }))}
+      scelti={scelti === 'tutti' ? 'tutti' : scelti.map(String)}
+      onChange={(v) => onChange(v === 'tutti' ? 'tutti' : v.map(Number))}
+      riassunto={descriviAnni(scelti)}
+    />
+  )
+}
+
 /**
  * L'andamento di una prova con un arco: i punteggi nel tempo, con la scelta degli anni (tendina a scelta
  * multipla, di base l'anno in corso; "Tutta la carriera" li prende tutti). Per chi non vede il grafico c'è la
@@ -56,14 +78,7 @@ export function Andamento({
         Andamento
       </h2>
       <div className={styles.riquadro}>
-        <SceltaMultipla
-          label="Anni"
-          tutto="Tutta la carriera"
-          opzioni={anni.map((a) => ({ valore: String(a), etichetta: String(a) }))}
-          scelti={scelti === 'tutti' ? 'tutti' : scelti.map(String)}
-          onChange={(v) => setScelti(v === 'tutti' ? 'tutti' : v.map(Number))}
-          riassunto={descriviAnni(scelti)}
-        />
+        <SceltaAnni anni={anni} scelti={scelti} onChange={setScelti} />
         {grafico.length > 0 ? (
           // `key`: cambiando anni il punto scelto riparte dall'ultimo.
           <GraficoAndamento
@@ -151,14 +166,7 @@ export function AndamentoHandicap({
           Un numero solo per tutte le prove: più basso = meglio, un grafico che scende è un
           miglioramento.
         </p>
-        <SceltaMultipla
-          label="Anni"
-          tutto="Tutta la carriera"
-          opzioni={anni.map((a) => ({ valore: String(a), etichetta: String(a) }))}
-          scelti={scelti === 'tutti' ? 'tutti' : scelti.map(String)}
-          onChange={(v) => setScelti(v === 'tutti' ? 'tutti' : v.map(Number))}
-          riassunto={descriviAnni(scelti)}
-        />
+        <SceltaAnni anni={anni} scelti={scelti} onChange={setScelti} />
         {grafico.length > 0 ? (
           <GraficoAndamento
             key={descriviAnni(scelti)}

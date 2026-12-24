@@ -1,10 +1,10 @@
+import { senzaRete } from '../stato/rete'
+
 /** Una risposta di Supabase: interessa solo se c'è stato un errore. */
 type Risposta = { error: unknown }
 
 export const MESSAGGIO_SENZA_RETE = 'Serve la rete. Riprova quando sei connesso.'
 export const MESSAGGIO_NON_RIUSCITO = 'Non riuscito. Riprova tra poco.'
-
-const senzaRete = () => typeof navigator !== 'undefined' && !navigator.onLine
 
 /**
  * Un'azione che si fa solo online sul server (sondaggi, atleti seguiti, ruoli): senza rete non parte e dice

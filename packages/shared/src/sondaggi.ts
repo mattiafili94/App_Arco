@@ -4,6 +4,7 @@
  * - Ogni atleta risponde solo per sé e può cambiare idea finché il sondaggio è aperto e la gara non è passata.
  * - Tutti vedono le risposte.
  */
+import { perCognome } from './atleti'
 import { garaPassata, type Gara } from './gare'
 
 /** Un sondaggio com'è sul telefono (tabella `sondaggi`). */
@@ -60,9 +61,6 @@ export interface RiepilogoSondaggio<P extends PersonaSondaggio> {
   /** Chi è nell'elenco degli atleti e non ha ancora risposto. */
   senzaRisposta: P[]
 }
-
-const perCognome = (a: PersonaSondaggio, b: PersonaSondaggio) =>
-  a.cognome.localeCompare(b.cognome, 'it') || a.nome.localeCompare(b.nome, 'it')
 
 /**
  * Chi partecipa, chi no e chi non ha risposto, in ordine di cognome. `atleti` = chi può rispondere (gli atleti

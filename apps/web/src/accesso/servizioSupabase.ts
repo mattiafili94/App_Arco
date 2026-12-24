@@ -2,8 +2,9 @@ import { createClient, FunctionsHttpError, type SupabaseClient } from '@supabase
 import { emailTecnica, type Orologio } from '@arco/shared'
 import { dbPredefinito, svuotaDb } from '../sync/db'
 import { creaServizioClassifica } from '../classifica/servizioSupabase'
+import { senzaRete } from '../stato/rete'
 import { creaRemotoSupabase } from '../sync/remotoSupabase'
-import { azioneConRete, datiConRete } from './azioneServizio'
+import { azioneConRete, datiConRete, MESSAGGIO_SENZA_RETE } from './azioneServizio'
 import type { Atleta, ServizioAccesso } from './servizio'
 import { CHIAVE_SESSIONE, dimenticaSessione, utenteSalvato } from './sessioneTelefono'
 
@@ -33,8 +34,6 @@ const daRiga = (r: RigaAtleta): Atleta => ({
   allenatore: r.allenatore ?? false,
   tecnicoRegionale: r.tecnico_regionale ?? false,
 })
-
-const senzaRete = () => typeof navigator !== 'undefined' && !navigator.onLine
 
 /** Implementazione vera, con Supabase. Indirizzo e chiave pubblica arrivano dalla build. */
 export function creaServizioSupabase(url: string, chiavePubblica: string): ServizioAccesso {
@@ -237,7 +236,7 @@ async function togliNotifichePush(supabase: SupabaseClient) {
 }
 
 async function chiamaCreaAccesso<T>(supabase: SupabaseClient, corpo: object): Promise<T> {
-  if (senzaRete()) throw new Error('Serve la rete. Riprova quando sei connesso.')
+  if (senzaRete()) throw new Error(MESSAGGIO_SENZA_RETE)
   const { data, error } = await supabase.functions.invoke<T>('crea-accesso', { body: corpo })
   if (error) {
     let messaggio = 'Operazione non riuscita. Riprova tra poco.'

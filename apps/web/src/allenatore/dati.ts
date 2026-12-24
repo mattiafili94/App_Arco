@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { perCognome } from '@arco/shared'
 import { useAtletaCorrente } from '../accesso/contesto'
 import { nomeAtleta, type AtletaSalvato } from '../atleti/dati'
 import { useSincronizzazione } from '../sync/contesto'
@@ -14,9 +15,6 @@ export function useSonoAllenatore(): boolean | undefined {
     return io?.allenatore === true
   }, [db, id])
 }
-
-const perCognome = (a: AtletaSalvato, b: AtletaSalvato) =>
-  a.cognome.localeCompare(b.cognome) || a.nome.localeCompare(b.nome)
 
 /** Gli atleti che l'allenatore collegato segue (attivi), per cognome. `undefined` finché si leggono. */
 export function useAtletiSeguiti(): AtletaSalvato[] | undefined {

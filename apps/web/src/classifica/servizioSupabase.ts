@@ -5,14 +5,9 @@ import type {
   MiaPosizione,
   RispostaAggiorna,
 } from '@arco/shared'
+import { controlla } from '../accesso/rispostaSupabase'
+import { senzaRete } from '../stato/rete'
 import type { ServizioClassifica } from './servizio'
-
-const senzaRete = () => typeof navigator !== 'undefined' && !navigator.onLine
-
-function controlla<T>(r: { data: T | null; error: { message: string } | null }): T {
-  if (r.error) throw new Error(r.error.message)
-  return r.data as T
-}
 
 /** Le classifiche sul server vero: lettura dal database con le regole dei membri, "Aggiorna" dalla funzione. */
 export function creaServizioClassifica(supabase: SupabaseClient): ServizioClassifica {

@@ -60,7 +60,6 @@ export const POSIZIONI_MIRINO: readonly number[] = Array.from(
 )
 
 export const VALORE_TACCA_MASSIMO = 999.99
-export const LUNGHEZZA_MASSIMA_NOTA_TACCA = 200
 
 export const DISTANZE_INDOOR_MIRINO: readonly number[] = [18, 25]
 /** Outdoor con classe o arco non noti: tutte le distanze. */

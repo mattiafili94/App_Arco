@@ -11,14 +11,8 @@
 }
 
 .riquadro {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-12) var(--space-16);
-  background: var(--background-surface);
-  border: 1px solid var(--border-group);
-  border-radius: var(--radius-surface);
-  color: var(--text-primary);
+  composes: pila-4 from '../styles/pila.module.css';
+  composes: riquadro-voce from '../styles/riquadro.module.css';
 }
 
 .aiuto {
