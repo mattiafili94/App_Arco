@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CHIAVE_PROFILO, Contesto, type Stato, type ValoreAccesso } from './contesto'
 import type { Atleta, ServizioAccesso } from './servizio'
 
@@ -32,6 +32,9 @@ export function AccessoProvider({
   children: ReactNode
 }) {
   const [stato, setStato] = useState<Stato>({ tipo: 'caricamento' })
+  // Dopo un'uscita (o un nuovo accesso) la risposta ancora in viaggio dall'avvio non conta più: con la rete
+  // debole può arrivare molto dopo, e farebbe rientrare chi è uscito.
+  const avvioSuperato = useRef(false)
 
   // All'avvio: accesso già fatto? Si apre subito con la copia salvata, poi si aggiorna dalla rete.
   useEffect(() => {
@@ -44,7 +47,7 @@ export function AccessoProvider({
       if (salvato) setStato({ tipo: 'membro', atleta: salvato })
       try {
         const aggiornato = await servizio.profilo(sessione.utenteId)
-        if (!attivo) return
+        if (!attivo || avvioSuperato.current) return
         if (aggiornato) {
           salvaProfilo(sessione.utenteId, aggiornato)
           setStato({ tipo: 'membro', atleta: aggiornato })
@@ -55,7 +58,7 @@ export function AccessoProvider({
         }
       } catch {
         // Senza rete: si resta con la copia salvata; senza copia serve la rete.
-        if (attivo && !salvato) setStato({ tipo: 'ospite' })
+        if (attivo && !avvioSuperato.current && !salvato) setStato({ tipo: 'ospite' })
       }
     })()
     return () => {
@@ -67,7 +70,8 @@ export function AccessoProvider({
   useEffect(
     () =>
       servizio.quandoEsce(() => {
-        setStato((s) => (s.tipo === 'membro' ? { tipo: 'ospite', avviso: AVVISO_NON_VALIDO } : s))
+        avvioSuperato.current = true
+        setStato((s) => (s.tipo === 'ospite' ? s : { tipo: 'ospite', avviso: AVVISO_NON_VALIDO }))
       }),
     [servizio],
   )
@@ -76,6 +80,7 @@ export function AccessoProvider({
     async (matricola, codice, opzioni) => {
       const esito = await servizio.accedi(matricola, codice)
       if (esito.esito !== 'ok') return esito
+      avvioSuperato.current = true
       try {
         const atleta = await servizio.profilo(esito.utenteId)
         if (!atleta) {
@@ -94,6 +99,7 @@ export function AccessoProvider({
   )
 
   const esci = useCallback(async () => {
+    avvioSuperato.current = true
     try {
       localStorage.removeItem(CHIAVE_PROFILO)
     } catch {

@@ -5,6 +5,7 @@ import { creaServizioClassifica } from '../classifica/servizioSupabase'
 import { creaRemotoSupabase } from '../sync/remotoSupabase'
 import { azioneConRete, datiConRete } from './azioneServizio'
 import type { Atleta, ServizioAccesso } from './servizio'
+import { CHIAVE_SESSIONE, dimenticaSessione, utenteSalvato } from './sessioneTelefono'
 
 interface RigaAtleta {
   id: string
@@ -39,7 +40,7 @@ const senzaRete = () => typeof navigator !== 'undefined' && !navigator.onLine
 export function creaServizioSupabase(url: string, chiavePubblica: string): ServizioAccesso {
   const supabase: SupabaseClient = createClient(url, chiavePubblica, {
     auth: {
-      storageKey: 'arco.sessione',
+      storageKey: CHIAVE_SESSIONE,
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: false,
@@ -54,6 +55,10 @@ export function creaServizioSupabase(url: string, chiavePubblica: string): Servi
     classifica: creaServizioClassifica(supabase),
 
     async sessioneSalvata() {
+      // Prima dal telefono: l'app si apre subito anche con l'accesso scaduto. Il rinnovo lo fa la libreria da
+      // sola quando c'è la rete; se il server lo rifiuta (accesso revocato) arriva SIGNED_OUT (`quandoEsce`).
+      const utenteId = utenteSalvato()
+      if (utenteId) return { utenteId }
       const { data } = await supabase.auth.getSession()
       return data.session ? { utenteId: data.session.user.id } : null
     },
@@ -75,8 +80,13 @@ export function creaServizioSupabase(url: string, chiavePubblica: string): Servi
     async esci() {
       // Chi esce non deve più ricevere le notifiche su questo telefono (se non c'è rete, pazienza).
       await togliNotifichePush(supabase)
-      await supabase.auth.signOut({ scope: 'local' })
-      await svuotaCopia()
+      try {
+        // Senza rete `signOut` aspetterebbe il rinnovo dell'accesso scaduto e poi lo lascerebbe sul telefono.
+        if (!senzaRete()) await supabase.auth.signOut({ scope: 'local' })
+      } finally {
+        dimenticaSessione()
+        await svuotaCopia()
+      }
     },
 
     async profilo(utenteId) {
