@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { aspettaMotoreOffline, faiScadereAccesso } from './aiuti'
+import { aspettaMotoreOffline, faiScadereAccesso, faiScadereAccessoAlRicaricamento } from './aiuti'
 import { simulaSupabase } from './supabase-finto'
 
 // L'accesso si rinnova ogni ora con la rete. Chi riapre l'app al campo dopo più di un'ora ha l'accesso
@@ -94,7 +94,7 @@ test('con l accesso revocato, appena c è la rete si torna ad Accedi', async ({ 
   await page.goto('/gare')
   await expect(titolo(page, 'Gare')).toBeVisible()
   server.accessoRevocato = true
-  await faiScadereAccesso(page)
+  await faiScadereAccessoAlRicaricamento(page)
   await page.reload()
 
   await expect(titolo(page, 'Accedi')).toBeVisible()
