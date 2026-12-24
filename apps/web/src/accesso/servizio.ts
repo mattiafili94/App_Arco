@@ -48,6 +48,8 @@ export interface ServizioAccesso {
   profilo(utenteId: string): Promise<Atleta | null>
   /** Avvisa quando l'accesso termina da solo (es. revocato dall'amministratore). */
   quandoEsce(avvisa: () => void): () => void
+  /** Avvisa quando l'accesso viene rinnovato (ogni ora, o appena si può dopo essere stati senza rete). */
+  quandoRinnova(avvisa: () => void): () => void
   elencoAtleti(): Promise<Atleta[]>
   aggiungiAtleta(dati: { matricola: string; nome: string; cognome: string }): Promise<EsitoAggiungi>
   /** Genera il link personale di un atleta. Lancia un errore con un messaggio da mostrare. */

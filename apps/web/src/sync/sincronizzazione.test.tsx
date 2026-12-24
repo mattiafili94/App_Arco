@@ -48,8 +48,8 @@ function Sonda() {
   )
 }
 
-function disegna(remoto: RemotoFinto, db = nuovoDb()) {
-  const { servizio } = servizioFinto({ remoto })
+function disegna(remoto: RemotoFinto, db = nuovoDb(), finto = servizioFinto({ remoto })) {
+  const { servizio } = finto
   render(
     <AccessoProvider servizio={servizio}>
       <Sincronizzazione db={db} intervalloMs={60_000}>
@@ -112,6 +112,56 @@ describe('sincronizzazione nell’app', () => {
     await userEvent.click(screen.getByRole('button', { name: 'aggiorna' }))
     await screen.findByText('ultima: sì')
     expect(screen.getByText('fase: ferma')).toBeInTheDocument()
+  })
+
+  describe('quando l’accesso viene rinnovato', () => {
+    it('se l’ultimo giro non era riuscito riprova subito', async () => {
+      const remoto = new RemotoFinto()
+      remoto.scrivi('gare', gara('R1'))
+      remoto.errore = new Error('permission denied')
+      const finto = servizioFinto({ remoto })
+      const db = disegna(remoto, nuovoDb(), finto)
+      await screen.findByText('fase: errore')
+
+      remoto.errore = null
+      act(() => finto.simulaRinnovo())
+      await screen.findByText('ultima: sì')
+      expect(screen.getByText('fase: ferma')).toBeInTheDocument()
+      expect(await db.gare.count()).toBe(1)
+    })
+
+    it('se arriva mentre un giro sta fallendo, il giro si ripete una volta sola', async () => {
+      const remoto = new RemotoFinto()
+      const originale = remoto.cambiamenti.bind(remoto)
+      let fallisci: () => void = () => {}
+      const cambiamenti = vi
+        .spyOn(remoto, 'cambiamenti')
+        .mockImplementationOnce(
+          () => new Promise((_, no) => (fallisci = () => no(new Error('permission denied')))),
+        )
+        .mockImplementation(originale)
+      const finto = servizioFinto({ remoto })
+      disegna(remoto, nuovoDb(), finto)
+      await waitFor(() => expect(cambiamenti).toHaveBeenCalledOnce())
+
+      act(() => finto.simulaRinnovo())
+      await act(async () => fallisci())
+      await screen.findByText('ultima: sì')
+      expect(screen.getByText('fase: ferma')).toBeInTheDocument()
+      expect(cambiamenti).toHaveBeenCalledTimes(2)
+    })
+
+    it('se i dati sono già aggiornati non chiede niente', async () => {
+      const remoto = new RemotoFinto()
+      const finto = servizioFinto({ remoto })
+      disegna(remoto, nuovoDb(), finto)
+      await screen.findByText('ultima: sì')
+      const prima = remoto.richieste.length
+
+      await act(async () => finto.simulaRinnovo())
+      expect(screen.getByText('fase: ferma')).toBeInTheDocument()
+      expect(remoto.richieste).toHaveLength(prima)
+    })
   })
 
   it('non parte una seconda sincronizzazione mentre ce n’è una in corso', async () => {
@@ -299,6 +349,22 @@ describe('sincronizzazione nell’app', () => {
       await userEvent.click(screen.getByRole('button', { name: 'modifica' }))
       await screen.findByText('fase: errore')
       expect((await db.allenamento_giorni.toArray())[0]?.da_inviare).toBe(1)
+    })
+
+    it('un invio che non riesce si ripete quando l’accesso viene rinnovato', async () => {
+      const remoto = new RemotoFinto()
+      const finto = servizioFinto({ remoto })
+      const db = disegna(remoto, nuovoDb(), finto)
+      await screen.findByText('ultima: sì')
+      remoto.errore = new Error('permission denied')
+      await daInviare(db)
+      await userEvent.click(screen.getByRole('button', { name: 'modifica' }))
+      await screen.findByText('fase: errore')
+
+      remoto.errore = null
+      act(() => finto.simulaRinnovo())
+      await screen.findByText('fase: ferma')
+      expect((await db.allenamento_giorni.toArray())[0]?.da_inviare).not.toBe(1)
     })
 
     it('senza rete non chiede niente', async () => {

@@ -97,7 +97,8 @@ describe('stati dell app', () => {
     act(() => {
       window.dispatchEvent(new Event('online'))
     })
-    expect(screen.queryByText(/Offline/)).not.toBeInTheDocument()
+    // La pagina può mettersi in ascolto della rete un attimo dopo il primo disegno: si aspetta.
+    await waitFor(() => expect(screen.queryByText(/Offline/)).not.toBeInTheDocument())
   })
 
   it('con la rete non mostra nessuna riga di stato', async () => {

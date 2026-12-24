@@ -1036,3 +1036,7 @@ Mattia vuole una notifica sul telefono quando il server ha un problema, invece d
   lasciava salvato. La risposta dell'avvio arrivata dopo un'uscita non conta più (`avvioSuperato`).
 - Nei test nel browser il Supabase finto rifiuta chi non ha l'accesso, come quello vero; con
   `server.raggiungibile = false` non risponde (Playwright altrimenti risponde anche a pagina offline).
+- **Quando torna la rete** (`quandoRinnova`): dopo un rinnovo fallito la libreria aspetta un minuto prima di
+  riprovare, quindi il primo giro partiva senza un accesso valido, falliva e si riprovava solo al giro dei 5 minuti.
+  Ora un giro (o un invio) non riuscito si ripete appena l'accesso è rinnovato; se era riuscito, nessuna richiesta
+  in più.
