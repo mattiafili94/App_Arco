@@ -108,6 +108,13 @@ export function creaServizioSupabase(url: string, chiavePubblica: string): Servi
       return () => data.subscription.unsubscribe()
     },
 
+    quandoRinnova(avvisa) {
+      const { data } = supabase.auth.onAuthStateChange((evento) => {
+        if (evento === 'TOKEN_REFRESHED') avvisa()
+      })
+      return () => data.subscription.unsubscribe()
+    },
+
     async elencoAtleti() {
       const { data, error } = await supabase
         .from('atleti')

@@ -12,8 +12,9 @@ export const MINIMO_RIENTRO_MS = 30 * 1000
 
 /**
  * Tiene aggiornata la copia dei dati sul telefono (Fase 3.1). Si sincronizza all'apertura, quando torna
- * la rete, quando l'app torna in primo piano e ogni pochi minuti. Senza rete non fa niente: l'app usa
- * quello che c'è già. Da usare solo per chi ha fatto l'accesso.
+ * la rete, quando l'app torna in primo piano e ogni pochi minuti; se un giro non è riuscito, anche quando
+ * l'accesso viene rinnovato. Senza rete non fa niente: l'app usa quello che c'è già. Da usare solo per chi
+ * ha fatto l'accesso.
  */
 export function Sincronizzazione({
   db = dbPredefinito(),
@@ -33,6 +34,10 @@ export function Sincronizzazione({
   const inAttesa = useRef<'giro' | 'invio' | null>(null)
   // Quando è finito l'ultimo giro completo riuscito (ms), per frenare i rientri in primo piano.
   const ultimoGiroRiuscito = useRef<number | null>(null)
+  // L'ultimo lavoro non è riuscito: si riprova appena l'accesso viene rinnovato.
+  const daRiprovare = useRef(false)
+  // L'accesso è stato rinnovato mentre un lavoro era in corso: se quel lavoro non riesce si ripete subito.
+  const rinnovatoDurante = useRef(false)
   // Dopo l'uscita dalla schermata una sincronizzazione ancora in corso non deve più toccare lo stato.
   const montato = useRef(true)
   useEffect(() => {
@@ -60,11 +65,13 @@ export function Sincronizzazione({
         let giroCompleto = lavoro === 'giro'
         do {
           inAttesa.current = null
+          rinnovatoDurante.current = false
           if (giroCompleto) {
             if (montato.current) setFase('in-corso')
             try {
               const esito = await sincronizza(servizio.remoto, db, Date.now, () => !montato.current)
               ultimoGiroRiuscito.current = Date.now()
+              daRiprovare.current = false
               const quando = await ultimaSincronizzazione(db)
               if (montato.current) {
                 setUltima(quando)
@@ -72,6 +79,8 @@ export function Sincronizzazione({
                 setFase('ferma')
               }
             } catch {
+              daRiprovare.current = true
+              if (rinnovatoDurante.current) inAttesa.current = 'giro'
               if (montato.current) setFase('errore')
             }
           } else {
@@ -79,6 +88,8 @@ export function Sincronizzazione({
             try {
               await inviaSoloModifiche(servizio.remoto, db)
             } catch {
+              daRiprovare.current = true
+              if (rinnovatoDurante.current) inAttesa.current = 'giro'
               if (montato.current) setFase('errore')
             }
           }
@@ -133,6 +144,17 @@ export function Sincronizzazione({
       document.removeEventListener('visibilitychange', alRientro)
     }
   }, [aggiorna, db, intervalloMs])
+
+  // Tornata la rete con l'accesso scaduto, il primo giro può partire prima del rinnovo e non riuscire (dopo un
+  // tentativo fallito la libreria aspetta un minuto): si riprova appena l'accesso è di nuovo valido.
+  useEffect(
+    () =>
+      servizio.quandoRinnova(() => {
+        if (inCorso.current) rinnovatoDurante.current = true
+        else if (daRiprovare.current) void aggiorna()
+      }),
+    [servizio, aggiorna],
+  )
 
   const stato = useMemo<StatoSincronizzazione>(
     () => ({ fase, ultima, appObsoleta }),

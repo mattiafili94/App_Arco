@@ -51,6 +51,7 @@ export const servizioPredefinito: ServizioAccesso =
         esci: async () => {},
         profilo: async () => null,
         quandoEsce: () => () => {},
+        quandoRinnova: () => () => {},
         elencoAtleti: async () => [],
         aggiungiAtleta: async () => ({ esito: 'errore' }),
         generaLink: async () => {

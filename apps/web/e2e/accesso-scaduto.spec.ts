@@ -22,6 +22,11 @@ async function riapriOfflineDopoUnOra(page: Page, context: BrowserContext, serve
   await page.reload()
 }
 
+/** Fa passare i secondi con l'orologio finto, a piccoli passi: tra uno e l'altro arrivano le risposte. */
+async function passano(page: Page, secondi: number) {
+  for (let i = 0; i < secondi; i += 2) await page.clock.runFor(2000)
+}
+
 test('senza rete e con l accesso scaduto l app si apre subito', async ({ page, context }) => {
   const { server } = await simulaSupabase(page)
   await riapriOfflineDopoUnOra(page, context, server)
@@ -49,6 +54,25 @@ test('Esci senza rete e con l accesso scaduto vale anche quando torna la rete', 
   await context.setOffline(false)
   await page.reload()
   await expect(titolo(page, 'Accedi')).toBeVisible()
+})
+
+test('quando torna la rete i dati si aggiornano senza aspettare il giro dei 5 minuti', async ({
+  page,
+  context,
+}) => {
+  // Orologio finto: i minuti di attesa passano in un attimo.
+  await page.clock.install()
+  const { server, richiesteCambiamenti } = await simulaSupabase(page)
+  await riapriOfflineDopoUnOra(page, context, server)
+  await expect(titolo(page, 'Gare')).toBeVisible()
+  // Il rinnovo senza rete fallisce: per un minuto la libreria non ne prova un altro.
+  await passano(page, 40)
+
+  const prima = richiesteCambiamenti.length
+  server.raggiungibile = true
+  await context.setOffline(false)
+  await passano(page, 120)
+  await expect.poll(() => richiesteCambiamenti.length).toBeGreaterThan(prima)
 })
 
 test('con l accesso scaduto e la rete si rinnova da solo', async ({ page }) => {

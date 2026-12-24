@@ -55,6 +55,7 @@ export function servizioFinto({
   const elenco = atleti.map((a) => ({ ...a }))
   let collegati = orologi.map((o) => ({ ...o }))
   let avvisaUscita: (() => void) | null = null
+  let avvisaRinnovo: (() => void) | null = null
 
   const servizio = {
     remoto,
@@ -78,6 +79,12 @@ export function servizioFinto({
       avvisaUscita = avvisa
       return () => {
         avvisaUscita = null
+      }
+    }),
+    quandoRinnova: vi.fn((avvisa: () => void) => {
+      avvisaRinnovo = avvisa
+      return () => {
+        avvisaRinnovo = null
       }
     }),
     elencoAtleti: vi.fn(async () => {
@@ -205,6 +212,8 @@ export function servizioFinto({
     classifica,
     /** Simula un accesso terminato dal server (es. revocato dall'amministratore). */
     simulaUscita: () => avvisaUscita?.(),
+    /** Simula l'accesso rinnovato (ogni ora, o quando torna la rete). */
+    simulaRinnovo: () => avvisaRinnovo?.(),
     impostaRete: (valore: boolean) => {
       rete = valore
     },
