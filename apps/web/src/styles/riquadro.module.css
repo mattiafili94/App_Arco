@@ -1,0 +1,20 @@
+/*
+ * Il riquadro comune: fondo della superficie, bordo del gruppo e angoli arrotondati.
+ * Si usa dai file .module.css con `composes: riquadro from '../styles/riquadro.module.css';`, insieme a una
+ * `pila-…` per lo spazio tra gli elementi.
+ */
+.riquadro {
+  padding: var(--space-16);
+  background: var(--background-surface);
+  border: 1px solid var(--border-group);
+  border-radius: var(--radius-surface);
+}
+
+/* Più basso, per una voce di un elenco o un gruppo di scelte. */
+.riquadro-voce {
+  padding: var(--space-12) var(--space-16);
+  background: var(--background-surface);
+  border: 1px solid var(--border-group);
+  border-radius: var(--radius-surface);
+  color: var(--text-primary);
+}

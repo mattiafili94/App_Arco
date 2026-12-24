@@ -23,14 +23,11 @@
 }
 
 .credenziali {
+  composes: riquadro from '../styles/riquadro.module.css';
   display: grid;
   grid-template-columns: auto 1fr;
   gap: var(--space-4) var(--space-16);
   margin: 0;
-  padding: var(--space-16);
-  background: var(--background-surface);
-  border: 1px solid var(--border-group);
-  border-radius: var(--radius-surface);
 }
 
 .credenziali dt {

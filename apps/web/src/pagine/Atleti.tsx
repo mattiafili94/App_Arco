@@ -2,6 +2,7 @@ import { Users } from 'lucide-react'
 import {
   formattaDate,
   nomeDivisione,
+  perCognome,
   storicoAtleta,
   ultimaGara,
   type Gara,
@@ -58,10 +59,7 @@ export function Atleti() {
 
   const annoCorrente = Number(oggi.slice(0, 4))
   const ordinati = [...atleti].sort(
-    (a, b) =>
-      Number(b.id === io.id) - Number(a.id === io.id) ||
-      a.cognome.localeCompare(b.cognome, 'it') ||
-      a.nome.localeCompare(b.nome, 'it'),
+    (a, b) => Number(b.id === io.id) - Number(a.id === io.id) || perCognome(a, b),
   )
 
   return (
