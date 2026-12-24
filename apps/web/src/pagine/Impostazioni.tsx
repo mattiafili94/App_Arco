@@ -9,9 +9,9 @@ import { Notice } from '../componenti/Notice'
 import { PageHeader } from '../componenti/PageHeader'
 import type { StatoNotifiche } from '../notifiche/servizio'
 import { useNotifiche } from '../notifiche/useNotifiche'
-import { useModificheDaInviare } from '../allenamento/dati'
 import { useSincronizzazione } from '../sync/contesto'
 import { descriviUltima } from '../sync/formato'
+import { useModificheDaInviare } from '../sync/useModificheDaInviare'
 import { useOnline } from '../stato/useOnline'
 import { DESTINAZIONI, destinazioneDi } from '../navigazione'
 import { SCELTE_TEMA } from '../tema/tema'
@@ -214,8 +214,8 @@ export function Impostazioni() {
               {(daInviare ?? 0) > 0 && (
                 <Notice status="error">
                   {daInviare === 1
-                    ? 'C’è 1 modifica dell’allenamento non ancora inviata al server: uscendo ora la perdi.'
-                    : `Ci sono ${daInviare} modifiche dell’allenamento non ancora inviate al server: uscendo ora le perdi.`}{' '}
+                    ? 'C’è 1 modifica non ancora inviata al server: uscendo ora la perdi.'
+                    : `Ci sono ${daInviare} modifiche non ancora inviate al server: uscendo ora le perdi.`}{' '}
                   Aspetta di essere online e che l’aggiornamento finisca.
                 </Notice>
               )}

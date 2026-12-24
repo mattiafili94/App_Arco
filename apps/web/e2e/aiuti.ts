@@ -38,6 +38,20 @@ export async function faiScadereAccesso(page: Page) {
   })
 }
 
+/**
+ * Come `faiScadereAccesso`, ma dal prossimo caricamento: la pagina aperta adesso non se ne accorge (altrimenti può
+ * provare a rinnovare l'accesso prima che il test la ricarichi).
+ */
+export async function faiScadereAccessoAlRicaricamento(page: Page) {
+  await page.addInitScript(() => {
+    const salvata = localStorage.getItem('arco.sessione')
+    if (salvata === null) return
+    const sessione = JSON.parse(salvata) as { expires_at: number }
+    sessione.expires_at = Math.floor(Date.now() / 1000) - 3600
+    localStorage.setItem('arco.sessione', JSON.stringify(sessione))
+  })
+}
+
 /** Vero se la pagina scorre in orizzontale (non deve mai succedere). */
 export function scorreInOrizzontale(page: Page) {
   return page.evaluate(
