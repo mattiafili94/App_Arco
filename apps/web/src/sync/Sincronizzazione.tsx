@@ -70,14 +70,16 @@ export function Sincronizzazione({
             if (montato.current) setFase('in-corso')
             try {
               const esito = await sincronizza(servizio.remoto, db, Date.now, () => !montato.current)
-              ultimoGiroRiuscito.current = Date.now()
-              daRiprovare.current = false
               const quando = await ultimaSincronizzazione(db)
               if (montato.current) {
                 setUltima(quando)
+                // Anche se un invio non è riuscito: aggiornarsi può essere l'unico modo per inviare.
                 setAppObsoleta(eObsoleta(__VERSIONE_APP__, esito.versioneMinima))
-                setFase('ferma')
               }
+              if (esito.erroreInvio !== null) throw esito.erroreInvio
+              ultimoGiroRiuscito.current = Date.now()
+              daRiprovare.current = false
+              if (montato.current) setFase('ferma')
             } catch {
               daRiprovare.current = true
               if (rinnovatoDurante.current) inAttesa.current = 'giro'

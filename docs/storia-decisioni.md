@@ -1040,3 +1040,12 @@ Mattia vuole una notifica sul telefono quando il server ha un problema, invece d
   riprovare, quindi il primo giro partiva senza un accesso valido, falliva e si riprovava solo al giro dei 5 minuti.
   Ora un giro (o un invio) non riuscito si ripete appena l'accesso è rinnovato; se era riuscito, nessuna richiesta
   in più.
+
+## Versione minima anche con un invio non riuscito (24/12/2026)
+
+- `sincronizza` lanciava l'errore di un invio dopo aver scaricato le novità, e la versione minima andava persa:
+  un'app vecchia con una modifica che il server rifiuta (per esempio una funzione del database tolta) non si
+  aggiornava mai. Ora l'errore è nell'esito (`erroreInvio`): l'app lo segnala come prima, ma si aggiorna, e la
+  modifica resta sul telefono da inviare.
+- Vale per le app da questa versione in poi. **Prima di togliere le versioni vecchie delle funzioni** (A2 del piano
+  di dicembre) alzare `versione_minima` a questa versione o a una più recente, e lasciare il tempo di aggiornarsi.

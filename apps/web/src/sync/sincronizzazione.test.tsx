@@ -5,9 +5,9 @@ import { AccessoProvider } from '../accesso/AccessoContext'
 import { RemotoFinto } from '../test/remotoFinto'
 import { renderApp, renderConRouter } from '../test/render'
 import { chiamateAggiorna, simulaNuovaVersione } from '../test/pwa-register-finto'
-import { servizioFinto } from '../test/servizioFinto'
+import { ATLETA as ATLETA_FINTO, servizioFinto } from '../test/servizioFinto'
 import { useSincronizzazione } from './contesto'
-import { ArcoDb } from './db'
+import { ArcoDb, dbPredefinito } from './db'
 import { MINIMO_RIENTRO_MS, Sincronizzazione } from './Sincronizzazione'
 
 const gara = (codice: string) => ({
@@ -429,6 +429,57 @@ describe('Impostazioni: stato dei dati', () => {
     const { servizio } = servizioFinto({ remoto })
     await renderApp('/gare', { servizio })
     await waitFor(() => expect(chiamateAggiorna).toEqual([true]))
+  })
+
+  it('si aggiorna anche se una modifica non parte, e la modifica resta da inviare', async () => {
+    // Un'app molto vecchia può chiamare funzioni che il server non ha più: solo aggiornandosi riesce a inviare.
+    const remoto = new RemotoFinto()
+    remoto.versioneMinima = '99.0.0'
+    remoto.salvaAllenamento = async () => {
+      throw new Error('funzione tolta')
+    }
+    const db = dbPredefinito()
+    await db.allenamento_giorni.put({
+      atleta_id: ATLETA_FINTO.id,
+      giorno: '2026-11-10',
+      programma: 'scritta al campo',
+      fatto: false,
+      frecce_libere: 0,
+      nota: '',
+      modificato_il: new Date().toISOString(),
+      da_inviare: 1,
+    })
+    simulaNuovaVersione()
+    chiamateAggiorna.length = 0
+    const { servizio } = servizioFinto({ remoto })
+    await renderApp('/gare', { servizio })
+    await waitFor(() => expect(chiamateAggiorna).toEqual([true]))
+    expect((await db.allenamento_giorni.toArray())[0]).toMatchObject({
+      programma: 'scritta al campo',
+      da_inviare: 1,
+    })
+    simulaNuovaVersione(false)
+  })
+
+  it('se un invio non riesce lo segnala, ma i dati scaricati contano come aggiornati', async () => {
+    const remoto = new RemotoFinto()
+    remoto.salvaAllenamento = async () => {
+      throw new Error('503')
+    }
+    const db = nuovoDb()
+    await db.allenamento_giorni.put({
+      atleta_id: ATLETA_FINTO.id,
+      giorno: '2026-11-10',
+      programma: 'x',
+      fatto: false,
+      frecce_libere: 0,
+      nota: '',
+      modificato_il: new Date().toISOString(),
+      da_inviare: 1,
+    })
+    disegna(remoto, db)
+    await screen.findByText('fase: errore')
+    expect(screen.getByText('ultima: sì')).toBeInTheDocument()
   })
 
   it('con la versione minima soddisfatta una nuova versione aspetta il tocco', async () => {
