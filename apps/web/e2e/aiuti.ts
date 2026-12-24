@@ -29,6 +29,15 @@ export async function aspettaMotoreOffline(page: Page) {
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
 }
 
+/** Fa scadere l'accesso salvato sul "telefono", come se l'ultimo rinnovo fosse di più di un'ora fa. */
+export async function faiScadereAccesso(page: Page) {
+  await page.evaluate(() => {
+    const sessione = JSON.parse(localStorage.getItem('arco.sessione')!) as { expires_at: number }
+    sessione.expires_at = Math.floor(Date.now() / 1000) - 3600
+    localStorage.setItem('arco.sessione', JSON.stringify(sessione))
+  })
+}
+
 /** Vero se la pagina scorre in orizzontale (non deve mai succedere). */
 export function scorreInOrizzontale(page: Page) {
   return page.evaluate(

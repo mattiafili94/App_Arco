@@ -1023,3 +1023,16 @@ Mattia vuole una notifica sul telefono quando il server ha un problema, invece d
   nel gestore di password di Mattia. R2 gratuito fino a 10 GB: le copie pesano ~0,5 MB.
 - `aws-cli` con `AWS_REQUEST_CHECKSUM_CALCULATION=when_required` (consigliato per R2); il ripristino di `auth.dump`
   senza `--disable-triggers` (su Supabase `postgres` non è proprietario delle tabelle `auth`).
+
+## Apertura senza rete con l'accesso scaduto (24/12/2026)
+
+- **Il problema**: l'accesso si rinnova ogni ora con la rete. Riaprendo l'app offline dopo più di un'ora,
+  `getSession()` provava a rinnovarlo per circa 26 secondi (schermo bianco) e poi rispondeva "nessun accesso": si
+  vedeva Accedi, anche se accesso e dati erano ancora sul telefono.
+- **Ora** (`accesso/sessioneTelefono.ts`) all'avvio si legge l'accesso salvato, anche scaduto, e l'app si apre
+  subito. Il rinnovo lo fa la libreria quando c'è la rete; se il server lo rifiuta (accesso revocato) si torna ad
+  Accedi e la copia dei dati si svuota. Finché resta offline, chi è stato revocato vede i dati già scaricati.
+- **Esci senza rete** toglie l'accesso dal telefono senza passare da `signOut`, che con l'accesso scaduto lo
+  lasciava salvato. La risposta dell'avvio arrivata dopo un'uscita non conta più (`avvioSuperato`).
+- Nei test nel browser il Supabase finto rifiuta chi non ha l'accesso, come quello vero; con
+  `server.raggiungibile = false` non risponde (Playwright altrimenti risponde anche a pagina offline).

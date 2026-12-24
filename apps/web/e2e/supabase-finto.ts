@@ -362,13 +362,25 @@ export async function simulaSupabase(
   /** Gli orologi collegati dall'atleta di prova (nessuno all'inizio). */
   const orologi: Record<string, unknown>[] = []
 
+  /** La rete e il server, da cambiare durante il test. */
+  const server = {
+    /** `false` = nessuna richiesta arriva al server (Playwright risponderebbe anche a "telefono" offline). */
+    raggiungibile: true,
+    /** `true` = l'amministratore ha revocato l'accesso: il server rifiuta il rinnovo. */
+    accessoRevocato: false,
+  }
+
   if (collegato?.utente_id) {
+    // Una volta sola: ricaricando la pagina resta quello che c'è sul "telefono" (accesso scaduto, uscita).
     await page.addInitScript((s) => {
+      if (sessionStorage.getItem('prova.accesso-fatto')) return
+      sessionStorage.setItem('prova.accesso-fatto', 'si')
       localStorage.setItem('arco.sessione', JSON.stringify(s))
     }, sessione(collegato.utente_id))
   }
 
   await page.route(`${URL_SUPABASE_FINTO}/**`, async (route) => {
+    if (!server.raggiungibile) return route.abort('internetdisconnected')
     const richiesta = route.request()
     const url = new URL(richiesta.url())
     if (richiesta.method() === 'OPTIONS') {
@@ -380,6 +392,29 @@ export async function simulaSupabase(
           'Access-Control-Allow-Methods': '*',
         },
       })
+    }
+
+    // Come il server vero: senza accesso le tabelle e le funzioni del database non rispondono.
+    if (
+      url.pathname.startsWith('/rest/v1/') &&
+      !richiesta.headers()['authorization']?.endsWith('.firma-finta')
+    ) {
+      return json(route, { code: '42501', message: 'permission denied' }, 401)
+    }
+
+    // Rinnovo dell'accesso (ogni ora).
+    if (
+      url.pathname === '/auth/v1/token' &&
+      url.searchParams.get('grant_type') === 'refresh_token'
+    ) {
+      if (server.accessoRevocato || !collegato?.utente_id) {
+        return json(
+          route,
+          { code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' },
+          400,
+        )
+      }
+      return json(route, sessione(collegato.utente_id))
     }
 
     // Accesso con matricola e codice.
@@ -777,6 +812,7 @@ export async function simulaSupabase(
   })
 
   return {
+    server,
     atleti,
     richiesteFunzione,
     richiesteCambiamenti,
