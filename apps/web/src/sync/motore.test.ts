@@ -57,6 +57,7 @@ describe('primo giro', () => {
       daCapo: false,
       inviate: 0,
       versioneMinima: null,
+      erroreInvio: null,
     })
     expect(await db.gare.count()).toBe(2)
     expect((await db.atleti.get('a1'))?.nome).toBe('Anna')
@@ -173,6 +174,7 @@ describe('giri successivi', () => {
       daCapo: false,
       inviate: 0,
       versioneMinima: null,
+      erroreInvio: null,
     })
     expect(await db.gare.count()).toBe(2)
     const dal = new Date(ORA - 300 * 60_000 - MARGINE_MS).toISOString()
@@ -511,7 +513,9 @@ describe('allenamento: nei due sensi', () => {
     remoto.salvaAllenamento = async () => {
       throw new Error('server in manutenzione')
     }
-    await expect(sincronizza(remoto, db, adesso)).rejects.toThrow('server in manutenzione')
+    expect((await sincronizza(remoto, db, adesso)).erroreInvio).toEqual(
+      new Error('server in manutenzione'),
+    )
     const rimasta = (await db.allenamento_giorni.get(chiave('2026-11-10')))!
     expect(rimasta.programma).toBe('scritta offline')
     expect(rimasta.da_inviare).toBe(1)
@@ -527,7 +531,7 @@ describe('allenamento: nei due sensi', () => {
       if (g.giorno === '2026-11-10') throw new Error('no')
       return vero(g)
     }
-    await expect(sincronizza(remoto, db, adesso)).rejects.toThrow('no')
+    expect((await sincronizza(remoto, db, adesso)).erroreInvio).toEqual(new Error('no'))
     expect((await db.allenamento_giorni.get(chiave('2026-11-11')))?.da_inviare).toBeUndefined()
     expect((await db.allenamento_giorni.get(chiave('2026-11-10')))?.da_inviare).toBe(1)
   })
@@ -562,10 +566,14 @@ describe('allenamento: nei due sensi', () => {
     remoto.salvaAllenamento = async () => {
       throw new Error('offline')
     }
-    await expect(sincronizza(remoto, db, molto)).rejects.toThrow('offline')
-    expect((await db.allenamento_giorni.get(chiave('2026-11-10')))?.programma).toBe(
-      'scritta offline',
-    )
+    expect(await sincronizza(remoto, db, molto)).toMatchObject({
+      daCapo: false,
+      erroreInvio: new Error('offline'),
+    })
+    expect(await db.allenamento_giorni.get(chiave('2026-11-10'))).toMatchObject({
+      programma: 'scritta offline',
+      da_inviare: 1,
+    })
   })
 
   describe('solo invio (dopo una modifica)', () => {
@@ -694,7 +702,9 @@ describe('simulazioni: nei due sensi, come l’allenamento', () => {
     remoto.salvaSimulazione = async () => {
       throw new Error('server in manutenzione')
     }
-    await expect(sincronizza(remoto, db, adesso)).rejects.toThrow('server in manutenzione')
+    expect((await sincronizza(remoto, db, adesso)).erroreInvio).toEqual(
+      new Error('server in manutenzione'),
+    )
     const rimasta = (await db.simulazioni.get(ID))!
     expect(rimasta.frecce).toEqual(['10', '9', '8'])
     expect(rimasta.da_inviare).toBe(1)
@@ -715,7 +725,7 @@ describe('simulazioni: nei due sensi, come l’allenamento', () => {
     remoto.salvaSimulazione = async () => {
       throw new Error('no')
     }
-    await expect(sincronizza(remoto, db, adesso)).rejects.toThrow('no')
+    expect((await sincronizza(remoto, db, adesso)).erroreInvio).toEqual(new Error('no'))
     expect(remoto.righe.allenamento_giorni).toHaveLength(1)
     expect((await db.simulazioni.get(ID))?.da_inviare).toBe(1)
   })
@@ -789,6 +799,34 @@ describe('risposte ai sondaggi: nei due sensi, ognuno la sua', () => {
     expect((await sincronizza(remoto, db, adesso)).versioneMinima).toBeNull()
     remoto.versioneMinima = '0.3.0'
     expect((await sincronizza(remoto, db, adesso)).versioneMinima).toBe('0.3.0')
+  })
+
+  it('riporta la versione minima anche se un invio non riesce, insieme all’errore', async () => {
+    const remoto = new RemotoFinto()
+    remoto.scrivi('gare', { codice: 'R1', dal: '2026-10-24', aggiornato_il: quando(1) })
+    remoto.versioneMinima = '99.0.0'
+    remoto.salvaAllenamento = async () => {
+      throw new Error('funzione tolta')
+    }
+    await db.allenamento_giorni.put({
+      atleta_id: 'a1',
+      giorno: '2026-11-12',
+      programma: 'x',
+      fatto: false,
+      frecce_libere: 0,
+      nota: '',
+      modificato_il: quando(5),
+      da_inviare: 1,
+    })
+    expect(await sincronizza(remoto, db, adesso)).toEqual({
+      righe: 1,
+      eliminate: 0,
+      daCapo: false,
+      inviate: 0,
+      versioneMinima: '99.0.0',
+      erroreInvio: new Error('funzione tolta'),
+    })
+    expect((await db.allenamento_giorni.toArray())[0]?.da_inviare).toBe(1)
   })
 })
 

@@ -42,6 +42,12 @@ export interface EsitoSincronizzazione {
   inviate: number
   /** La versione minima dell'app chiesta dal server, se l'ha detta. */
   versioneMinima: string | null
+  /**
+   * Il primo errore dell'invio (`null` = inviato tutto): le novità si sono scaricate lo stesso, le modifiche non
+   * inviate restano sul telefono. Non è un'eccezione, così `versioneMinima` arriva comunque: un'app troppo vecchia
+   * può non riuscire a inviare proprio perché deve aggiornarsi.
+   */
+  erroreInvio: unknown
 }
 
 const CHIAVE_ULTIMA = 'ultima'
@@ -239,6 +245,10 @@ async function senzaModificheLocali(
   return righe.filter((_, i) => !locali[i]?.da_inviare)
 }
 
+/**
+ * Un giro completo: invio delle modifiche, poi scarico delle novità. Se non si riesce a scaricare lancia l'errore;
+ * se non riesce solo un invio lo riporta in `erroreInvio`.
+ */
 export async function sincronizza(
   remoto: Remoto,
   db: ArcoDb,
@@ -257,7 +267,12 @@ export async function sincronizza(
 
   const { righe, eliminate, versioneMinima } = await scaricaNovita(remoto, db, fermato)
   if (!fermato()) await scriviMeta(db, CHIAVE_ULTIMA, adesso())
-  // Un invio fallito si segnala, ma dopo aver scaricato le novità.
-  if (invio.errore !== null) throw invio.errore
-  return { righe, eliminate, daCapo, inviate: invio.inviate, versioneMinima }
+  return {
+    righe,
+    eliminate,
+    daCapo,
+    inviate: invio.inviate,
+    versioneMinima,
+    erroreInvio: invio.errore,
+  }
 }
