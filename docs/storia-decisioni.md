@@ -953,7 +953,7 @@ scritti a mano.
 
 - Logica pura in `packages/shared/src/rosata.ts`: centro (media delle posizioni) e larghezza (distanza media dal
   centro) in cm, solo con almeno 6 frecce con la posizione, per prova. Nessuna migrazione: usa `simulazioni.posizioni`.
-- Faccia vera in cm (`FACCIA_CM`, anelli da 2 / 4 / 6,1 cm secondo le regole World Archery): singolo 40, trispot 20
+- Faccia vera in cm (`facciaCm`, regole World Archery): a 18 m singolo 40, a 25 m 60; trispot 20 e 30
   (5 anelli interni), 122 cm, 80 cm ridotto 48 (6 anelli). "Al centro" = entro mezzo anello.
 - Riepilogo: rombo del centro sul bersaglio (forma diversa dai punti) e righe "Centro" e "Larghezza".
 - Nel tempo: pagina `/allenamento/rosata` (link nel tab Allenamento), una sezione per bersaglio e distanza (la
@@ -1059,3 +1059,11 @@ Mattia vuole una notifica sul telefono quando il server ha un problema, invece d
   né l'atleta collegato né un atleta che segue, e per chi si segue da poco si riscaricano una volta le tabelle
   private (`storico:<atleta>` nei segnalibri). I telefoni già in uso si sistemano da soli al primo giro.
 - Un programma non ancora inviato per un atleta che non si segue più si toglie: il server lo rifiuterebbe sempre.
+
+## Rosata a 25 m: la faccia da 60 cm (24/12/2026)
+
+- **Errore**: la rosata usava la faccia da 40 cm (18 m) anche a 25 m, dove è da 60: centro e larghezza in cm uscivano
+  un terzo più piccoli del vero, nella pagina della rosata e nel riepilogo della simulazione.
+- **Ora** la misura è una sola, `diametroFaccia` in `formati.ts`, per l'handicap (che era già giusto) e per la rosata.
+- Le posizioni salvate sono in proporzione alla faccia: non cambiano, e i numeri delle simulazioni passate si
+  correggono da soli. 18 m e outdoor restano uguali.

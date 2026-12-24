@@ -16,7 +16,7 @@
  * Formati coperti: indoor 18 e 25 m (singolo, trispot, compound con il 10 interno) e outdoor a qualsiasi
  * distanza (122 cm e 80 cm ridotto, la X vale 10). Campagna e 3D no: il perché è in `formati.ts` (`handicap`).
  */
-import { BERSAGLI, type FacciaHandicap, type SistemaPunteggio } from './formati.ts'
+import { BERSAGLI, diametroFaccia, type SistemaPunteggio } from './formati.ts'
 import {
   proveDelFormato,
   type Bersaglio,
@@ -137,12 +137,6 @@ export function handicapDaPunteggio(punteggio: number, round: RoundHandicap): nu
   return h
 }
 
-/** Il diametro della faccia a una distanza (indoor: 40 cm a 18 m, 60 cm a 25 m). `null` se non è previsto. */
-function diametroFaccia(faccia: FacciaHandicap, distanza: number): number | null {
-  if (typeof faccia.diametroCm === 'number') return faccia.diametroCm
-  return faccia.diametroCm[distanza] ?? null
-}
-
 /** Una prova di un formato vista dall'handicap. */
 export interface FormaProvaHandicap {
   bersaglio: Bersaglio
@@ -160,7 +154,7 @@ export interface FormaProvaHandicap {
 export function roundDellaProva(p: FormaProvaHandicap): RoundHandicap | null {
   const faccia = BERSAGLI[p.bersaglio].handicap
   if (faccia === null || p.distanza === null || p.frecce <= 0) return null
-  const diametroCm = diametroFaccia(faccia, p.distanza)
+  const diametroCm = diametroFaccia(p.bersaglio, p.distanza)
   if (diametroCm === null) return null
   return [
     {

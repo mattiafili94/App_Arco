@@ -8,6 +8,7 @@
  * - Solo con almeno `MINIMO_FRECCE_ROSATA` frecce con la posizione; per prova (25+18 e doppio 70 m hanno due).
  */
 import { anelli, type Posizione } from './bersaglio'
+import { diametroFaccia } from './formati'
 import {
   eBersaglioConAnelli,
   ETICHETTE_BERSAGLIO,
@@ -19,28 +20,33 @@ import {
 /** Sotto questo numero di frecce con la posizione la rosata non ha senso e non si mostra. */
 export const MINIMO_FRECCE_ROSATA = 6
 
+/** Quanti anelli ha la faccia (la X è dentro il 10: non conta). */
+const numeroAnelli = (bersaglio: BersaglioConAnelli): number =>
+  anelli(bersaglio).filter((a) => a.valore !== 'X').length
+
 /**
- * Il diametro, in cm, della faccia che dà punti (le regole World Archery: anelli larghi 2 cm sulla faccia da
- * 40 cm, 4 cm su quella da 80 cm, 6,1 cm su quella da 122 cm):
- * - singolo: faccia da 40 cm, 10 anelli;
- * - trispot: la faccia mostra solo i 5 anelli interni (10…6) = 20 cm;
- * - 122 cm: 10 anelli;
+ * Il diametro, in cm, della faccia che dà punti a una distanza (regole World Archery): quello della faccia intera
+ * (`diametroFaccia`, la stessa misura dell'handicap) per la parte di anelli che si vede, su 10:
+ * - singolo: 40 cm a 18 m, 60 cm a 25 m;
+ * - trispot: solo i 5 anelli interni (10…6) = 20 cm a 18 m, 30 cm a 25 m;
+ * - 122 cm: tutti gli anelli;
  * - 80 cm ridotto: 6 anelli (10…5) = 48 cm.
+ * Una distanza indoor non prevista vale come i 18 m.
  */
-export const FACCIA_CM: Record<BersaglioConAnelli, number> = {
-  singolo: 40,
-  trispot: 20,
-  '122': 122,
-  '80': 48,
+export function facciaCm(bersaglio: BersaglioConAnelli, distanza: number | null): number {
+  const intera = diametroFaccia(bersaglio, distanza ?? 18) ?? diametroFaccia(bersaglio, 18)!
+  return (intera * numeroAnelli(bersaglio)) / 10
 }
 
 /** Da una misura normalizzata (1 = bordo della faccia) ai centimetri. */
-export const normalizzatoInCm = (bersaglio: BersaglioConAnelli, valore: number): number =>
-  (valore * FACCIA_CM[bersaglio]) / 2
+export const normalizzatoInCm = (
+  bersaglio: BersaglioConAnelli,
+  distanza: number | null,
+  valore: number,
+): number => (valore * facciaCm(bersaglio, distanza)) / 2
 
 /** La larghezza di un anello, normalizzata (tutti gli anelli sono larghi uguali). */
-const larghezzaAnello = (bersaglio: BersaglioConAnelli): number =>
-  1 / anelli(bersaglio).filter((a) => a.valore !== 'X').length
+const larghezzaAnello = (bersaglio: BersaglioConAnelli): number => 1 / numeroAnelli(bersaglio)
 
 /** Un numero con un decimale (o intero se tondo), con la virgola: "3,4". */
 export const cmConVirgola = (cm: number): string =>
@@ -62,11 +68,15 @@ export interface Rosata {
 }
 
 /** A parole dove sta il centro della rosata: "al centro" se è entro mezzo anello dal centro del bersaglio. */
-export function fraseCentro(bersaglio: BersaglioConAnelli, centro: Posizione): string {
+export function fraseCentro(
+  bersaglio: BersaglioConAnelli,
+  distanza: number | null,
+  centro: Posizione,
+): string {
   const entro = Math.hypot(centro[0], centro[1]) <= larghezzaAnello(bersaglio) / 2
   if (entro) return 'In media al centro'
-  const x = Math.round(normalizzatoInCm(bersaglio, Math.abs(centro[0])))
-  const y = Math.round(normalizzatoInCm(bersaglio, Math.abs(centro[1])))
+  const x = Math.round(normalizzatoInCm(bersaglio, distanza, Math.abs(centro[0])))
+  const y = Math.round(normalizzatoInCm(bersaglio, distanza, Math.abs(centro[1])))
   const parti = [
     y > 0 ? `${y} cm ${centro[1] < 0 ? 'in alto' : 'in basso'}` : null,
     x > 0 ? `${x} cm ${centro[0] < 0 ? 'a sinistra' : 'a destra'}` : null,
@@ -78,6 +88,7 @@ export function fraseCentro(bersaglio: BersaglioConAnelli, centro: Posizione): s
 /** Il centro e la larghezza di un insieme di frecce; `null` con meno di `MINIMO_FRECCE_ROSATA` posizioni. */
 export function analisiRosata(
   bersaglio: BersaglioConAnelli,
+  distanza: number | null,
   posizioni: readonly (Posizione | null)[],
 ): Rosata | null {
   const punti = posizioni.filter((p): p is Posizione => p !== null)
@@ -92,10 +103,13 @@ export function analisiRosata(
   return {
     frecce: n,
     centro,
-    centroCm: [normalizzatoInCm(bersaglio, centro[0]), normalizzatoInCm(bersaglio, centro[1])],
-    distanzaCm: normalizzatoInCm(bersaglio, Math.hypot(centro[0], centro[1])),
-    larghezzaCm: normalizzatoInCm(bersaglio, larghezza),
-    frase: fraseCentro(bersaglio, centro),
+    centroCm: [
+      normalizzatoInCm(bersaglio, distanza, centro[0]),
+      normalizzatoInCm(bersaglio, distanza, centro[1]),
+    ],
+    distanzaCm: normalizzatoInCm(bersaglio, distanza, Math.hypot(centro[0], centro[1])),
+    larghezzaCm: normalizzatoInCm(bersaglio, distanza, larghezza),
+    frase: fraseCentro(bersaglio, distanza, centro),
   }
 }
 
@@ -126,7 +140,7 @@ export function rosateDiSimulazione(
       prova: i,
       distanza: prova.distanza,
       posizioni,
-      rosata: analisiRosata(bersaglio, posizioni),
+      rosata: analisiRosata(bersaglio, prova.distanza, posizioni),
     }
   })
 }
@@ -199,6 +213,6 @@ export function rosateNelTempo(
     }
   }
   return [...gruppi.values()]
-    .map((g) => ({ ...g, insieme: analisiRosata(g.bersaglio, g.posizioni)! }))
+    .map((g) => ({ ...g, insieme: analisiRosata(g.bersaglio, g.distanza, g.posizioni)! }))
     .sort((x, y) => x.nome.localeCompare(y.nome))
 }

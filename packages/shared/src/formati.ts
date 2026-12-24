@@ -118,6 +118,15 @@ export const BERSAGLI: Readonly<Record<Bersaglio, DefinizioneBersaglio>> = {
   '3d': { etichetta: 'Sagome 3D', valori: ['11', '10', '8', '5', 'M'], handicap: null },
 }
 
+/**
+ * Il diametro in cm della faccia intera (tutti e 10 gli anelli) a una distanza: all'indoor 40 cm a 18 m e 60 cm a
+ * 25 m. `null` se non è previsto. Lo usano l'handicap e la rosata.
+ */
+export function diametroFaccia(bersaglio: Bersaglio, distanza: number): number | null {
+  const diametro = BERSAGLI[bersaglio].handicap?.diametroCm
+  return (typeof diametro === 'object' ? diametro[distanza] : diametro) ?? null
+}
+
 // Indoor: 20 volée da 3 = 60 frecce. Outdoor: 12 volée da 6 = 72 frecce.
 // Campagna e 3D: 3 frecce a piazzola; 12+12 e 3D = 24 piazzole, 24+24 = 48 piazzole (non si divide).
 const INDOOR = { volee: 20, frecceVolee: 3 }

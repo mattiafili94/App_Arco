@@ -222,7 +222,8 @@ describe('il tastierino', () => {
         '7',
       ]),
     )
-    expect(screen.queryByText(/Correggi la freccia/)).not.toBeInTheDocument()
+    // La scritta sparisce subito dopo il salvataggio: si aspetta la schermata, non solo i dati.
+    await waitFor(() => expect(screen.queryByText(/Correggi la freccia/)).not.toBeInTheDocument())
     // Il tocco dopo la correzione aggiunge una freccia nuova.
     await premi('10')
     await waitFor(async () =>
