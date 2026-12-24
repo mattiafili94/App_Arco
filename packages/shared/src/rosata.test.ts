@@ -3,7 +3,7 @@ import type { Posizione } from './bersaglio'
 import {
   analisiRosata,
   cmConVirgola,
-  FACCIA_CM,
+  facciaCm,
   fraseCentro,
   MINIMO_FRECCE_ROSATA,
   normalizzatoInCm,
@@ -23,15 +23,27 @@ const attorno = (cx: number, cy: number, r: number): Posizione[] => [
 ]
 
 describe('misure in cm', () => {
-  it('la faccia vera di ogni bersaglio', () => {
-    expect(FACCIA_CM).toEqual({ singolo: 40, trispot: 20, '122': 122, '80': 48 })
+  it('la faccia vera di ogni bersaglio, alla sua distanza', () => {
+    expect(facciaCm('singolo', 18)).toBe(40)
+    expect(facciaCm('singolo', 25)).toBe(60)
+    expect(facciaCm('trispot', 18)).toBe(20)
+    expect(facciaCm('trispot', 25)).toBe(30)
+    for (const distanza of [70, 60, 50]) {
+      expect(facciaCm('122', distanza)).toBe(122)
+      expect(facciaCm('80', distanza)).toBe(48)
+    }
+  })
+
+  it('una distanza indoor non prevista vale come i 18 m', () => {
+    expect(facciaCm('singolo', null)).toBe(40)
+    expect(facciaCm('singolo', 20)).toBe(40)
   })
 
   it('1 = bordo della faccia = metà del diametro', () => {
-    expect(normalizzatoInCm('singolo', 1)).toBe(20)
-    expect(normalizzatoInCm('trispot', 0.5)).toBe(5)
-    expect(normalizzatoInCm('122', 1)).toBe(61)
-    expect(normalizzatoInCm('80', 1)).toBe(24)
+    expect(normalizzatoInCm('singolo', 18, 1)).toBe(20)
+    expect(normalizzatoInCm('trispot', 18, 0.5)).toBe(5)
+    expect(normalizzatoInCm('122', 70, 1)).toBe(61)
+    expect(normalizzatoInCm('80', 50, 1)).toBe(24)
   })
 
   it('cm con la virgola, un decimale solo se serve', () => {
@@ -45,13 +57,13 @@ describe('analisiRosata', () => {
   it('meno di 6 frecce con la posizione: niente analisi', () => {
     expect(MINIMO_FRECCE_ROSATA).toBe(6)
     const cinque = attorno(0, 0, 0.1).slice(0, 5)
-    expect(analisiRosata('singolo', cinque)).toBeNull()
+    expect(analisiRosata('singolo', 18, cinque)).toBeNull()
     // le frecce senza posizione (tastierino) non contano
-    expect(analisiRosata('singolo', [...cinque, null, null, null])).toBeNull()
+    expect(analisiRosata('singolo', 18, [...cinque, null, null, null])).toBeNull()
   })
 
   it('frecce simmetriche: centro 0, "al centro" e larghezza = raggio', () => {
-    const r = analisiRosata('singolo', attorno(0, 0, 0.1))!
+    const r = analisiRosata('singolo', 18, attorno(0, 0, 0.1))!
     expect(r.frecce).toBe(6)
     expect(r.centro[0]).toBeCloseTo(0)
     expect(r.centro[1]).toBeCloseTo(0)
@@ -62,21 +74,21 @@ describe('analisiRosata', () => {
 
   it('tutte in alto a destra: la frase lo dice', () => {
     // singolo: 20 cm per unità; centro a (0,15, -0,10) = 3 cm a destra, 2 cm in alto
-    const r = analisiRosata('singolo', attorno(0.15, -0.1, 0.02))!
+    const r = analisiRosata('singolo', 18, attorno(0.15, -0.1, 0.02))!
     expect(r.centroCm[0]).toBeCloseTo(3)
     expect(r.centroCm[1]).toBeCloseTo(-2)
     expect(r.frase).toBe('In media 2 cm in alto e 3 a destra')
   })
 
   it('la larghezza non dipende da dove sta la rosata', () => {
-    const a = analisiRosata('122', attorno(0, 0, 0.05))!
-    const b = analisiRosata('122', attorno(0.4, 0.3, 0.05))!
+    const a = analisiRosata('122', 70, attorno(0, 0, 0.05))!
+    const b = analisiRosata('122', 70, attorno(0.4, 0.3, 0.05))!
     expect(a.larghezzaCm).toBeCloseTo(b.larghezzaCm)
     expect(b.distanzaCm).toBeCloseTo(0.5 * 61)
   })
 
   it('le frecce senza posizione si saltano senza spostare il centro', () => {
-    const r = analisiRosata('trispot', [...attorno(0.2, 0, 0.05), null])!
+    const r = analisiRosata('trispot', 18, [...attorno(0.2, 0, 0.05), null])!
     expect(r.frecce).toBe(6)
     expect(r.centroCm[0]).toBeCloseTo(2)
   })
@@ -84,22 +96,22 @@ describe('analisiRosata', () => {
 
 describe('fraseCentro', () => {
   it('"al centro" entro mezzo anello (singolo: 1 cm), non oltre', () => {
-    expect(fraseCentro('singolo', [0.04, 0.03])).toBe('In media al centro')
-    expect(fraseCentro('singolo', [0.06, 0])).toBe('In media 1 cm a destra')
+    expect(fraseCentro('singolo', 18, [0.04, 0.03])).toBe('In media al centro')
+    expect(fraseCentro('singolo', 18, [0.06, 0])).toBe('In media 1 cm a destra')
   })
 
   it('mezzo anello dipende dal bersaglio (122 cm: 3 cm)', () => {
-    expect(fraseCentro('122', [0.04, 0])).toBe('In media al centro') // 2,4 cm
-    expect(fraseCentro('122', [0.06, 0])).toBe('In media 4 cm a destra') // 3,7 cm
+    expect(fraseCentro('122', 70, [0.04, 0])).toBe('In media al centro') // 2,4 cm
+    expect(fraseCentro('122', 70, [0.06, 0])).toBe('In media 4 cm a destra') // 3,7 cm
   })
 
   it('una sola direzione quando l’altra arrotonda a zero', () => {
-    expect(fraseCentro('122', [0, 0.2])).toBe('In media 12 cm in basso')
-    expect(fraseCentro('122', [-0.2, 0.001])).toBe('In media 12 cm a sinistra')
+    expect(fraseCentro('122', 70, [0, 0.2])).toBe('In media 12 cm in basso')
+    expect(fraseCentro('122', 70, [-0.2, 0.001])).toBe('In media 12 cm a sinistra')
   })
 
   it('in basso e a sinistra', () => {
-    expect(fraseCentro('singolo', [-0.1, 0.2])).toBe('In media 4 cm in basso e 2 a sinistra')
+    expect(fraseCentro('singolo', 18, [-0.1, 0.2])).toBe('In media 4 cm in basso e 2 a sinistra')
   })
 })
 
@@ -141,6 +153,28 @@ describe('rosateDiSimulazione', () => {
     expect(r[0]!.rosata?.frecce).toBe(60)
     expect(r[1]!.rosata?.centro[1]).toBeCloseTo(0.1)
     expect(r[1]!.rosata?.frecce).toBe(6)
+  })
+
+  it('a 25 m la faccia è da 60 cm: gli stessi punti valgono una volta e mezza i cm dei 18 m', () => {
+    const una = (formato: FormatoSimulazione, bersaglio: Simulazione['bersaglio']) =>
+      rosateDiSimulazione(sim(formato, bersaglio, attorno(0.2, -0.1, 0.1)))[0]!.rosata!
+    // Singolo: raggio 20 cm a 18 m, 30 cm a 25 m.
+    expect(una('18m', 'singolo').larghezzaCm).toBeCloseTo(2)
+    expect(una('18m', 'singolo').frase).toBe('In media 2 cm in alto e 4 a destra')
+    expect(una('25m', 'singolo').larghezzaCm).toBeCloseTo(3)
+    expect(una('25m', 'singolo').centroCm[0]).toBeCloseTo(6)
+    expect(una('25m', 'singolo').distanzaCm).toBeCloseTo(Math.hypot(6, 3))
+    expect(una('25m', 'singolo').frase).toBe('In media 3 cm in alto e 6 a destra')
+    // Trispot: i 5 anelli interni, raggio 10 cm a 18 m e 15 cm a 25 m.
+    expect(una('18m', 'trispot').larghezzaCm).toBeCloseTo(1)
+    expect(una('25m', 'trispot').larghezzaCm).toBeCloseTo(1.5)
+  })
+
+  it('25+18: ogni prova ha la misura della sua faccia', () => {
+    const prova = Array.from({ length: 60 }, (_, i) => attorno(0, 0, 0.1)[i % 6]!)
+    const r = rosateDiSimulazione(sim('25+18m', 'singolo', [...prova, ...prova]))
+    expect(r[0]!.rosata!.larghezzaCm).toBeCloseTo(3)
+    expect(r[1]!.rosata!.larghezzaCm).toBeCloseTo(2)
   })
 
   it('doppio 70 m: due prove alla stessa distanza, la seconda troppo corta non ha rosata', () => {
@@ -226,6 +260,15 @@ describe('rosateNelTempo', () => {
     expect(rosateNelTempo(lista)).toHaveLength(1)
     expect(rosateNelTempo(lista)[0]!.righe).toHaveLength(4)
     expect(rosateNelTempo(lista, '2030-01-01')).toEqual([])
+  })
+
+  it('25 m: anche tutte le frecce insieme si misurano sulla faccia da 60 cm', () => {
+    const gruppi = rosateNelTempo([
+      sim('25m', 'singolo', attorno(0, 0, 0.1), { id: 'a' }),
+      sim('25m', 'singolo', attorno(0, 0, 0.1), { id: 'b' }),
+    ])
+    expect(gruppi[0]!.insieme.larghezzaCm).toBeCloseTo(3)
+    expect(gruppi[0]!.righe[0]!.rosata.larghezzaCm).toBeCloseTo(3)
   })
 
   it('nessuna simulazione: nessun gruppo', () => {

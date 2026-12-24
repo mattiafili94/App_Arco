@@ -422,6 +422,31 @@ describe('segnare toccando il bersaglio, nella pagina', () => {
     expect(within(rosata).getByText(/6 frecce dal centro/)).toBeInTheDocument()
   })
 
+  it('a 25 m la rosata si misura sulla faccia da 60 cm', async () => {
+    // Singolo a 25 m (30 cm per unità): centro a 0,2 a destra e 0,1 in alto = 6 cm a destra e 3 in alto.
+    const pos: [number, number][] = [
+      [0.3, -0.1],
+      [0.1, -0.1],
+      [0.2, 0],
+      [0.2, -0.2],
+      [0.3, -0.1],
+      [0.1, -0.1],
+    ]
+    await apri(
+      await preparaSimulazione({
+        formato: '25m',
+        bersaglio: 'singolo',
+        frecce: ripeti('8', 6),
+        posizioni: pos,
+      }),
+    )
+    const rosata = screen.getByRole('region', { name: 'Rosata' })
+    expect(
+      within(rosata).getByText('In media 3 cm in alto e 6 a destra.', { exact: false }),
+    ).toBeInTheDocument()
+    expect(within(rosata).getByText('3 cm')).toBeInTheDocument()
+  })
+
   it('con meno di 6 frecce con la posizione niente rosata', async () => {
     await apri(
       await preparaSimulazione({

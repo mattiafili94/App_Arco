@@ -42,6 +42,7 @@ export function DoveSonoArrivate({
         // Il centro e la larghezza della rosata, con almeno 6 frecce segnate toccando il bersaglio.
         const rosata = analisiRosata(
           conAnelli,
+          p.prova.distanza,
           punti.map((x) => x.posizione),
         )
         return (
