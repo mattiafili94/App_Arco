@@ -461,6 +461,23 @@ describe('Impostazioni: stato dei dati', () => {
     simulaNuovaVersione(false)
   })
 
+  it('toglie dal telefono i dati privati di chi non si segue, non i propri', async () => {
+    const db = dbPredefinito()
+    const giorno = (atleta_id: string) => ({
+      atleta_id,
+      giorno: '2026-11-10',
+      programma: 'x',
+      fatto: false,
+      frecce_libere: 0,
+      nota: '',
+      modificato_il: '2026-11-10T10:00:00Z',
+    })
+    await db.allenamento_giorni.bulkPut([giorno(ATLETA_FINTO.id), giorno('non-seguito')])
+    await renderApp('/gare', { servizio: servizioFinto().servizio })
+    await waitFor(async () => expect(await db.allenamento_giorni.count()).toBe(1))
+    expect((await db.allenamento_giorni.toArray())[0]?.atleta_id).toBe(ATLETA_FINTO.id)
+  })
+
   it('se un invio non riesce lo segnala, ma i dati scaricati contano come aggiornati', async () => {
     const remoto = new RemotoFinto()
     remoto.salvaAllenamento = async () => {

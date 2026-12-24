@@ -25,7 +25,13 @@ export function Sincronizzazione({
   intervalloMs?: number
   children: ReactNode
 }) {
-  const { servizio } = useAccesso()
+  const { servizio, stato: accesso } = useAccesso()
+  // L'atleta collegato, letto quando parte un giro: non deve farne partire uno in più.
+  const io = accesso.tipo === 'membro' ? accesso.atleta.id : null
+  const ioAttuale = useRef(io)
+  useEffect(() => {
+    ioAttuale.current = io
+  }, [io])
   const [fase, setFase] = useState<FaseSincronizzazione>('ferma')
   const [ultima, setUltima] = useState<number | null>(null)
   const [appObsoleta, setAppObsoleta] = useState(false)
@@ -69,7 +75,13 @@ export function Sincronizzazione({
           if (giroCompleto) {
             if (montato.current) setFase('in-corso')
             try {
-              const esito = await sincronizza(servizio.remoto, db, Date.now, () => !montato.current)
+              const esito = await sincronizza(
+                servizio.remoto,
+                db,
+                Date.now,
+                () => !montato.current,
+                ioAttuale.current,
+              )
               const quando = await ultimaSincronizzazione(db)
               if (montato.current) {
                 setUltima(quando)

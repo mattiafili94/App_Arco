@@ -9,6 +9,8 @@ import {
   sincronizza,
   ultimaSincronizzazione,
 } from './motore'
+import type { GiornoSalvato } from './righe'
+import { TABELLE, type Riga } from './tabelle'
 
 const ORA = Date.parse('2026-11-10T10:00:00Z')
 const adesso = () => ORA
@@ -944,5 +946,170 @@ describe('tacche del mirino: nei due sensi, private come l’allenamento', () =>
     await svuotaDb(db)
     expect(await db.tacche_mirino.count()).toBe(0)
     expect(await db.posizioni_mirino.count()).toBe(0)
+  })
+})
+
+describe('allenatore: i dati privati seguono chi si segue', () => {
+  const COACH = 'coach'
+  let remoto: RemotoFinto
+  const giro = (io: string | null = COACH) => sincronizza(remoto, db, adesso, undefined, io)
+  const giorno = (atleta_id: string, data: string, minuti: number, altro: Riga = {}) => ({
+    atleta_id,
+    giorno: data,
+    programma: 'x',
+    fatto: true,
+    frecce_libere: 10,
+    nota: '',
+    modificato_il: quando(minuti),
+    aggiornato_il: quando(minuti),
+    ...altro,
+  })
+  const segue = (atleta_id: string, minuti = 0) =>
+    remoto.scrivi('allenatori_atleti', {
+      allenatore_id: COACH,
+      atleta_id,
+      aggiornato_il: quando(minuti),
+    })
+  const nonSegue = (atleta_id: string) =>
+    remoto.elimina('allenatori_atleti', { allenatore_id: COACH, atleta_id })
+  /** Una riga di Anna in ogni tabella privata, scritta molto prima di quelle dell'allenatore. */
+  const storicoDiAnna = () => {
+    const base = { atleta_id: 'anna', modificato_il: quando(20_000), aggiornato_il: quando(20_000) }
+    remoto.scrivi('allenamento_giorni', giorno('anna', '2026-10-01', 20_000))
+    remoto.scrivi('simulazioni', { ...base, id: 'sim-anna', giorno: '2026-10-01' })
+    remoto.scrivi('sessioni_frecce', { ...base, id: 'ses-anna', giorno: '2026-10-01' })
+    remoto.scrivi('tacche_mirino', {
+      ...base,
+      divisione: 'OL',
+      disciplina: 'targa',
+      distanza: 18,
+      valore: 5,
+    })
+    remoto.scrivi('posizioni_mirino', { ...base, divisione: 'OL', disciplina: 'targa' })
+  }
+  const PRIVATE = TABELLE.filter((t) => t.privata).map((t) => t.nome)
+  const righeDi = async (atleta: string) =>
+    Object.fromEntries(
+      await Promise.all(
+        PRIVATE.map(async (t) => [
+          t,
+          await db
+            .tabella(t)
+            .filter((r) => r.atleta_id === atleta)
+            .count(),
+        ]),
+      ),
+    ) as Record<string, number>
+  const UNA_PER_TABELLA = Object.fromEntries(PRIVATE.map((t) => [t, 1]))
+  const NESSUNA = Object.fromEntries(PRIVATE.map((t) => [t, 0]))
+
+  beforeEach(() => {
+    remoto = new RemotoFinto()
+    remoto.io = COACH
+    storicoDiAnna()
+    // L'allenatore ha già allenamenti suoi, più recenti: il segnalibro è oltre lo storico di Anna.
+    remoto.scrivi('allenamento_giorni', giorno(COACH, '2026-11-09', 100))
+  })
+
+  it('iniziando a seguire un atleta arriva anche il suo storico, nello stesso giro', async () => {
+    await giro()
+    expect(await righeDi('anna')).toEqual(NESSUNA)
+    segue('anna')
+    await giro()
+    expect(await righeDi('anna')).toEqual(UNA_PER_TABELLA)
+  })
+
+  it('lo storico si scarica una volta sola', async () => {
+    await giro()
+    segue('anna')
+    await giro()
+    const prima = remoto.richieste.length
+    await giro()
+    expect(remoto.richieste).toHaveLength(prima + 1)
+    expect(remoto.richieste.at(-1)!.cursori.allenamento_giorni).toBeDefined()
+  })
+
+  it('al primo giro in assoluto basta una richiesta', async () => {
+    segue('anna')
+    await giro()
+    expect(await righeDi('anna')).toEqual(UNA_PER_TABELLA)
+    expect(remoto.richieste).toHaveLength(1)
+    await giro()
+    expect(remoto.richieste).toHaveLength(2)
+  })
+
+  it('se la rete cade mentre arriva lo storico, si riprende al giro dopo', async () => {
+    await giro()
+    segue('anna')
+    const vero = remoto.cambiamenti.bind(remoto)
+    let chiamate = 0
+    remoto.cambiamenti = async (r) => {
+      if (++chiamate === 2) throw new Error('rete caduta')
+      return vero(r)
+    }
+    await expect(giro()).rejects.toThrow('rete caduta')
+    // Manca la tabella in cui l'allenatore ha già righe sue (le altre non avevano ancora il segnalibro).
+    expect((await righeDi('anna')).allenamento_giorni).toBe(0)
+    await giro()
+    expect(await righeDi('anna')).toEqual(UNA_PER_TABELLA)
+  })
+
+  it('smettendo di seguire, i suoi dati privati spariscono; quelli dell’allenatore restano', async () => {
+    segue('anna')
+    await giro()
+    await db.allenamento_giorni.put({
+      ...(giorno(COACH, '2026-11-10', 1) as unknown as GiornoSalvato),
+      da_inviare: 1,
+    })
+    remoto.salvaAllenamento = async () => {
+      throw new Error('offline')
+    }
+    nonSegue('anna')
+    await giro()
+    expect(await righeDi('anna')).toEqual(NESSUNA)
+    expect(await db.allenamento_giorni.where('atleta_id').equals(COACH).count()).toBe(2)
+    expect((await db.allenamento_giorni.get([COACH, '2026-11-10'] as never))?.da_inviare).toBe(1)
+  })
+
+  it('ricominciando a seguire, lo storico torna', async () => {
+    segue('anna')
+    await giro()
+    nonSegue('anna')
+    await giro()
+    segue('anna')
+    await giro()
+    expect(await righeDi('anna')).toEqual(UNA_PER_TABELLA)
+  })
+
+  it('un telefono già in uso si sistema da solo: storico mancante e dati rimasti', async () => {
+    // Come lo lasciava la versione di prima: segue Anna senza storico, e ha ancora i dati di Bea.
+    segue('anna')
+    await giro(null)
+    await db.allenamento_giorni.where('atleta_id').equals('anna').delete()
+    await db.allenamento_giorni.put(giorno('bea', '2026-10-05', 9000) as unknown as GiornoSalvato)
+    await giro()
+    expect((await righeDi('anna')).allenamento_giorni).toBe(1)
+    expect(await righeDi('bea')).toEqual(NESSUNA)
+  })
+
+  it('un programma non inviato per chi non si segue più si toglie: il server lo rifiuterebbe sempre', async () => {
+    segue('anna')
+    await giro()
+    await db.allenamento_giorni.update(['anna', '2026-10-01'] as never, { da_inviare: 1 })
+    remoto.salvaAllenamento = async () => {
+      throw new Error('42501')
+    }
+    nonSegue('anna')
+    expect((await giro()).erroreInvio).toEqual(new Error('42501'))
+    expect((await giro()).erroreInvio).toBeNull()
+  })
+
+  it('l’atleta che un allenatore smette di seguire tiene i suoi dati', async () => {
+    segue('anna')
+    remoto.io = 'anna'
+    await giro('anna')
+    nonSegue('anna')
+    await giro('anna')
+    expect(await righeDi('anna')).toEqual(UNA_PER_TABELLA)
   })
 })

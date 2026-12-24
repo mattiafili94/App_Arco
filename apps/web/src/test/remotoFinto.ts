@@ -69,6 +69,19 @@ export class RemotoFinto implements Remoto {
   /** Chiamata dopo ogni scarico di righe (per cambiare i dati del server tra una pagina e l'altra). */
   dopoScarico: ((righe: Riga[]) => void) | null = null
 
+  /**
+   * L'atleta collegato: se impostato, come sul server vero (`allenamento_accessibile`) le righe private sono solo
+   * le sue e quelle degli atleti che segue. Di base si vede tutto.
+   */
+  io: string | null = null
+
+  private visibile(def: (typeof TABELLE)[number], riga: Riga) {
+    if (this.io === null || !def.privata || riga.atleta_id === this.io) return true
+    return this.righe.allenatori_atleti.some(
+      (s) => s.allenatore_id === this.io && s.atleta_id === riga.atleta_id,
+    )
+  }
+
   private prossimoId = 1
 
   /** La versione minima dell'app che il server dice di volere (di base non la dice). */
@@ -123,7 +136,7 @@ export class RemotoFinto implements Remoto {
       }
       const cursore = cursori[def.nome]
       const dopo = this.righe[def.nome]
-        .filter((r) => !cursore || dopoIlCursore(def, r, cursore))
+        .filter((r) => this.visibile(def, r) && (!cursore || dopoIlCursore(def, r, cursore)))
         .sort((a, b) => confronta(def, a, b))
       const righe = dopo.slice(0, resto)
       if (dopo.length > resto) altro = true
