@@ -53,7 +53,8 @@ apps/garmin/         app Connect IQ (Monkey C) per gli orologi Garmin: regole in
 - **Sincronizzazione** (`apps/web/src/sync/`): solo righe cambiate (`aggiornato_il`, margine 2 minuti), eliminazioni
   dal registro `eliminazioni`, primo giro = tutto, fermo da più di 45 giorni = da capo. Un giro = **una richiesta**
   (funzione del database `cambiamenti`, `security invoker`): tutte le tabelle ed eliminazioni, pagine per chiave
-  `(aggiornato_il, chiave…)`, mai per posizione; una tabella nuova va anche lì. Tabelle in `sync/tabelle.ts`;
+  `(aggiornato_il, chiave…)`, mai per posizione; una tabella nuova va anche lì. Tabelle in `sync/tabelle.ts`
+  (con `privata: true` quelle che vedono solo l'atleta e i suoi allenatori: storico e pulizia in `allineaSeguiti`);
   quelle scrivibili dal telefono in `SCRIVIBILI` (`sync/motore.ts`, campo `da_inviare`). Parte all'apertura, al
   ritorno della rete o in primo piano, ogni 5 minuti e dopo una modifica (`modificato()`).
 - **Motore delle letture** (`supabase/functions/_shared/aggiornamento/`): `pianifica.ts` decide cosa leggere,

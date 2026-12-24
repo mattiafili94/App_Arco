@@ -25,6 +25,11 @@ export interface DefinizioneTabella {
   chiave: readonly string[]
   /** Colonne da scaricare (`*` = tutte). */
   colonne: string
+  /**
+   * Il server la fa vedere solo all'atleta e agli allenatori che lo seguono (`allenamento_accessibile`): chi può
+   * vederla cambia quando si inizia o si smette di seguire qualcuno (vedi motore.ts, "allineaSeguiti").
+   */
+  privata?: true
 }
 
 export const TABELLE: readonly DefinizioneTabella[] = [
@@ -43,23 +48,29 @@ export const TABELLE: readonly DefinizioneTabella[] = [
   { nome: 'allenatori_atleti', chiave: ['allenatore_id', 'atleta_id'], colonne: '*' },
   // Privato: il server restituisce solo le righe dell'atleta collegato (e degli atleti che segue, se è allenatore). Si scrive anche dal telefono
   // (vedi motore.ts, "inviaModifiche").
-  { nome: 'allenamento_giorni', chiave: ['atleta_id', 'giorno'], colonne: '*' },
+  { nome: 'allenamento_giorni', chiave: ['atleta_id', 'giorno'], colonne: '*', privata: true },
   // Privato e scrivibile come l'allenamento: le simulazioni di gara con tutte le frecce.
-  { nome: 'simulazioni', chiave: ['id'], colonne: '*' },
+  { nome: 'simulazioni', chiave: ['id'], colonne: '*', privata: true },
   // Il sondaggio "Partecipo / Non partecipo" delle gare (Fase 3.5): li vedono tutti i membri.
   { nome: 'sondaggi', chiave: ['gara_codice'], colonne: '*' },
   // Le risposte si scrivono anche dal telefono (ognuno la sua), come l'allenamento.
   { nome: 'risposte_sondaggio', chiave: ['gara_codice', 'atleta_id'], colonne: '*' },
   // Il contafrecce dell'orologio: privato come l'allenamento; lo scrive l'orologio e, per le correzioni, anche il
   // telefono. In fondo, come nella funzione `cambiamenti`.
-  { nome: 'sessioni_frecce', chiave: ['id'], colonne: '*' },
+  { nome: 'sessioni_frecce', chiave: ['id'], colonne: '*', privata: true },
   // Le tacche del mirino (privato come l'allenamento, scrive solo l'atleta): in fondo, come nella funzione `cambiamenti`.
   {
     nome: 'tacche_mirino',
     chiave: ['atleta_id', 'divisione', 'disciplina', 'distanza'],
     colonne: '*',
+    privata: true,
   },
-  { nome: 'posizioni_mirino', chiave: ['atleta_id', 'divisione', 'disciplina'], colonne: '*' },
+  {
+    nome: 'posizioni_mirino',
+    chiave: ['atleta_id', 'divisione', 'disciplina'],
+    colonne: '*',
+    privata: true,
+  },
 ]
 
 export type Riga = Record<string, unknown>

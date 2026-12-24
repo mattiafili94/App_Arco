@@ -11,6 +11,8 @@
  * Allenamento, simulazioni, sessioni del contafrecce, tacche del mirino (privati) e risposte ai sondaggi: nei due sensi. Prima si mandano al server le modifiche fatte sul telefono, poi si
  *   scaricano le novità; una riga con modifiche non ancora inviate non si sovrascrive mai con quella del
  *   server (al giro dopo il server sceglie la più recente).
+ * Allenatori: iniziando a seguire un atleta si scarica anche il suo storico; smettendo, i suoi dati privati si
+ *   tolgono dal telefono (vedi `allineaSeguiti`).
  */
 import type {
   GiornoAllenamento,
@@ -53,6 +55,10 @@ export interface EsitoSincronizzazione {
 const CHIAVE_ULTIMA = 'ultima'
 const CHIAVE_ELIMINAZIONI = 'eliminazioni'
 const chiaveCursore = (t: DefinizioneTabella) => `cursore:${t.nome}`
+/** Quando si è scaricato tutto lo storico di un atleta seguito: `storico:<atleta>`. */
+const PREFISSO_STORICO = 'storico:'
+
+const PRIVATE = TABELLE.filter((t) => t.privata)
 
 const leggiMeta = async (db: ArcoDb, chiave: string) => (await db.meta.get(chiave))?.valore
 const scriviMeta = (db: ArcoDb, chiave: string, valore: number) => db.meta.put({ chiave, valore })
@@ -160,9 +166,12 @@ async function scaricaNovita(
   remoto: Remoto,
   db: ArcoDb,
   fermato: () => boolean,
+  /** Le tabelle da scaricare tutte, come se non ci fosse il segnalibro. */
+  dallInizio: readonly DefinizioneTabella[] = [],
 ): Promise<{ righe: number; eliminate: number; versioneMinima: string | null }> {
   const cursori: RichiestaCambiamenti['cursori'] = {}
   for (const def of TABELLE) {
+    if (dallInizio.includes(def)) continue
     const istante = await leggiMeta(db, chiaveCursore(def))
     if (istante !== undefined)
       cursori[def.nome] = { dal: new Date(istante - MARGINE_MS).toISOString() }
@@ -246,6 +255,36 @@ async function senzaModificheLocali(
 }
 
 /**
+ * I dati privati seguono chi si segue (Fase 7). Il server li fa vedere all'allenatore da quando inizia a seguire un
+ * atleta, ma le righe già scritte hanno una data più vecchia del segnalibro e da sole non arriverebbero; e quando
+ * smette di seguirlo non sono eliminate, quindi resterebbero sul telefono.
+ * Toglie le righe private di chi non è né l'atleta collegato né un atleta che segue, anche se da inviare (il server
+ * le rifiuterebbe sempre). Restituisce gli atleti seguiti di cui manca ancora lo storico.
+ */
+async function allineaSeguiti(db: ArcoDb, io: string): Promise<string[]> {
+  const tabelle = PRIVATE.map((t) => db.tabella(t.nome))
+  return db.transaction('rw', [...tabelle, db.allenatori_atleti, db.meta], async () => {
+    const seguiti = (await db.allenatori_atleti.where('allenatore_id').equals(io).toArray()).map(
+      (s) => s.atleta_id,
+    )
+    const visibili = new Set<unknown>([io, ...seguiti])
+    for (const tabella of tabelle) {
+      const estranee = await tabella.filter((r) => !visibili.has(r.atleta_id)).primaryKeys()
+      if (estranee.length > 0) await tabella.bulkDelete(estranee)
+    }
+    // Chi non si segue più: se si ricomincia, lo storico va scaricato di nuovo.
+    const scaricati = (await db.meta
+      .where('chiave')
+      .startsWith(PREFISSO_STORICO)
+      .primaryKeys()) as string[]
+    const attuali = new Set(seguiti.map((id) => PREFISSO_STORICO + id))
+    const vecchi = scaricati.filter((chiave) => !attuali.has(chiave))
+    if (vecchi.length > 0) await db.meta.bulkDelete(vecchi)
+    return seguiti.filter((id) => !scaricati.includes(PREFISSO_STORICO + id))
+  })
+}
+
+/**
  * Un giro completo: invio delle modifiche, poi scarico delle novità. Se non si riesce a scaricare lancia l'errore;
  * se non riesce solo un invio lo riporta in `erroreInvio`.
  */
@@ -255,6 +294,8 @@ export async function sincronizza(
   adesso: () => number = Date.now,
   /** Vero quando chi ha chiesto la sincronizzazione non c'è più: da lì non si scrive più niente. */
   fermato: () => boolean = () => false,
+  /** L'atleta collegato (id); `null` = non si sa ancora: i dati di chi si segue non si toccano. */
+  io: string | null = null,
 ): Promise<EsitoSincronizzazione> {
   // Prima le modifiche fatte sul telefono (anche dopo tanto tempo: non si perdono mai).
   const invio = await inviaModifiche(remoto, db)
@@ -265,7 +306,24 @@ export async function sincronizza(
     adesso() - ultima > GIORNI_MASSIMI_FERMO * 86_400_000
   if (daCapo) await svuotaDb(db)
 
-  const { righe, eliminate, versioneMinima } = await scaricaNovita(remoto, db, fermato)
+  // Senza segnalibri delle tabelle private arriva già tutto, anche lo storico di chi si segue.
+  const segnalibri = await db.meta.bulkGet(PRIVATE.map(chiaveCursore))
+  const storicoCompreso = segnalibri.every((s) => s === undefined)
+  let { righe, eliminate, versioneMinima } = await scaricaNovita(remoto, db, fermato)
+  if (io !== null && !fermato()) {
+    const senzaStorico = await allineaSeguiti(db, io)
+    if (senzaStorico.length > 0 && !storicoCompreso) {
+      const storico = await scaricaNovita(remoto, db, fermato, PRIVATE)
+      righe += storico.righe
+      eliminate += storico.eliminate
+      versioneMinima = storico.versioneMinima ?? versioneMinima
+    }
+    if (!fermato()) {
+      await db.meta.bulkPut(
+        senzaStorico.map((id) => ({ chiave: PREFISSO_STORICO + id, valore: adesso() })),
+      )
+    }
+  }
   if (!fermato()) await scriviMeta(db, CHIAVE_ULTIMA, adesso())
   return {
     righe,

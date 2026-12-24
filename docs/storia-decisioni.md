@@ -1049,3 +1049,13 @@ Mattia vuole una notifica sul telefono quando il server ha un problema, invece d
   modifica resta sul telefono da inviare.
 - Vale per le app da questa versione in poi. **Prima di togliere le versioni vecchie delle funzioni** (A2 del piano
   di dicembre) alzare `versione_minima` a questa versione o a una più recente, e lasciare il tempo di aggiornarsi.
+
+## Allenatore: storico e dati privati di chi si segue (24/12/2026)
+
+- **Due errori**: iniziando a seguire un atleta, gli allenamenti già scritti non arrivavano a chi aveva già dati
+  propri (sono più vecchi del segnalibro della tabella); smettendo, le righe private restavano sul telefono, perché
+  sul server non sono eliminate.
+- **Ora** (`allineaSeguiti` in `sync/motore.ts`, solo nell'app) a ogni giro si tolgono le righe private di chi non è
+  né l'atleta collegato né un atleta che segue, e per chi si segue da poco si riscaricano una volta le tabelle
+  private (`storico:<atleta>` nei segnalibri). I telefoni già in uso si sistemano da soli al primo giro.
+- Un programma non ancora inviato per un atleta che non si segue più si toglie: il server lo rifiuterebbe sempre.

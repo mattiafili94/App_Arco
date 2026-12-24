@@ -20,7 +20,7 @@ import type {
 } from './righe'
 import { TABELLE, type NomeTabella, type Riga } from './tabelle'
 
-/** Quando e fino a dove ci si è sincronizzati: `ultima`, `eliminazioni`, `cursore:<tabella>`. */
+/** Quando e fino a dove ci si è sincronizzati: `ultima`, `eliminazioni`, `cursore:<tabella>`, `storico:<atleta>`. */
 export interface Meta {
   chiave: string
   valore: number
