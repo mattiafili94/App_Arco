@@ -132,6 +132,29 @@ describe('accesso già fatto', () => {
     act(() => finto.simulaUscita())
     expect(await screen.findByRole('heading', { level: 1, name: 'Accedi' })).toBeInTheDocument()
   })
+
+  it('se l accesso finisce mentre l app si apre, si vede Accedi e non una pagina bianca', async () => {
+    const finto = servizioFinto()
+    finto.servizio.profilo.mockReturnValue(new Promise(() => {}))
+    const apertura = renderApp('/gare', { servizio: finto.servizio })
+    await waitFor(() => expect(finto.servizio.profilo).toHaveBeenCalled())
+    act(() => finto.simulaUscita())
+    await apertura
+    expect(titolo('Accedi')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('non è più valido')
+  })
+
+  it('una risposta arrivata dopo la fine dell accesso non fa rientrare', async () => {
+    localStorage.setItem(CHIAVE_PROFILO, JSON.stringify({ ...ATLETA, utenteId: ATLETA.id }))
+    const finto = servizioFinto()
+    let rispondi: (atleta: typeof ATLETA) => void = () => {}
+    finto.servizio.profilo.mockReturnValue(new Promise((ok) => (rispondi = ok)))
+    await renderApp('/gare', { servizio: finto.servizio })
+    act(() => finto.simulaUscita())
+    expect(titolo('Accedi')).toBeInTheDocument()
+    await act(async () => rispondi(ATLETA))
+    expect(titolo('Accedi')).toBeInTheDocument()
+  })
 })
 
 describe('Esci', () => {
