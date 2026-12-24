@@ -270,6 +270,10 @@ test.describe('segnapunti', () => {
         await iniziaSimulazione(page)
         await expect(page.locator('html')).toHaveAttribute('data-theme', attributo)
         await page.setViewportSize({ width: 390, height: 1500 })
+        // L'ora si sposta solo a mano: se il computer è lento il timer non va avanti da solo mentre si controlla la
+        // pagina (5 secondi dopo la fine si chiude). Con `pauseAt` si bloccherebbe anche il controllo.
+        let adesso = await page.evaluate(() => Date.now())
+        await page.clock.setFixedTime(adesso)
         await page.getByRole('button', { name: 'Avvia timer' }).click()
         const timer = page.getByRole('region', { name: 'Timer della volée' })
         // Rosso (preparazione), verde (tiro), giallo (ultimi 30 secondi), rosso (tempo scaduto).
@@ -279,7 +283,8 @@ test.describe('segnapunti', () => {
           [90_000, 'ultimi30'],
           [30_000, 'finito'],
         ] as const) {
-          if (attesa > 0) await page.clock.runFor(attesa)
+          adesso += attesa
+          await page.clock.setFixedTime(adesso)
           await expect(timer).toHaveAttribute('data-fase', fase)
           await controllaAccessibilita(page)
         }
