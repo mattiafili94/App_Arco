@@ -104,6 +104,14 @@ const SCRIVIBILI: {
 
 const eScrivibile = (nome: string) => SCRIVIBILI.some((s) => s.nome === nome)
 
+/** Quante righe scritte sul telefono, di qualsiasi tipo, non sono ancora arrivate al server. */
+export async function contaDaInviare(db: ArcoDb): Promise<number> {
+  const conti = await Promise.all(
+    SCRIVIBILI.map(({ nome }) => db.tabella(nome).where('da_inviare').equals(1).count()),
+  )
+  return conti.reduce((totale, n) => totale + n, 0)
+}
+
 /**
  * Manda al server le modifiche fatte sul telefono (allenamento, simulazioni): una riga alla volta. Il server
  * fa vincere la modifica più recente e restituisce la riga che vale: il telefono la tiene com'è. Se la riga

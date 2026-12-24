@@ -551,7 +551,8 @@ Nei test nel browser Supabase è simulato (`apps/web/e2e/supabase-finto.ts`): ma
         sovrascrive mai con quella del server; un invio fallito non ferma gli altri e l'errore si segnala dopo lo
         scarico; il telefono fermo da molto con modifiche in sospeso non riparte da zero. Dexie versione 3.
         `Sincronizzazione.modificato()` fa partire la sincronizzazione dopo una modifica (o appena finito il giro
-        in corso). All'uscita dall'app, con modifiche non inviate, Impostazioni avvisa che si perdono;
+        in corso). All'uscita dall'app, con modifiche non inviate, Impostazioni avvisa che si perdono (dal
+        24/12/2026 quelle di ogni tipo, non solo i giorni: `contaDaInviare`);
       - app: `pagine/Allenamento.tsx` (settimana: scorri avanti e indietro, riepilogo, "Copia la settimana
         scorsa" = solo i programmi, senza sovrascrivere) e `pagine/GiornoAllenamento.tsx` (`/allenamento/AAAA-MM-GG`:
         ogni modifica si salva subito sul telefono e si invia dopo 1,5 s; "Salvato" / "Si invia appena c'è la rete");

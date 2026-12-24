@@ -9,6 +9,7 @@ import {
   salvaGiorno,
 } from '../allenamento/scrittura'
 import { dbPredefinito } from '../sync/db'
+import type { NomeTabella } from '../sync/tabelle'
 import { RemotoFinto } from '../test/remotoFinto'
 import { renderApp } from '../test/render'
 import { ATLETA, servizioFinto } from '../test/servizioFinto'
@@ -474,9 +475,7 @@ describe('uscita con modifiche non inviate', () => {
       da_inviare: 1,
     })
     await userEvent.click(await screen.findByRole('button', { name: 'Esci' }))
-    expect(
-      await screen.findByText(/1 modifica dell’allenamento non ancora inviata/),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/1 modifica non ancora inviata/)).toBeInTheDocument()
   })
 
   it('senza modifiche in sospeso non c’è l’avviso', async () => {
@@ -484,5 +483,53 @@ describe('uscita con modifiche non inviate', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Esci' }))
     expect(screen.getByText(/ti servirà di nuovo il codice personale/)).toBeInTheDocument()
     expect(screen.queryByText(/non ancora inviat/)).not.toBeInTheDocument()
+  })
+
+  // Una riga per ogni altra cosa che si scrive dal telefono: anche da sola deve far comparire l'avviso.
+  const base = { atleta_id: ATLETA.id, modificato_il: '2026-11-11T09:00:00Z', da_inviare: 1 }
+  const altre: [string, NomeTabella, Record<string, unknown>][] = [
+    ['una simulazione', 'simulazioni', { id: 's1', giorno: '2026-11-11' }],
+    ['la risposta a un sondaggio', 'risposte_sondaggio', { gara_codice: 'R1', partecipa: true }],
+    ['le frecce dell’orologio', 'sessioni_frecce', { id: 'f1', giorno: '2026-11-11' }],
+    [
+      'una tacca del mirino',
+      'tacche_mirino',
+      { divisione: 'OL', disciplina: 'indoor', distanza: 18, valore: 5 },
+    ],
+    [
+      'la posizione del mirino',
+      'posizioni_mirino',
+      { divisione: 'OL', disciplina: 'indoor', posizione: 7 },
+    ],
+  ]
+
+  it.each(altre)(
+    'avvisa anche quando resta da inviare solo questo: %s',
+    async (_, tabella, riga) => {
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      await dbPredefinito()
+        .tabella(tabella)
+        .put({ ...base, ...riga })
+      await renderApp('/impostazioni', { servizio: servizioFinto().servizio })
+      await userEvent.click(await screen.findByRole('button', { name: 'Esci' }))
+      expect(await screen.findByText(/1 modifica non ancora inviata/)).toBeInTheDocument()
+    },
+  )
+
+  it('conta insieme le modifiche di tutti i tipi, non le righe già inviate', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    for (const [, tabella, riga] of altre)
+      await dbPredefinito()
+        .tabella(tabella)
+        .put({ ...base, ...riga })
+    await dbPredefinito().tabella('simulazioni').put({
+      atleta_id: ATLETA.id,
+      id: 's2',
+      giorno: '2026-11-10',
+      modificato_il: base.modificato_il,
+    })
+    await renderApp('/impostazioni', { servizio: servizioFinto().servizio })
+    await userEvent.click(await screen.findByRole('button', { name: 'Esci' }))
+    expect(await screen.findByText(/Ci sono 5 modifiche non ancora inviate/)).toBeInTheDocument()
   })
 })

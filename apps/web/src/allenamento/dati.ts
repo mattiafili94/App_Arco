@@ -40,12 +40,6 @@ export function useGiornoAllenamento(
   )
 }
 
-/** Quanti giorni hanno modifiche non ancora arrivate al server. */
-export function useModificheDaInviare(): number | undefined {
-  const { db } = useSincronizzazione()
-  return useLiveQuery(() => db.allenamento_giorni.where('da_inviare').equals(1).count(), [db])
-}
-
 /** Le sessioni del contafrecce dell'orologio tra due giorni (compresi), anche quelle annullate. */
 function useSessioniFrecce(
   dal: string,

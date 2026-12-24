@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { RemotoFinto } from '../test/remotoFinto'
 import { ArcoDb, svuotaDb } from './db'
 import {
+  contaDaInviare,
   GIORNI_MASSIMI_FERMO,
   inviaSoloModifiche,
   LIMITE_RIGHE,
@@ -1111,5 +1112,19 @@ describe('allenatore: i dati privati seguono chi si segue', () => {
     nonSegue('anna')
     await giro('anna')
     expect(await righeDi('anna')).toEqual(UNA_PER_TABELLA)
+  })
+})
+
+describe('contaDaInviare', () => {
+  it('conta ogni tabella che sul telefono può avere modifiche da inviare', async () => {
+    expect(await contaDaInviare(db)).toBe(0)
+    const scrivibili = db.tables.filter((t) => t.schema.idxByName.da_inviare)
+    expect(scrivibili.length).toBeGreaterThan(0)
+    for (const t of scrivibili) {
+      const chiave = [t.schema.primKey.keyPath!].flat()
+      await t.put({ ...Object.fromEntries(chiave.map((c) => [c, 'a'])), da_inviare: 1 })
+      await t.put(Object.fromEntries(chiave.map((c) => [c, 'b'])))
+    }
+    expect(await contaDaInviare(db)).toBe(scrivibili.length)
   })
 })
