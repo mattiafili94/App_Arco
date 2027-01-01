@@ -9,7 +9,7 @@ Il server dell'app. Qui ci sono:
 | `functions/crea-accesso/` | la funzione del server che crea e revoca i link personali |
 | `functions/aggiorna-fitarco/` | la funzione del server che legge e salva i dati Fitarco (lista di lavoro) |
 | `functions/prova-fitarco/` | prova (temporanea) che il sito Fitarco risponda dal cloud: non resta pubblicata |
-| `functions/_shared/` | regole comuni ad app e server (codice, link, email tecnica) |
+| `functions/_shared/` | regole comuni ad app e server (codice, link, email tecnica) e parti comuni delle funzioni (`http.ts`, `clienti.ts`) |
 | `config.toml` | impostazioni: nessuna iscrizione libera, niente email di conferma, codici di 10+ caratteri |
 
 **Mai** mettere nella repo o in chat: la password del database, la chiave segreta (`service_role` / `secret`),
