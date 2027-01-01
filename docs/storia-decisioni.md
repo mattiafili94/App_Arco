@@ -512,6 +512,9 @@ Nei test nel browser Supabase è simulato (`apps/web/e2e/supabase-finto.ts`): ma
       Lettura nazionale (`richiestaRanking` senza comitato); `ranking` è ora una lettura **pesante** (una per
       giro, cioè ogni 15 minuti: il lunedì le classifiche partono una alla volta); pianificazione in
       `_shared/aggiornamento/classifica.ts` (nostre mancanti subito, lunedì dalle 10 anche quelle già scaricate);
+      **ordine** dall'1/1/2027 (`letturaClassifica`): prima le classifiche di stagione, a parità quelle dei nostri
+      atleti. Motivo: il lunedì Fitarco blocca quasi sempre (403) durante le 48 letture, circa una volta ogni 28,
+      e il rischio non cala andando più piano; le classifiche fuori stagione non cambiano quasi mai;
       sentinella `controllaRanking` (i conti devono tornare con "Numero totale", niente classifica vuota o
       dimezzata); funzione `aggiorna-classifica` per il pulsante (solo membri, **6 ore** per la stessa classifica,
       tetto di 10 letture all'ora per tutti, pausa se Fitarco non risponde; risposte 200/400/403/429/502/503

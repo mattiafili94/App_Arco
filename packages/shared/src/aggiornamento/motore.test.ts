@@ -783,6 +783,8 @@ describe('le singole letture', () => {
       const chiavi = archivio.coda.map((c) => c.chiave)
       expect(chiavi).toContain('T|CO|R|F')
       expect(chiavi).toContain('C|AN|M|M')
+      // Nessun nostro atleta: d'inverno si leggono per ultime.
+      expect(archivio.coda.find((c) => c.chiave === 'T|CO|R|F')!.priorita).toBe(25)
       expect(new Set(chiavi).size).toBe(chiavi.length)
       expect(quante).toBeGreaterThanOrEqual(34)
       // Senza tecnici regionali (anche se disattivato) non servono più.

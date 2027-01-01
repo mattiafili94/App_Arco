@@ -3,7 +3,7 @@
  *
  * Regole (Mattia, 10/11/2026):
  * - cercare con i filtri, nell'app, legge solo il nostro database: mai Fitarco;
- * - Fitarco si chiama solo il lunedì alle 10:00 (una classifica per volta, a distanza di 15 minuti: è
+ * - Fitarco si chiama solo il lunedì alle 10:00 (una classifica per volta, a distanza di 5 minuti: è
  *   il ritmo del controllo automatico) e con il pulsante "Aggiorna";
  * - la stessa classifica si può rileggere con il pulsante al massimo ogni 6 ore.
  *
@@ -61,14 +61,36 @@ export { dataItaliana }
 /** Ora (italiana) da cui, il lunedì, partono le letture settimanali. */
 export const ORA_LETTURA_SETTIMANALE = 10
 
-/** Priorità della lettura di una classifica nella lista di lavoro. */
-export const PRIORITA_CLASSIFICA = 25
+/** Priorità minima della lettura di una classifica (le altre letture: `PRIORITA` in pianifica.ts). */
+const PRIORITA_CLASSIFICA = 25
+
+/** I mesi con gare per ogni ranking, secondo il nostro calendario: negli altri la classifica è quasi ferma. */
+const MESI_DI_STAGIONE: Record<TipoRanking, readonly number[]> = {
+  I: [9, 10, 11, 12, 1, 2, 3],
+  T: [4, 5, 6, 7, 8, 9],
+  C: [3, 4, 5, 6, 7, 8, 9],
+  '3': [3, 4, 5, 6, 7, 8, 9, 10],
+}
+
+/**
+ * La lettura di una classifica, con la sua priorità. Il lunedì sono decine e spesso Fitarco blocca a metà (pausa di
+ * 6 ore): prima quelle di stagione, che cambiano quasi ogni settimana, e a parità quelle dei nostri atleti.
+ */
+export function letturaClassifica(f: FiltroClassifica, nostra: boolean, giorno: string): Lettura {
+  const diStagione = MESI_DI_STAGIONE[f.tipo].includes(Number(giorno.slice(5, 7)))
+  return {
+    tipo: 'ranking',
+    chiave: chiaveClassifica(f),
+    priorita: PRIORITA_CLASSIFICA + (diStagione ? 2 : 0) + (nostra ? 1 : 0),
+  }
+}
 
 /**
  * Le classifiche da mettere in lista:
  * - sempre, se una delle nostre non è mai stata scaricata (così il tab funziona da subito);
  * - il lunedì dalle 10:00, quelle dei nostri atleti e quelle già scaricate con il pulsante, se non sono
- *   già state lette oggi. Il motore ne fa una per giro (ogni 15 minuti).
+ *   già state lette oggi. Il motore ne fa una per giro (il lunedì ogni 5 minuti), nell'ordine di
+ *   `letturaClassifica`.
  */
 export function pianificaClassifiche(
   adesso: Date,
@@ -79,19 +101,23 @@ export function pianificaClassifiche(
   const lunedi = settimana === 1 && ora >= ORA_LETTURA_SETTIMANALE
   const lette = new Map(scaricate.map((s) => [chiaveClassifica(s), s.letta_il]))
   const lista = new Map<string, Lettura>()
-  const aggiungi = (chiave: string) =>
-    lista.set(chiave, { tipo: 'ranking', chiave, priorita: PRIORITA_CLASSIFICA })
+  const aggiungi = (f: FiltroClassifica, nostra: boolean) => {
+    const lettura = letturaClassifica(f, nostra, giorno)
+    lista.set(lettura.chiave, lettura)
+  }
 
   for (const n of nostre) {
     const chiave = chiaveClassifica(n)
     const letta = lette.get(chiave)
     if (letta === undefined || (lunedi && dataItaliana(new Date(letta)).giorno < giorno)) {
-      aggiungi(chiave)
+      // Quelle che servono solo alla Coppa delle Regioni non hanno nostri atleti.
+      aggiungi(n, n.atleti.length > 0)
     }
   }
   if (lunedi) {
-    for (const [chiave, letta] of lette) {
-      if (dataItaliana(new Date(letta)).giorno < giorno) aggiungi(chiave)
+    for (const s of scaricate) {
+      const daRileggere = dataItaliana(new Date(s.letta_il)).giorno < giorno
+      if (daRileggere && !lista.has(chiaveClassifica(s))) aggiungi(s, false)
     }
   }
   return [...lista.values()]
