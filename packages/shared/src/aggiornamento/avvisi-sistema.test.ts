@@ -116,6 +116,16 @@ describe('avvisi del server: invio', () => {
     expect(tolte).toEqual([[TELEFONO.endpoint]])
   })
 
+  it('un telefono scaduto si prova una volta sola anche con più avvisi', async () => {
+    const { archivio, inviati, tolte } = archivioFinto([avviso(), avviso({ id: 2 })])
+    const invia = vi.fn(sempre('scaduta'))
+    const r = await inviaAvvisiSistema(archivio, invia, MATTINA)
+    expect(invia).toHaveBeenCalledTimes(1)
+    expect(r).toEqual({ notifiche: 2, inviate: 0, scadute: 1, errori: 0 })
+    expect(inviati).toEqual([1, 2])
+    expect(tolte).toEqual([[TELEFONO.endpoint]])
+  })
+
   it('un avviso più vecchio di 2 giorni non parte più: si chiude', async () => {
     const vecchio = avviso({
       creato_il: new Date(MATTINA.getTime() - VALIDITA_NOTIFICA_MS - 60_000).toISOString(),

@@ -9,6 +9,7 @@
  */
 import { formattaDate } from '../date.ts'
 import { riconosciTipologia } from '../tipologie.ts'
+import { inviaCoda, type Inviatore, type Iscrizione, type RiepilogoInvio } from './invio.ts'
 
 /** Una notifica in coda (tabella `notifiche`). */
 export interface NotificaInvito {
@@ -16,9 +17,6 @@ export interface NotificaInvito {
   titolo: string
   testo: string
 }
-
-/** Quanto resta valida una notifica non ancora partita: poi non ha più senso mandarla. */
-export const VALIDITA_NOTIFICA_MS = 2 * 24 * 3_600_000
 
 interface GaraPerNotifica {
   codice: string
@@ -50,13 +48,6 @@ export function notificaInvito(g: GaraPerNotifica): NotificaInvito {
 
 // --- Invio ----------------------------------------------------------------------------------------
 
-/** Un telefono registrato (tabella `iscrizioni_push`). */
-export interface Iscrizione {
-  endpoint: string
-  p256dh: string
-  auth: string
-}
-
 export interface NotificaDaInviare extends NotificaInvito {
   id: number
   creata_il: string
@@ -69,64 +60,26 @@ export interface ArchivioNotifiche {
   togliIscrizioni(endpoint: string[]): Promise<void>
 }
 
-/** Manda un messaggio a un telefono. "scaduta": il telefono non esiste più (registrazione da togliere). */
-export type Inviatore = (
-  iscrizione: Iscrizione,
-  messaggio: string,
-) => Promise<'ok' | 'scaduta' | 'errore'>
-
-export interface RiepilogoInvio {
-  notifiche: number
-  inviate: number
-  scadute: number
-  errori: number
-}
-
 /** Cosa riceve il telefono: il service worker apre `url` al tocco. */
 export const messaggioPush = (n: NotificaInvito) =>
   JSON.stringify({ titolo: n.titolo, testo: n.testo, url: `/gare/${n.gara_codice}` })
 
-/**
- * Manda le notifiche in coda a tutti i telefoni registrati.
- * - Se non c'è nessun telefono, la notifica si chiude lo stesso (chi si registra dopo non riceve il passato).
- * - Se la consegna fallisce per tutti (rete, servizio push giù), resta in coda e riprova al prossimo giro,
- *   ma solo per 2 giorni.
- */
+/** Manda le notifiche in coda a tutti i telefoni registrati. */
 export async function inviaNotifiche(
   archivio: ArchivioNotifiche,
   invia: Inviatore,
   adesso: Date,
 ): Promise<RiepilogoInvio> {
-  const riepilogo: RiepilogoInvio = { notifiche: 0, inviate: 0, scadute: 0, errori: 0 }
   const coda = await archivio.daInviare()
-  if (coda.length === 0) return riepilogo
-  const iscrizioni = await archivio.iscrizioni()
-  const scadute = new Set<string>()
-
-  for (const n of coda) {
-    riepilogo.notifiche++
-    if (adesso.getTime() - Date.parse(n.creata_il) > VALIDITA_NOTIFICA_MS) {
-      await archivio.segnaInviata(n.id)
-      continue
-    }
-    const messaggio = messaggioPush(n)
-    let riuscite = 0
-    let fallite = 0
-    for (const i of iscrizioni) {
-      if (scadute.has(i.endpoint)) continue
-      const esito = await invia(i, messaggio).catch(() => 'errore' as const)
-      if (esito === 'ok') riuscite++
-      else if (esito === 'scaduta') scadute.add(i.endpoint)
-      else fallite++
-    }
-    riepilogo.inviate += riuscite
-    riepilogo.errori += fallite
-    if (riuscite > 0 || fallite === 0) await archivio.segnaInviata(n.id)
-  }
-
-  riepilogo.scadute = scadute.size
-  if (scadute.size > 0) await archivio.togliIscrizioni([...scadute])
-  return riepilogo
+  // I telefoni sono gli stessi per tutte: si leggono una volta sola, e solo se c'è qualcosa da mandare.
+  const iscrizioni = coda.length > 0 ? await archivio.iscrizioni() : []
+  return inviaCoda(coda, invia, adesso, {
+    creatoIl: (n) => n.creata_il,
+    messaggio: messaggioPush,
+    destinatari: async () => iscrizioni,
+    chiudi: (n) => archivio.segnaInviata(n.id),
+    togliIscrizioni: (endpoint) => archivio.togliIscrizioni(endpoint),
+  })
 }
 
 // --- Avvisi del programma (Fase 7.3) --------------------------------------------------------------------
@@ -172,44 +125,20 @@ export function messaggioAvvisoProgramma(a: Pick<AvvisoProgramma, 'allenatore' |
   })
 }
 
-/**
- * Manda gli avvisi del programma, ognuno SOLO ai telefoni dell'atleta interessato (con l'avviso acceso).
- * Come le notifiche degli inviti: senza telefoni l'avviso si chiude; se la consegna fallisce per tutti riprova al
- * giro dopo, ma per 2 giorni al massimo; i telefoni che non esistono più si tolgono.
- */
+/** Manda gli avvisi del programma, ognuno SOLO ai telefoni dell'atleta interessato (con l'avviso acceso). */
 export async function inviaAvvisiProgramma(
   archivio: ArchivioAvvisi,
   invia: Inviatore,
   adesso: Date,
 ): Promise<RiepilogoInvio> {
-  const riepilogo: RiepilogoInvio = { notifiche: 0, inviate: 0, scadute: 0, errori: 0 }
-  const coda = await archivio.avvisiDaInviare(
-    new Date(adesso.getTime() - ATTESA_AVVISO_PROGRAMMA_MS),
-  )
-  const scadute = new Set<string>()
-  for (const a of coda) {
-    riepilogo.notifiche++
-    if (adesso.getTime() - Date.parse(a.creato_il) > VALIDITA_NOTIFICA_MS) {
-      await archivio.segnaAvvisoInviato(a.id)
-      continue
-    }
-    const messaggio = messaggioAvvisoProgramma(a)
-    let riuscite = 0
-    let fallite = 0
-    for (const i of await archivio.iscrizioniDi(a.atleta_id)) {
-      if (scadute.has(i.endpoint)) continue
-      const esito = await invia(i, messaggio).catch(() => 'errore' as const)
-      if (esito === 'ok') riuscite++
-      else if (esito === 'scaduta') scadute.add(i.endpoint)
-      else fallite++
-    }
-    riepilogo.inviate += riuscite
-    riepilogo.errori += fallite
-    if (riuscite > 0 || fallite === 0) await archivio.segnaAvvisoInviato(a.id)
-  }
-  riepilogo.scadute = scadute.size
-  if (scadute.size > 0) await archivio.togliIscrizioni([...scadute])
-  return riepilogo
+  const primaDi = new Date(adesso.getTime() - ATTESA_AVVISO_PROGRAMMA_MS)
+  return inviaCoda(await archivio.avvisiDaInviare(primaDi), invia, adesso, {
+    creatoIl: (a) => a.creato_il,
+    messaggio: messaggioAvvisoProgramma,
+    destinatari: (a) => archivio.iscrizioniDi(a.atleta_id),
+    chiudi: (a) => archivio.segnaAvvisoInviato(a.id),
+    togliIscrizioni: (endpoint) => archivio.togliIscrizioni(endpoint),
+  })
 }
 
 // --- Avvisi dei sondaggi "Partecipo / Non partecipo" (Fase 3.5) -------------------------------------------
@@ -257,40 +186,18 @@ export function messaggioAvvisoSondaggio(a: Pick<AvvisoSondaggio, 'tipo' | 'gara
   })
 }
 
-/**
- * Manda gli avvisi dei sondaggi. Stesse regole delle altre notifiche: senza telefoni l'avviso si chiude; se la
- * consegna fallisce per tutti riprova al giro dopo, ma per 2 giorni al massimo; i telefoni che non esistono più
- * si tolgono. L'avviso "sondaggio aperto" di un sondaggio già chiuso non parte.
- */
+/** Manda gli avvisi dei sondaggi. L'avviso "sondaggio aperto" di un sondaggio già chiuso non parte. */
 export async function inviaAvvisiSondaggi(
   archivio: ArchivioSondaggi,
   invia: Inviatore,
   adesso: Date,
 ): Promise<RiepilogoInvio> {
-  const riepilogo: RiepilogoInvio = { notifiche: 0, inviate: 0, scadute: 0, errori: 0 }
-  const scadute = new Set<string>()
-  for (const a of await archivio.avvisiSondaggioDaInviare()) {
-    riepilogo.notifiche++
-    const vecchio = adesso.getTime() - Date.parse(a.creato_il) > VALIDITA_NOTIFICA_MS
-    if (vecchio || (a.tipo === 'aperto' && !a.aperto)) {
-      await archivio.segnaAvvisoSondaggioInviato(a.id)
-      continue
-    }
-    const messaggio = messaggioAvvisoSondaggio(a)
-    let riuscite = 0
-    let fallite = 0
-    for (const i of await archivio.destinatariSondaggio(a)) {
-      if (scadute.has(i.endpoint)) continue
-      const esito = await invia(i, messaggio).catch(() => 'errore' as const)
-      if (esito === 'ok') riuscite++
-      else if (esito === 'scaduta') scadute.add(i.endpoint)
-      else fallite++
-    }
-    riepilogo.inviate += riuscite
-    riepilogo.errori += fallite
-    if (riuscite > 0 || fallite === 0) await archivio.segnaAvvisoSondaggioInviato(a.id)
-  }
-  riepilogo.scadute = scadute.size
-  if (scadute.size > 0) await archivio.togliIscrizioni([...scadute])
-  return riepilogo
+  return inviaCoda(await archivio.avvisiSondaggioDaInviare(), invia, adesso, {
+    creatoIl: (a) => a.creato_il,
+    superato: (a) => a.tipo === 'aperto' && !a.aperto,
+    messaggio: messaggioAvvisoSondaggio,
+    destinatari: (a) => archivio.destinatariSondaggio(a),
+    chiudi: (a) => archivio.segnaAvvisoSondaggioInviato(a.id),
+    togliIscrizioni: (endpoint) => archivio.togliIscrizioni(endpoint),
+  })
 }

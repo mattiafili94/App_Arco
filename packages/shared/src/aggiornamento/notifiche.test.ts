@@ -243,6 +243,21 @@ describe('avvisi del programma all’atleta', () => {
     expect((await inviaAvvisiProgramma(errore.archivio, rotto, ADESSO)).errori).toBe(1)
   })
 
+  it('un telefono scaduto si prova una volta sola anche con più avvisi', async () => {
+    const { archivio, stato } = archivioAvvisi([AVVISO, { ...AVVISO, id: 2 }], {
+      carla: [tel(1), tel(2)],
+    })
+    const mandati: string[] = []
+    const invia: Inviatore = async (i) => {
+      mandati.push(i.endpoint)
+      return i.endpoint === tel(1).endpoint ? 'scaduta' : 'ok'
+    }
+    const r = await inviaAvvisiProgramma(archivio, invia, ADESSO)
+    expect(mandati).toEqual([tel(1).endpoint, tel(2).endpoint, tel(2).endpoint])
+    expect(r).toEqual({ notifiche: 2, inviate: 2, scadute: 1, errori: 0 })
+    expect(stato).toMatchObject({ inviati: [1, 2], tolte: [tel(1).endpoint] })
+  })
+
   it('un avviso troppo vecchio non parte più', async () => {
     const vecchio = {
       ...AVVISO,
