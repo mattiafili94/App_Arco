@@ -175,20 +175,25 @@ export function archivioSupabase(db: SupabaseClient): Archivio {
       ) as RigaPartecipazione[]
     },
 
-    async storicoConTipologia() {
+    async storicoConTipologia(dal) {
+      // La data la filtra il database: una risposta ha al massimo 1000 righe (`max_rows`) e lo storico completo
+      // ne ha di più, quindi filtrando qui potrebbero mancare proprio le gare recenti.
       const righe = controlla(
-        await db.from('partecipazioni').select('atleta_id, divisione, gare(tipologia, dal)'),
+        await db
+          .from('partecipazioni')
+          .select('atleta_id, divisione, gare!inner(tipologia, dal)')
+          .gte('gare.dal', dal),
         'storico con tipologia',
       ) as unknown as {
         atleta_id: string
         divisione: string
-        gare: { tipologia: string; dal: string } | null
+        gare: { tipologia: string; dal: string }
       }[]
       return righe.map((r) => ({
         atleta_id: r.atleta_id,
         divisione: r.divisione,
-        tipologia: r.gare?.tipologia ?? '',
-        dal: r.gare?.dal ?? '',
+        tipologia: r.gare.tipologia,
+        dal: r.gare.dal,
       }))
     },
 

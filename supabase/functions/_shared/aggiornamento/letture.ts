@@ -377,7 +377,7 @@ export async function combinazioni(ctx: Contesto) {
   const atleti = await ctx.archivio.atleti()
   // Solo gli archi usati nelle ultime stagioni: un arco lasciato anni fa non ha più una ranking.
   const dal = inizioClassificheComplete(ctx.oggi)
-  const storico = (await ctx.archivio.storicoConTipologia()).filter((s) => s.dal >= dal)
+  const storico = await ctx.archivio.storicoConTipologia(dal)
   const nostre = combinazioniRanking(
     atleti.map((a) => ({
       id: a.id,

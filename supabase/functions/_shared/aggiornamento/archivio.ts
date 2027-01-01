@@ -95,10 +95,10 @@ export interface Archivio {
   atleti(): Promise<AtletaArchivio[]>
   aggiornaAtleta(id: string, campi: Record<string, unknown>): Promise<void>
   storico(atletaId: string): Promise<RigaPartecipazione[]>
-  /** Storico di tutti con la tipologia della gara (per le combinazioni di ranking). */
-  storicoConTipologia(): Promise<
-    { atleta_id: string; tipologia: string; divisione: string; dal: string }[]
-  >
+  /** Storico di tutti, con la tipologia, delle gare iniziate da `dal` in poi (per le combinazioni di ranking). */
+  storicoConTipologia(
+    dal: string,
+  ): Promise<{ atleta_id: string; tipologia: string; divisione: string; dal: string }[]>
   salvaStorico(atletaId: string, righe: RigaPartecipazione[]): Promise<void>
   /** I nostri atleti nello storico di una gara: uno per arco (divisione). */
   partecipanti(
