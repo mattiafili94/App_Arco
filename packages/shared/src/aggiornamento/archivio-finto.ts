@@ -234,15 +234,17 @@ export class ArchivioFinto implements Archivio {
     return this.storici.get(atletaId) ?? []
   }
 
-  async storicoConTipologia() {
-    return [...this.storici.entries()].flatMap(([atleta_id, righe]) =>
-      righe.map((r) => ({
-        atleta_id,
-        tipologia: this.gareSalvate.get(r.gara_codice)?.tipologia ?? '',
-        divisione: r.divisione,
-        dal: this.gareSalvate.get(r.gara_codice)?.dal ?? '',
-      })),
-    )
+  async storicoConTipologia(dal: string) {
+    return [...this.storici.entries()]
+      .flatMap(([atleta_id, righe]) =>
+        righe.map((r) => ({
+          atleta_id,
+          tipologia: this.gareSalvate.get(r.gara_codice)?.tipologia ?? '',
+          divisione: r.divisione,
+          dal: this.gareSalvate.get(r.gara_codice)?.dal ?? '',
+        })),
+      )
+      .filter((r) => r.dal >= dal)
   }
 
   async salvaStorico(atletaId: string, righe: RigaPartecipazione[]) {
