@@ -8,6 +8,7 @@ import {
   filtroValido,
   MASSIMO_LETTURE_ORA,
   pianificaClassifiche,
+  PRIORITA,
   PAUSA_DOPO_BLOCCO_MS,
   valutaAggiornamento,
   type ClassificaScaricata,
@@ -84,7 +85,7 @@ describe('pianificaClassifiche', () => {
 
   it('una nostra classifica mai scaricata si mette in lista subito, qualunque giorno', () => {
     expect(pianificaClassifiche(MARTEDI, [nostra('I')], [])).toEqual([
-      { tipo: 'ranking', chiave: 'I|OL|S|M', priorita: 25 },
+      { tipo: 'ranking', chiave: 'I|OL|S|M', priorita: 28 },
     ])
   })
 
@@ -112,6 +113,57 @@ describe('pianificaClassifiche', () => {
   it('una lettura fatta lunedì sera tardi conta come di lunedì (il giorno è quello italiano)', () => {
     const lette = [scaricata('I', '2026-11-09T22:30:00Z')] // lunedì 23:30 in Italia
     expect(pianificaClassifiche(new Date('2026-11-09T22:40:00Z'), [nostra('I')], lette)).toEqual([])
+  })
+
+  describe('ordine: se Fitarco blocca a metà, le più utili sono già arrivate', () => {
+    const LETTA = '2026-06-01T09:30:00Z'
+    /** Le chiavi dalla prima all'ultima da leggere. */
+    const ordine = (adesso: Date) => {
+      const coppa = { ...nostra('T', 'CO'), atleti: [] } // solo per la Coppa delle Regioni
+      const tutte = [coppa, nostra('T'), nostra('I')]
+      const lette = [...tutte.map((c) => ({ ...c, letta_il: LETTA })), scaricata('I', LETTA, 'AN')]
+      return pianificaClassifiche(adesso, tutte, lette)
+        .sort((a, b) => b.priorita - a.priorita)
+        .map((l) => l.chiave)
+    }
+
+    it('d’inverno prima le indoor, d’estate prima la targa; a parità prima i nostri atleti', () => {
+      expect(ordine(LUNEDI_10)).toEqual(['I|OL|S|M', 'I|AN|S|M', 'T|OL|S|M', 'T|CO|S|M'])
+      expect(ordine(new Date('2026-07-06T09:00:00Z'))).toEqual([
+        'T|OL|S|M',
+        'T|CO|S|M',
+        'I|OL|S|M',
+        'I|AN|S|M',
+      ])
+    })
+
+    it.each([
+      ['2027-03-29', ['I', 'C', '3']],
+      ['2027-04-05', ['T', 'C', '3']],
+      ['2027-09-27', ['I', 'T', 'C', '3']],
+      ['2027-10-25', ['I', '3']],
+      ['2027-11-29', ['I']],
+    ] as const)('il %s sono di stagione %j', (giorno, attese) => {
+      const tipi = ['I', 'T', 'C', '3'] as const
+      const piano = pianificaClassifiche(
+        new Date(`${giorno}T10:00:00Z`),
+        tipi.map((t) => nostra(t)),
+        [],
+      )
+      const massima = Math.max(...piano.map((l) => l.priorita))
+      expect(piano.filter((l) => l.priorita === massima).map((l) => l.chiave[0])).toEqual(attese)
+    })
+
+    it('restano sempre dopo un atleta appena aggiunto e prima del calendario', () => {
+      const tutte = (['I', 'T', 'C', '3'] as const).flatMap((t) => [
+        nostra(t),
+        { ...nostra(t, 'CO'), atleti: [] },
+      ])
+      for (const l of pianificaClassifiche(LUNEDI_10, tutte, [])) {
+        expect(l.priorita).toBeLessThan(PRIORITA.schedaAtletaNuova)
+        expect(l.priorita).toBeGreaterThan(PRIORITA.calendario)
+      }
+    })
   })
 })
 

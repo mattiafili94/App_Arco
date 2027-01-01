@@ -1,6 +1,6 @@
 /** Un giro di lavoro del motore: sceglie le letture dalla lista e le esegue. */
 import { pianificaLetture, inizioClassificheComplete, type TipoLettura } from './pianifica.ts'
-import { chiaveClassifica, PRIORITA_CLASSIFICA, pianificaClassifiche } from './classifica.ts'
+import { letturaClassifica, pianificaClassifiche } from './classifica.ts'
 import {
   type Esito,
   type Contesto,
@@ -20,22 +20,18 @@ import {
 
 /**
  * Letture che richiedono molto calcolo (PDF, calendari, classifiche di centinaia di atleti): poche per
- * chiamata. Le classifiche del lunedì partono così una per giro, cioè ogni 15 minuti.
+ * chiamata. Le classifiche del lunedì partono così una per giro, cioè ogni 5 minuti.
  */
 const PESANTI = new Set<TipoLettura>(['risultati', 'calendario', 'ranking'])
-
-export const PRIORITA_RANKING = PRIORITA_CLASSIFICA
 
 /** Quante letture in lista si guardano a ogni giro. */
 export const LAVORI_DA_GUARDARE = 200
 
 /** Mette in lista le classifiche (ranking) dei nostri atleti, a mano (azione "ranking"). */
 export async function accodaRanking(ctx: Contesto): Promise<number> {
-  const lista = (await combinazioni(ctx)).map((c) => ({
-    tipo: 'ranking' as const,
-    chiave: chiaveClassifica(c),
-    priorita: PRIORITA_RANKING,
-  }))
+  const lista = (await combinazioni(ctx)).map((c) =>
+    letturaClassifica(c, c.atleti.length > 0, ctx.oggi),
+  )
   await ctx.archivio.accoda(lista)
   return lista.length
 }
