@@ -26,6 +26,14 @@ function controlla<T>(r: { data: T; error: { message: string } | null }, cosa: s
   return r.data
 }
 
+/** Toglie i telefoni che non esistono più (uguale per tutti i tipi di avviso). */
+const togliIscrizioni = (db: SupabaseClient) => async (endpoint: string[]) => {
+  controlla(
+    await db.from('iscrizioni_push').delete().in('endpoint', endpoint),
+    'toglie iscrizioni push',
+  )
+}
+
 const COLONNE_GARA =
   'codice, dal, al, calendario, regione, localita, tipologia, dettaglio, societa_codice, societa_nome, stato, in_calendario_umbria, ha_invito, url_risultati, impronta_risultati, etag_risultati, modificato_risultati'
 
@@ -362,12 +370,7 @@ export function archivioNotificheSupabase(db: SupabaseClient): ArchivioNotifiche
       )
     },
 
-    async togliIscrizioni(endpoint) {
-      controlla(
-        await db.from('iscrizioni_push').delete().in('endpoint', endpoint),
-        'toglie iscrizioni push',
-      )
-    },
+    togliIscrizioni: togliIscrizioni(db),
   }
 }
 
@@ -417,12 +420,7 @@ export function archivioAvvisiSupabase(db: SupabaseClient): ArchivioAvvisi {
       )
     },
 
-    async togliIscrizioni(endpoint) {
-      controlla(
-        await db.from('iscrizioni_push').delete().in('endpoint', endpoint),
-        'toglie iscrizioni push',
-      )
-    },
+    togliIscrizioni: togliIscrizioni(db),
   }
 }
 
@@ -483,12 +481,7 @@ export function archivioSondaggiSupabase(db: SupabaseClient): ArchivioSondaggi {
       )
     },
 
-    async togliIscrizioni(endpoint) {
-      controlla(
-        await db.from('iscrizioni_push').delete().in('endpoint', endpoint),
-        'toglie iscrizioni push',
-      )
-    },
+    togliIscrizioni: togliIscrizioni(db),
   }
 }
 
@@ -529,11 +522,6 @@ export function archivioSistemaSupabase(db: SupabaseClient): ArchivioSistema {
       )
     },
 
-    async togliIscrizioni(endpoint) {
-      controlla(
-        await db.from('iscrizioni_push').delete().in('endpoint', endpoint),
-        'toglie iscrizioni push',
-      )
-    },
+    togliIscrizioni: togliIscrizioni(db),
   }
 }

@@ -10,7 +10,7 @@
 //   { "azione": "ranking" } → mette in lista le classifiche (ranking) dei nostri atleti;
 //   { "azione": "notifiche" } → manda solo le notifiche in coda, senza leggere Fitarco (il Worker la chiama ogni
 //                             minuto tra un giro e l'altro, Mattia 15/11/2026).
-import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.117.3'
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.117.3'
 import {
   accodaRanking,
   dataItaliana,
@@ -20,6 +20,7 @@ import {
   inviaAvvisiSondaggi,
   inviaNotifiche,
 } from '../_shared/aggiornamento/index.ts'
+import { clienteServizio } from '../_shared/clienti.ts'
 import { creaClientFitarco } from '../_shared/fitarco/index.ts'
 import {
   archivioAvvisiSupabase,
@@ -42,13 +43,7 @@ Deno.serve(async (req) => {
     return new Response('Non autorizzato', { status: 401 })
   }
 
-  const db = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-    {
-      auth: { persistSession: false, autoRefreshToken: false },
-    },
-  )
+  const db = clienteServizio()
   const ctx = {
     archivio: archivioSupabase(db),
     fonte: creaClientFitarco(),
